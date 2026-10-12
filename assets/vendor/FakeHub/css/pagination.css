@@ -1,0 +1,313 @@
+.pagination ul {
+    text-align: center;
+    margin: 20px 0
+}
+
+.pagination ul li {
+    display: inline-block;
+    vertical-align: middle
+}
+
+.pagination ul li a,
+.pagination ul li span {
+    height: 40px;
+    padding: 10px 6px;
+    border: 1px solid #3a3a3a;
+    display: block;
+    font-size: .8em
+}
+
+.pagination ul li a i,
+.pagination ul li span i {
+    width: 13px;
+    height: 18px;
+    display: inline-block;
+    vertical-align: top
+}
+
+.pagination2,
+.pagination3 {
+    background-color: #000;
+    width: 100%;
+    float: left;
+    padding: 5px 0;
+    margin: 2px 0 10px
+}
+
+.pagination2 .page_next,
+.pagination2 .page_previous,
+.pagination3 .page_next,
+.pagination3 .page_previous {
+    display: inline-block;
+    width: 22%;
+    height: 40px;
+    float: left
+}
+
+@media only screen and (max-width:400px) {
+
+    .pagination2 .page_next,
+    .pagination2 .page_previous,
+    .pagination3 .page_next,
+    .pagination3 .page_previous {
+        width: 25%
+    }
+}
+
+@media only screen and (max-width:360px) {
+
+    .pagination2 .page_next,
+    .pagination2 .page_previous,
+    .pagination3 .page_next,
+    .pagination3 .page_previous {
+        width: 30%
+    }
+}
+
+.pagination2 .page_next.smallBtn,
+.pagination2 .page_previous.smallBtn,
+.pagination3 .page_next.smallBtn,
+.pagination3 .page_previous.smallBtn {
+    background-color: transparent;
+    text-align: center
+}
+
+.pagination2 .page_next.smallBtn a,
+.pagination2 .page_previous.smallBtn a,
+.pagination3 .page_next.smallBtn a,
+.pagination3 .page_previous.smallBtn a {
+    width: 60px;
+    background-color: #2f2f2f;
+    display: inline-block
+}
+
+.pagination2 .page_next a,
+.pagination2 .page_previous a,
+.pagination3 .page_next a,
+.pagination3 .page_previous a {
+    color: #f90;
+    background: 0 0;
+    display: block;
+    height: 100%;
+    position: relative;
+    font-size: 19px;
+    text-align: center;
+    line-height: 35px
+}
+
+.pagination2 .page_next a .btnText,
+.pagination2 .page_previous a .btnText,
+.pagination3 .page_next a .btnText,
+.pagination3 .page_previous a .btnText {
+    font-size: .9rem;
+    pointer-events: none
+}
+
+.pagination2 .page_next a i,
+.pagination2 .page_previous a i,
+.pagination3 .page_next a i,
+.pagination3 .page_previous a i {
+    display: none
+}
+
+.pagination2 .page_next a.orangeButton,
+.pagination2 .page_previous a.orangeButton,
+.pagination3 .page_next a.orangeButton,
+.pagination3 .page_previous a.orangeButton {
+    font-weight: 400;
+    margin: 0;
+    padding: 0;
+    text-indent: inherit
+}
+
+.pagination2 .page_next a.orangeButton:after,
+.pagination2 .page_next a.orangeButton:before,
+.pagination2 .page_previous a.orangeButton:after,
+.pagination2 .page_previous a.orangeButton:before,
+.pagination3 .page_next a.orangeButton:after,
+.pagination3 .page_next a.orangeButton:before,
+.pagination3 .page_previous a.orangeButton:after,
+.pagination3 .page_previous a.orangeButton:before {
+    content: none
+}
+
+.pagination2 .page_next.disable a,
+.pagination2 .page_previous.disable a,
+.pagination3 .page_next.disable a,
+.pagination3 .page_previous.disable a {
+    color: #969696;
+    background-color: #141414;
+    pointer-events: none
+}
+
+.pagination2 .paginationContainer,
+.pagination3 .paginationContainer {
+    display: inline-block;
+    float: left;
+    width: 56%;
+    height: 40px;
+    overflow: hidden
+}
+
+@media only screen and (max-width:400px) {
+
+    .pagination2 .paginationContainer,
+    .pagination3 .paginationContainer {
+        width: 50%
+    }
+}
+
+@media only screen and (max-width:360px) {
+
+    .pagination2 .paginationContainer,
+    .pagination3 .paginationContainer {
+        width: 40%
+    }
+}
+
+.pagination2 .paginationContainer .scrollableContainer,
+.pagination3 .paginationContainer .scrollableContainer {
+    margin: 0 5px;
+    overflow: hidden;
+    overflow-x: auto;
+    padding-bottom: 10px
+}
+
+.pagination2 .paginationContainer .scrollableContainer ul,
+.pagination3 .paginationContainer .scrollableContainer ul {
+    height: 40px;
+    margin: 0;
+    white-space: nowrap
+}
+
+.pagination2 .paginationContainer .scrollableContainer ul li,
+.pagination3 .paginationContainer .scrollableContainer ul li {
+    display: inline-block;
+    min-width: 40px;
+    height: 40px;
+    position: relative
+}
+
+.pagination2 .paginationContainer .scrollableContainer ul li a,
+.pagination2 .paginationContainer .scrollableContainer ul li span,
+.pagination3 .paginationContainer .scrollableContainer ul li a,
+.pagination3 .paginationContainer .scrollableContainer ul li span {
+    position: relative;
+    background-color: #141414;
+    font-weight: 700;
+    text-align: center;
+    line-height: 40px;
+    display: block;
+    padding: 0 3px
+}
+
+.pagination2 .paginationContainer .scrollableContainer ul li.page_current span,
+.pagination3 .paginationContainer .scrollableContainer ul li.page_current span {
+    color: #000;
+    background: #f90
+}
+
+.pagination2 .paginationContainer .scrollableContainer ul li.page_dots span,
+.pagination3 .paginationContainer .scrollableContainer ul li.page_dots span {
+    background: 0 0
+}
+
+.paginationGated {
+    padding: 5px 10px;
+    margin: 14px 0 10px
+}
+
+.paginationGated .page_next,
+.paginationGated .page_previous {
+    width: 20%;
+    height: auto;
+    margin-top: 3px
+}
+
+.paginationGated .page_next .orangeButton,
+.paginationGated .page_previous .orangeButton {
+    color: #0e0e0e;
+    background: #f90
+}
+
+.paginationGated .page_next.disable,
+.paginationGated .page_next.disable .orangeButton,
+.paginationGated .page_next.smallBtn.disable,
+.paginationGated .page_previous.disable,
+.paginationGated .page_previous.disable .orangeButton,
+.paginationGated .page_previous.smallBtn.disable {
+    color: #2f2f2f;
+    background: #0e0e0e
+}
+
+.paginationGated .page_next a,
+.paginationGated .page_previous a {
+    color: #c6c6c6;
+    background: #151515;
+    border-radius: 3px;
+    -moz-border-radius: 3px;
+    -webkit-border-radius: 3px;
+    -ms-border-radius: 3px;
+    -o-border-radius: 3px
+}
+
+.paginationGated .page_next a span.btnText,
+.paginationGated .page_previous a span.btnText {
+    font-size: 16px;
+    font-weight: 700
+}
+
+.paginationGated .page_next a .next,
+.paginationGated .page_next a .prev,
+.paginationGated .page_previous a .next,
+.paginationGated .page_previous a .prev {
+    display: none
+}
+
+.paginationGated .page_next a.orangeButton i,
+.paginationGated .page_previous a.orangeButton i {
+    font-size: 12px;
+    display: inline-block;
+    margin: 0 5px
+}
+
+.paginationGated .page_next.smallBtn,
+.paginationGated .page_previous.smallBtn {
+    background: #f90;
+    margin-top: 0
+}
+
+.paginationGated .page_next.smallBtn a,
+.paginationGated .page_previous.smallBtn a {
+    background: #f90;
+    min-width: 70px;
+    line-height: 34px
+}
+
+.paginationGated .paginationContainer {
+    width: 60%;
+    height: 46px
+}
+
+.paginationGated .paginationContainer .scrollableContainer ul li {
+    min-width: 36px;
+    height: 34px
+}
+
+.paginationGated .paginationContainer .scrollableContainer ul li a {
+    background-color: #151515;
+    line-height: 36px;
+    font-size: 16px;
+    color: #fff;
+    border: 0;
+    height: 34px
+}
+
+.paginationGated .paginationContainer .scrollableContainer ul li.page_current .greyButton {
+    background: #151515;
+    border: 2px solid #f90;
+    color: #fff;
+    height: 34px;
+    line-height: 32px;
+    font-size: 16px
+}

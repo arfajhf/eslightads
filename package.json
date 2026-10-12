@@ -1,0 +1,7 @@
+{
+  "dependencies": {
+    "simple-datatables": "^10.2.0",
+    "diff-dom": "^5.2.1",
+    "dayjs": "^1.11.20"
+  }
+}
