@@ -1,0 +1,59 @@
+name: Build and release selective license ZIP
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.repository == 'arfajhf/eslightads'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: tokenizer, zip
+          tools: composer:v2
+          coverage: none
+      - name: Install locked production dependencies
+        run: composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
+      - name: Check transformation boundaries
+        run: php tools/license-build/test-transform.php
+      - name: Build and verify selective obfuscation
+        run: python3 tools/license-build/build.py
+      - name: Confirm tracked sources unchanged
+        run: git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tigerroi-license-${{ github.sha }}
+          path: dist/tigerroi-license-obfuscated.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    needs: build
+    if: github.repository == 'arfajhf/eslightads' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: tigerroi-release
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: tigerroi-license-${{ github.sha }}
+          path: dist
+      - name: Create version tag and publish ZIP release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/license-build/release.py
