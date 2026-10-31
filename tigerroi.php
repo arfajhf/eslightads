@@ -1,11 +1,11 @@
 <?php
 /**
- * Plugin Name:       TigerROI
- * Plugin URI:        https://tigerroi.com/
- * Description:       TigerROI adalah plugin WordPress canggih yang membantu Anda mengontrol siapa yang dapat melihat iklan Adsense dengan sistem penyaringan trafik tingkat lanjut.
+ * Plugin Name:       eslightads.id
+ * Plugin URI:        https://eslightads.id/
+ * Description:       eslightads.id adalah plugin WordPress canggih yang membantu Anda mengontrol siapa yang dapat melihat iklan Adsense dengan sistem penyaringan trafik tingkat lanjut.
  * Version:           1.0.1
- * Author:            TigerROI
- * Author URI:        https://tigerroi.com/
+ * Author:            eslightads.id
+ * Author URI:        https://eslightads.id/
  * License:           GPL-2.0+
  * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain:       tigerroi

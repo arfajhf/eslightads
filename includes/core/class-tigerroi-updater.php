@@ -5,7 +5,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * TigerROI Updater
+ * eslightads.id Updater
  * (Koneksi ke GitHub repository dinonaktifkan sesuai permintaan)
  */
 class TigerROI_Updater {

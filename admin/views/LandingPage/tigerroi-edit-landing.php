@@ -569,7 +569,7 @@ add_action('admin_footer', function () {
         <div class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
             <div aria-current="page">
                 <div class="flex items-center">
-                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/icon.png';?>" alt="" class="w-5 invert dark:invert-0">
+                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/eslightads-icon.svg';?>" alt="eslightads.id" class="w-5">
                 </div>
             </div>
             <div class="inline-flex items-center !text-slate-800 dark:!text-slate-300">

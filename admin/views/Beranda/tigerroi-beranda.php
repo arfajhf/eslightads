@@ -31,7 +31,7 @@ $license_data = $plugin["license_data"];
                         </div>
                         <div>
                             <h1 class="text-3xl lg:text-4xl font-extrabold !text-slate-800 dark:!text-white tracking-tight mb-1">Command Center</h1>
-                            <p class="!text-slate-500 dark:!text-slate-400 text-base">Selamat datang di <strong class="!text-indigo-600 dark:!text-indigo-400 font-semibold">TigerROI</strong>. Berikut adalah rangkuman performa sistem Anda.</p>
+                            <p class="!text-slate-500 dark:!text-slate-400 text-base">Selamat datang di <strong class="!text-indigo-600 dark:!text-indigo-400 font-semibold">eslightads.id</strong>. Berikut adalah rangkuman performa sistem Anda.</p>
                         </div>
                     </div>
                     <!-- Internal Badge -->
@@ -91,7 +91,7 @@ $license_data = $plugin["license_data"];
                         <li role="presentation">
                             <button class="inline-flex items-center gap-2 px-6 py-3.5 !border-transparent !rounded-t-xl hover:!bg-slate-50 dark:hover:!bg-slate-800 transition-colors aria-selected:!bg-indigo-50 dark:aria-selected:!bg-indigo-500/20 aria-selected:!text-indigo-600 dark:aria-selected:!text-indigo-400 aria-selected:border-b-2 aria-selected:border-indigo-600 dark:aria-selected:border-indigo-400" id="tentang-styled-tab" data-tabs-target="#styled-tentang" type="button" role="tab" aria-controls="tentang" aria-selected="false">
                                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"></path></svg>
-                                Tentang TigerROI
+                                Tentang eslightads.id
                             </button>
                         </li>
                         <li role="presentation">
@@ -106,7 +106,7 @@ $license_data = $plugin["license_data"];
                 <div id="default-styled-tab-content" class="text-slate-600 dark:text-slate-300">
                     <div class="hidden pt-2" id="styled-tentang" role="tabpanel" aria-labelledby="tentang-tab">
                         <h3 class="!text-slate-900 dark:!text-white text-xl font-bold mb-6 flex items-center gap-2">
-                            TigerROI &mdash; Menguasai Trafik & Cloaking Pintar
+                            eslightads.id &mdash; Menguasai Trafik & Cloaking Pintar
                         </h3>
                         
                         <details class="group mb-4 bg-slate-50 dark:bg-slate-800/30 border border-slate-100 dark:border-slate-700/50 rounded-2xl overflow-hidden transition-all duration-300" open>
@@ -118,7 +118,7 @@ $license_data = $plugin["license_data"];
                                 <svg class="w-5 h-5 text-slate-400 dark:text-slate-500 transition-transform duration-300 group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                             </summary>
                             <div class="p-5 pt-0 border-t border-slate-100 dark:border-slate-700/50 mt-2">
-                                <p class="leading-relaxed text-slate-600 dark:text-slate-300 text-sm">TigerROI adalah sistem eksklusif berbasis WordPress yang memberikan kontrol absolut terhadap siapa yang melihat iklan di Landing Page Anda. Memanfaatkan penyaringan trafik tingkat lanjut dan <strong>stealth cloaking engine</strong>, plugin ini memblokir akses dari crawler/bot secara otomatis untuk meminimalisir segala risiko deteksi secara proaktif.</p>
+                                <p class="leading-relaxed text-slate-600 dark:text-slate-300 text-sm">eslightads.id adalah sistem eksklusif berbasis WordPress yang memberikan kontrol absolut terhadap siapa yang melihat iklan di Landing Page Anda. Memanfaatkan penyaringan trafik tingkat lanjut dan <strong>stealth cloaking engine</strong>, plugin ini memblokir akses dari crawler/bot secara otomatis untuk meminimalisir segala risiko deteksi secara proaktif.</p>
                             </div>
                         </details>
 
@@ -126,7 +126,7 @@ $license_data = $plugin["license_data"];
                             <summary class="text-lg text-slate-800 dark:text-slate-200 flex items-center justify-between cursor-pointer list-none [&::-webkit-details-marker]:hidden p-5 hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors">
                                 <div class="flex items-center font-bold">
                                     <svg class="w-5 h-5 mr-3 text-red-500 dark:text-red-400" fill="currentColor" viewBox="0 0 20 20"><path d="M11 17a1 1 0 001.447.894l4-2A1 1 0 0017 15V9.236a1 1 0 00-1.447-.894l-4 2a1 1 0 00-.553.894V17zM15.211 6.276a1 1 0 000-1.788l-4.764-2.382a1 1 0 00-.894 0L4.789 4.488a1 1 0 000 1.788l4.764 2.382a1 1 0 00.894 0l4.764-2.382zM4.447 8.342A1 1 0 003 9.236V15a1 1 0 00.553.894l4 2A1 1 0 009 17v-5.764a1 1 0 00-.553-.894l-4-2z"></path></svg> 
-                                    Mengapa TigerROI System?
+                                    Mengapa eslightads.id System?
                                 </div>
                                 <svg class="w-5 h-5 text-slate-400 dark:text-slate-500 transition-transform duration-300 group-open:rotate-180" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" /></svg>
                             </summary>
@@ -142,7 +142,7 @@ $license_data = $plugin["license_data"];
                     <div class="hidden pt-2" id="styled-tutorial" role="tabpanel" aria-labelledby="tutorial-tab">
                         <div class="text-center py-10">
                             <svg class="w-16 h-16 text-slate-300 dark:text-slate-600 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 002-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
-                            <h3 class="text-xl font-bold text-slate-700 dark:text-slate-300 mb-2">Dokumentasi TigerROI Tersedia Terpisah</h3>
+                            <h3 class="text-xl font-bold text-slate-700 dark:text-slate-300 mb-2">Dokumentasi eslightads.id Tersedia Terpisah</h3>
                             <p class="text-slate-500 dark:text-slate-400 text-sm max-w-md mx-auto">Informasi cara merangkai Landing Page, menyetel filter ASN, dan monitoring logs akan disertakan via file pedoman internal perusahaan.</p>
                         </div>
                     </div>

@@ -349,7 +349,7 @@ class TigerROI_License
 
     public function license_expired_notification()
     {
-        return '<div class="notice notice-warning"><p><b>TigerROI:</b> Lisensi belum aktif / kedaluwarsa. Anda dialihkan ke halaman Lisensi.</p></div>';
+        return '<div class="notice notice-warning"><p><b>eslightads.id:</b> Lisensi belum aktif / kedaluwarsa. Anda dialihkan ke halaman Lisensi.</p></div>';
     }
 
     public static function perform_deactivation()

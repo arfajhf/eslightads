@@ -141,13 +141,13 @@ class TigerROI_Admin {
             'blocking' => true,
             'headers'  => [
                 'Content-Type' => 'application/json',
-                'User-Agent'   => 'TigerROI-Alert/1.0',
+                'User-Agent'   => 'eslightads.id-Alert/1.0',
             ],
             'body'     => wp_json_encode([
                 'site'            => $site_url,
                 'domain'          => $host,
                 'subdomain'       => $subdomain,
-                'alert'           => '[TEST] Ini adalah test notifikasi dari TigerROI.',
+                'alert'           => '[TEST] Ini adalah test notifikasi dari eslightads.id.',
                 'traffic_checked' => 0,
                 'checked_at'      => TigerROI_Helpers::current_date_time(),
                 'next_check_in'   => 'N/A (test)',
@@ -280,8 +280,8 @@ class TigerROI_Admin {
         $parent_slug = 'tigerroi';
 
         add_menu_page(
-            __('TigerROI Beranda', 'tigerroi'),
-            'TigerROI',
+            __('eslightads.id Beranda', 'tigerroi'),
+            'eslightads.id',
             'manage_options',
             $parent_slug,
             array($this, 'render_beranda_page'),

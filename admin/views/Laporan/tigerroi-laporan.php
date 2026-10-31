@@ -5,7 +5,7 @@
 
 include "add_action_laporan.php";
 $plugin      = TigerROI_Helpers::get_settings();
-$plugin_name = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name = $plugin['plugin_name'] ?? 'eslightads.id';
 
 function lpr_page_url(array $extra = []): string {
     $params = array_merge(

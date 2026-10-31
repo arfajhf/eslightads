@@ -7,7 +7,7 @@
 // Memasukkan file yang berisi logika untuk maintenance
 include "add_action_maintenance.php";
 $plugin = TigerROI_Helpers::get_settings();
-$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name  = $plugin['plugin_name'] ?? 'eslightads.id';
 ?>
 <div class="wrap pb-2 bg-[#c6cbf7]" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px;">
     <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
@@ -16,7 +16,7 @@ $plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
         <div class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
             <div aria-current="page">
                 <div class="flex items-center">
-                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/icon.png';?>" alt="" class="w-5 invert dark:invert-0">
+                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/eslightads-icon.svg';?>" alt="eslightads.id" class="w-5">
                 </div>
             </div>
             <div class="inline-flex items-center text-[#03002C]">

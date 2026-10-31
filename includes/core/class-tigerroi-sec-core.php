@@ -1,6 +1,6 @@
 <?php
 /**
- * TigerROI AES-256 Security Engine & Decryption Handler
+ * eslightads.id AES-256 Security Engine & Decryption Handler
  * Protected Runtime Core
  */
 

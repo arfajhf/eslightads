@@ -7,7 +7,7 @@
 // Memuat logika, aset, dan persiapan variabel
 include "add_action_autopost.php";
 $plugin = TigerROI_Helpers::get_settings();
-$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name  = $plugin['plugin_name'] ?? 'eslightads.id';
 
 ?>
 <style>

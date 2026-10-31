@@ -1,7 +1,7 @@
 <?php
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * eslightads.id Protected Module (AES-256)
+ * Copyright (c) eslightads.id
  */
 ?>
 <div class="bg-[#FFFFFF] border border-blue-500 rounded-lg shadow-lg p-6 m-2">

@@ -5,7 +5,7 @@
 // =========================================================================
 
 $plugin = TigerROI_Helpers::get_settings();
-$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name  = $plugin['plugin_name'] ?? 'eslightads.id';
 $license_key = $plugin["license_key"];
 $license_status = $plugin["license_status"];
 $license_data = $plugin["license_data"];
@@ -36,7 +36,7 @@ if (TigerROI_Helpers::is_license_active()) {
         <div class="license-active">
             <div class="p-4 mb-6 text-sm font-bold rounded-xl bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-900/20 dark:text-emerald-400 dark:border-emerald-800/50 flex items-center gap-3 shadow-sm" role="alert">
                 <svg class="w-6 h-6 flex-shrink-0" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="currentColor" viewBox="0 0 20 20"><path d="M10 .5a9.5 9.5 0 1 0 9.5 9.5A9.51 9.51 0 0 0 10 .5Zm3.707 8.207-4 4a1 1 0 0 1-1.414 0l-2-2a1 1 0 0 1 1.414-1.414L9 10.586l3.293-3.293a1 1 0 0 1 1.414 1.414Z"/></svg>
-                <span>Lisensi sah. Terima kasih telah menggunakan Plugin <?= esc_html(TigerROI_Helpers::get_settings()['plugin_name'] ?? 'TigerROI'); ?>!</span>
+                <span>Lisensi sah. Terima kasih telah menggunakan Plugin <?= esc_html(TigerROI_Helpers::get_settings()['plugin_name'] ?? 'eslightads.id'); ?>!</span>
             </div>
 
             <div class="bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700/80 rounded-2xl shadow-sm overflow-hidden mb-8">
@@ -134,7 +134,7 @@ if (TigerROI_Helpers::is_license_active()) {
                     }
                 })
                 .fail(function(xhr) {
-                    console.error('TigerROI License Error:', xhr);
+                    console.error('eslightads.id License Error:', xhr);
                     var msg = xhr?.responseJSON?.data?.message || xhr?.responseJSON?.message || 'Koneksi ke server lisensi gagal.';
                     alert('Gagal: ' + msg);
                 }).always(function() {

@@ -1,15 +1,15 @@
 <?php
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * eslightads.id Protected Module (AES-256)
+ * Copyright (c) eslightads.id
  */
 ?>
 <footer class="bg-slate-100 border-t border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 p-4 mr-5 mb-5 rounded-2xl shadow-sm transition-colors duration-300">
     <div class="flex items-center justify-center text-sm font-medium">
-        <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/TigerROINoBG.png?v=' . TIGERROI_VERSION; ?>" 
-             onerror="if(!this.dataset.failed){this.dataset.failed='1'; this.src='<?= TIGERROI_PLUGIN_URL . 'assets/images/TigerROI.png?v=' . TIGERROI_VERSION; ?>'; this.className='w-32 mx-2 drop-shadow-sm rounded';}" 
-             alt="TigerROI" 
-             class="w-32 mx-2 drop-shadow-sm invert dark:invert-0 dark:brightness-110">
+        <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/eslightads-logo.svg?v=' . TIGERROI_VERSION; ?>"
+             onerror="if(!this.dataset.failed){this.dataset.failed='1'; this.src='<?= TIGERROI_PLUGIN_URL . 'assets/images/eslightads-logo.svg?v=' . TIGERROI_VERSION; ?>'; this.className='w-32 mx-2 drop-shadow-sm rounded';}"
+             alt="eslightads.id"
+             class="w-32 mx-2 drop-shadow-sm dark:brightness-110">
         ™. All Rights Reserved.
     </div>
 </footer>
@@ -21,12 +21,12 @@
 
 <style type="text/tailwindcss">
     @custom-variant dark (&:where(.dark, .dark *));
-    
-    #ntb-lp-builder, 
+
+    #ntb-lp-builder,
     #ntb-lp-builder * {
         font-family: 'Plus Jakarta Sans', sans-serif !important;
     }
-    
+
     /* Utility to hide ugly WP borders */
     #ntb-lp-builder .postbox {
         border: none !important;

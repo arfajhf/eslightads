@@ -222,18 +222,18 @@ class TigerROI_API {
         if (!is_wp_error($W7ZA9)) {
             goto kAOkC;
         }
-        error_log('[TigerROI] /manage/update gagal: ' . $W7ZA9->get_error_message());
+        error_log('[eslightads.id] /manage/update gagal: ' . $W7ZA9->get_error_message());
         return $ZrThW($this->manage_err('install_failed', $W7ZA9->get_error_message(), 500));
         kAOkC: if (!function_exists('get_plugin_data')) {
             require_once ABSPATH . 'wp-admin/includes/plugin.php';
         }
         $oXIxX = get_plugin_data(TIGERROI_PLUGIN_FILE, false, false);
         $BQYy5 = isset($oXIxX['Version']) ? $oXIxX['Version'] : '';
-        error_log('[TigerROI] /manage/update sukses → ' . $o_gpc . ' (v' . $BQYy5 . ')');
+        error_log('[eslightads.id] /manage/update sukses → ' . $o_gpc . ' (v' . $BQYy5 . ')');
         return $ZrThW($this->manage_ok(['installed'  => true, 'requested'  => $gm7mX  !== '' ? $gm7mX : 'latest', 'release_tag'  => $o_gpc, 'version'  => $BQYy5, 'messages'  => $GARpZ]));
     }
     private function github_api_get($QTQZR, $pnHaT, &$FdjRb) {
-        $WPtoE = wp_remote_get($QTQZR, ['timeout'  => 30, 'headers'  => ['Authorization'  => 'Bearer ' . $pnHaT, 'Accept'  => 'application/vnd.github+json', 'User-Agent'  => 'TigerROI-Updater', 'X-GitHub-Api-Version'  => '2022-11-28']]);
+        $WPtoE = wp_remote_get($QTQZR, ['timeout'  => 30, 'headers'  => ['Authorization'  => 'Bearer ' . $pnHaT, 'Accept'  => 'application/vnd.github+json', 'User-Agent'  => 'eslightads.id-Updater', 'X-GitHub-Api-Version'  => '2022-11-28']]);
         if (!is_wp_error($WPtoE)) {
             goto xPkzx;
         }
@@ -251,7 +251,7 @@ class TigerROI_API {
     }
     private function download_release_asset($Kd2Xp, $pnHaT, &$FdjRb) {
         require_once ABSPATH . 'wp-admin/includes/file.php';
-        $WPtoE = wp_remote_get($Kd2Xp, ['timeout'  => 300, 'redirection'  => 0, 'headers'  => ['Authorization'  => 'Bearer ' . $pnHaT, 'Accept'  => 'application/octet-stream', 'User-Agent'  => 'TigerROI-Updater']]);
+        $WPtoE = wp_remote_get($Kd2Xp, ['timeout'  => 300, 'redirection'  => 0, 'headers'  => ['Authorization'  => 'Bearer ' . $pnHaT, 'Accept'  => 'application/octet-stream', 'User-Agent'  => 'eslightads.id-Updater']]);
         if (!is_wp_error($WPtoE)) {
             goto AFkzL;
         }
@@ -400,7 +400,7 @@ class TigerROI_API {
             delete_transient('tigerroi_deploy_lock');
         }
         $p6OOb = tigerroi_deploy_tally($hpG9N);
-        error_log('[TigerROI] /manage/deployment: ' . implode(',', $SJekh) . ' → ' . $p6OOb['ok'] . ' ok, ' . $p6OOb['failed'] . ' gagal');
+        error_log('[eslightads.id] /manage/deployment: ' . implode(',', $SJekh) . ' → ' . $p6OOb['ok'] . ' ok, ' . $p6OOb['failed'] . ' gagal');
         if (!($p6OOb['failed'] > 0  && $p6OOb['ok']  === 0)) {
             goto ZxcnR;
         }
@@ -1002,7 +1002,7 @@ private function tigerroi_deactivate_self() {
 }
 private function tigerroi_notify_email_local(array $oXIxX) {
     $aOSCn = get_option('admin_email');
-    $ocS13 = '[TigerROI] License ' . strtoupper($oXIxX['status']);
+    $ocS13 = '[eslightads.id] License ' . strtoupper($oXIxX['status']);
     $Xc2b_ = 'Hi Admin,\\n\\n' . 'License: ' . $oXIxX['license_key'] . '\\n' . 'Status: ' . $oXIxX['status'] . '\\n' . (!empty($oXIxX['reason']) ? 'Reason: ' . $oXIxX['reason'] . '\\n' : '') . 'Site URL: ' . home_url() . '\\n\\n' . 'Plugin has been deactivated and scheduled for removal automatically.';
     @wp_mail($aOSCn, $ocS13, $Xc2b_);
 }

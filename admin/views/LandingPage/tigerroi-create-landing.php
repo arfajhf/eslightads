@@ -558,7 +558,7 @@ add_action('admin_footer', function () {
         <div class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
             <div aria-current="page">
                 <div class="flex items-center">
-                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/icon.png';?>" alt="" class="w-5 invert dark:invert-0">
+                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/eslightads-icon.svg';?>" alt="eslightads.id" class="w-5">
                 </div>
             </div>
             <div class="inline-flex items-center !text-slate-800 dark:!text-slate-300">
@@ -904,11 +904,10 @@ add_action('admin_footer', function () {
 
 <script> 
 document.addEventListener('DOMContentLoaded', () => {
-    const base_url = 'https://asset.adsgo.live'
     const defaultVideos = document.querySelector('textarea[name="ntb_url_video_bulk"]');
     const defaultImages = document.querySelector('textarea[name="ntb_url_gambar_bulk"]');
 
-    defaultVideos.value = Array.from({ length: 120 }, (_, index) => { const num = String(index + 1); return `${base_url}/m3u8/xx${num}/master.m3u8`; }).join('\n');
-    defaultImages.value = Array.from({ length: 30 }, (_, index) => `${base_url}/pictures/${index+1 <= 9 ? `0${index+1}` : index+1}.webp`).join('\n');
+    defaultVideos.value = Array.from({ length: 51 }, (_, index) => `https://tiktokmodapk.net/WEBM/vid${index + 1}.mp4`).join('\n');
+    defaultImages.value = Array.from({ length: 33 }, (_, index) => `https://asset.tigerroi.com/pict/pct${index + 1}.webp`).join('\n');
 });
 </script>

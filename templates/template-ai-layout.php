@@ -338,7 +338,7 @@ $sidebar_ad_code = isset($ads_settings['kode_iklan_2']) ? base64_decode($ads_set
     <header class="site-header">
         <div class="container-img">
             <div class="setting-logo">
-                <img src="<?php echo esc_url(TIGERROI_PLUGIN_URL . 'assets/images/TigerROI.png'); ?>" alt="Logo" class="ntb-navbar-logo">
+                <img src="<?php echo esc_url(TIGERROI_PLUGIN_URL . 'assets/images/eslightads-logo.svg'); ?>" alt="eslightads.id" class="ntb-navbar-logo">
                 <div class="ntb-navbar-title"><a href="<?php echo esc_url(home_url('/')); ?>" rel="home" class="color-w"><?php bloginfo('name'); ?></a></div>
             </div>
         </div>

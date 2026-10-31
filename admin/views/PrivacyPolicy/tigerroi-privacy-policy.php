@@ -7,7 +7,7 @@
 // Memuat logika, aset, dan persiapan variabel
 include "add_action_privacy_policy.php";
 $plugin = TigerROI_Helpers::get_settings();
-$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name  = $plugin['plugin_name'] ?? 'eslightads.id';
 ?>
 <div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
     <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>

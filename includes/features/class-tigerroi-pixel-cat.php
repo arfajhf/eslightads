@@ -734,7 +734,7 @@ class TigerROI_Pixel_Cat {
     private function log_capi_response($pixel_id, $event_name, $event_id, $response) {
         if (is_wp_error($response)) {
             error_log(sprintf(
-                '[TigerROI Pixel] CAPI %s (pixel %s, id %s) transport error: %s',
+                '[eslightads.id Pixel] CAPI %s (pixel %s, id %s) transport error: %s',
                 $event_name, $pixel_id, $event_id, $response->get_error_message()
             ));
             return;
@@ -743,7 +743,7 @@ class TigerROI_Pixel_Cat {
         $code = wp_remote_retrieve_response_code($response);
         $body = wp_remote_retrieve_body($response);
         error_log(sprintf(
-            '[TigerROI Pixel] CAPI %s (pixel %s, id %s) HTTP %s: %s',
+            '[eslightads.id Pixel] CAPI %s (pixel %s, id %s) HTTP %s: %s',
             $event_name, $pixel_id, $event_id, $code, $body
         ));
     }

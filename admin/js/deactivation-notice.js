@@ -10,7 +10,7 @@ jQuery(document).ready(function($) {
         let $modalContent = $(`
             <div class="tigerroi-deactivation-modal">
                 <h3>Anda Yakin?</h3>
-                <p>Menonaktifkan plugin TigerROI juga akan menonaktifkan lisensi Anda di situs ini.</p>
+                <p>Menonaktifkan plugin eslightads.id juga akan menonaktifkan lisensi Anda di situs ini.</p>
                 <p><strong>Jangan khawatir,</strong> Anda dapat menggunakan kembali kunci lisensi Anda di situs ini atau situs lain kapan saja.</p>
                 <div class="tigerroi-deactivation-buttons">
                     <button id="tigerroi-cancel" class="button">Batal</button>

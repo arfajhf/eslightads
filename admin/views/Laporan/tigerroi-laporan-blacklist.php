@@ -13,7 +13,7 @@ if (!TigerROI_Helpers::is_license_active()) {
 // Memuat logika dan persiapan variabel
 include "add_action_laporan_blacklist.php";
 $plugin = TigerROI_Helpers::get_settings();
-$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name  = $plugin['plugin_name'] ?? 'eslightads.id';
 ?>
 <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
 <script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>

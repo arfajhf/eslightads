@@ -10,7 +10,7 @@
  * dan mendefinisikan fungsionalitas internasionalisasi.
  *
  * @since      1.0.0
- * @package    TigerROI
+ * @package    eslightads.id
  * @author     Nama Anda <email@example.com>
  */
 class TigerROI_Main {
@@ -319,7 +319,7 @@ class TigerROI_Main {
 
                 $wpdb->insert($log_table, $log_values, ['%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s','%s']);
             } catch (Exception $e) {
-                error_log('[TigerROI] Failed to insert blacklist redirect log: ' . $e->getMessage());
+                error_log('[eslightads.id] Failed to insert blacklist redirect log: ' . $e->getMessage());
             }
             $host = parse_url($redirect_url, PHP_URL_HOST);
             if ($host) {
@@ -396,7 +396,7 @@ class TigerROI_Main {
         global $wpdb;
 
         wp_publish_post(0);
-        error_log('TigerROI Cron: Checked for scheduled posts to publish at ' . date('Y-m-d H:i:s'));
+        error_log('eslightads.id Cron: Checked for scheduled posts to publish at ' . date('Y-m-d H:i:s'));
     }
 
     public function schedule_sync_blacklist_event() {
@@ -446,22 +446,22 @@ class TigerROI_Main {
 
     public function execute_behaviour_cleanup() {
         $deleted = TigerROI_Helpers::behaviour_cleanup();
-        error_log('TigerROI Cron: Behaviour cleanup executed at ' . date('Y-m-d H:i:s') . ', deleted: ' . $deleted);
+        error_log('eslightads.id Cron: Behaviour cleanup executed at ' . date('Y-m-d H:i:s') . ', deleted: ' . $deleted);
 
         $vi_deleted = TigerROI_Helpers::vi_transient_cleanup();
-        error_log('TigerROI Cron: VI transient cleanup executed at ' . date('Y-m-d H:i:s') . ', deleted: ' . $vi_deleted);
+        error_log('eslightads.id Cron: VI transient cleanup executed at ' . date('Y-m-d H:i:s') . ', deleted: ' . $vi_deleted);
 
         // Auto Post: tandai job yang berhenti berdetak sebagai failed, lalu buang
         // baris kedaluwarsa. Menumpang cron hourly ini agar tidak menambah event.
         require_once TIGERROI_PLUGIN_DIR . 'api/autoPost/includes/job-store.php';
         $stalled     = TigerROI_AutoPost_Jobs::sweep_stalled();
         $jobs_purged = TigerROI_AutoPost_Jobs::cleanup();
-        error_log('TigerROI Cron: AutoPost jobs sweep at ' . date('Y-m-d H:i:s') . ', stalled: ' . $stalled . ', purged: ' . $jobs_purged);
+        error_log('eslightads.id Cron: AutoPost jobs sweep at ' . date('Y-m-d H:i:s') . ', stalled: ' . $stalled . ', purged: ' . $jobs_purged);
     }
 
     public function execute_sync_logs_to_blacklist() {
         $result = TigerROI_Helpers::sync_logs_to_blacklist_v3();
-        error_log('TigerROI Cron: Sync logs to blacklist executed at ' . date('Y-m-d H:i:s') . ', inserted: ' . $result);
+        error_log('eslightads.id Cron: Sync logs to blacklist executed at ' . date('Y-m-d H:i:s') . ', inserted: ' . $result);
     }
 
     /**

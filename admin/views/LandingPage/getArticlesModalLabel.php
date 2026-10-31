@@ -1,7 +1,7 @@
 <?php
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * eslightads.id Protected Module (AES-256)
+ * Copyright (c) eslightads.id
  */
 ?>
 <!-- Modal  -->

@@ -114,5 +114,5 @@ $lpr_data = $wpdb->get_results(
 );
 
 if ($wpdb->last_error) {
-    error_log('[TigerROI Laporan] DB error: ' . $wpdb->last_error);
+    error_log('[eslightads.id Laporan] DB error: ' . $wpdb->last_error);
 }

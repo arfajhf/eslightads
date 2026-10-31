@@ -2,14 +2,14 @@
 
 $plugin = TigerROI_Helpers::get_settings();
 $raw_logo = $plugin['plugin_logo'] ?? '';
-$is_custom_logo = !empty($raw_logo) 
-    && filter_var($raw_logo, FILTER_VALIDATE_URL) 
-    && stripos($raw_logo, 'TigerROI') === false 
+$is_custom_logo = !empty($raw_logo)
+    && filter_var($raw_logo, FILTER_VALIDATE_URL)
+    && stripos($raw_logo, 'TigerROI') === false
     && stripos($raw_logo, 'RabbitROI') === false;
 
-$plugin_logo = $is_custom_logo ? $raw_logo : TIGERROI_PLUGIN_URL . 'assets/images/TigerROINoBG.png?v=' . TIGERROI_VERSION;
-$fallback_logo = TIGERROI_PLUGIN_URL . 'assets/images/TigerROI.png?v=' . TIGERROI_VERSION;
-$logo_filter_class = $is_custom_logo ? '' : 'invert dark:invert-0';
+$plugin_logo = $is_custom_logo ? $raw_logo : TIGERROI_PLUGIN_URL . 'assets/images/eslightads-logo.svg?v=' . TIGERROI_VERSION;
+$fallback_logo = TIGERROI_PLUGIN_URL . 'assets/images/eslightads-logo.svg?v=' . TIGERROI_VERSION;
+$logo_filter_class = '';
 
 $current_page = $_GET['page'] ?? 'tigerroi';
 $page_title = 'Beranda';
@@ -30,15 +30,15 @@ if ($current_page === 'tigerroi-landing-page') {
     <div class="flex items-center space-x-2 md:space-x-4">
         <a href="#" class="flex items-center space-x-3 rtl:space-x-reverse">
             <!-- Logo -->
-            <img src="<?php echo esc_url($plugin_logo); ?>" 
-                 onerror="if(!this.dataset.failed){this.dataset.failed='1'; this.src='<?php echo esc_url($fallback_logo); ?>'; this.className='w-32 md:w-40 drop-shadow-sm dark:drop-shadow-md transition-all rounded';}" 
-                 alt="TigerROI" 
+            <img src="<?php echo esc_url($plugin_logo); ?>"
+                 onerror="if(!this.dataset.failed){this.dataset.failed='1'; this.src='<?php echo esc_url($fallback_logo); ?>'; this.className='w-32 md:w-40 drop-shadow-sm dark:drop-shadow-md transition-all rounded';}"
+                 alt="eslightads.id"
                  class="w-32 md:w-40 drop-shadow-sm dark:drop-shadow-md transition-all dark:brightness-110 <?= $logo_filter_class ?>">
             <span class="bg-slate-100 text-slate-700 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700 text-[10px] md:text-xs font-medium px-2 py-0.5 rounded-md border transition-colors hidden sm:inline-flex">
                 v<?= TIGERROI_VERSION?>
             </span>
         </a>
-        
+
         <!-- Breadcrumbs Embedded -->
         <div class="hidden md:flex items-center text-sm font-medium">
             <svg class="w-4 h-4 mx-2 text-slate-300 dark:text-slate-600" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
@@ -52,7 +52,7 @@ if ($current_page === 'tigerroi-landing-page') {
             </div>
         </div>
     </div>
-    
+
     <div class="flex items-center gap-2 md:order-2">
       <!-- Tombol Toggle Tema -->
       <button id="theme-toggle" type="button" class="text-slate-500 hover:bg-slate-100 hover:text-slate-900 rounded-xl text-sm p-2.5 focus:outline-none focus:ring-4 focus:ring-slate-200 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white dark:focus:ring-slate-700 transition-colors duration-300">
@@ -113,7 +113,7 @@ if ($current_page === 'tigerroi-landing-page') {
                 <svg class="w-6 h-6 !text-slate-600 dark:!text-slate-300 transition-colors hover:!text-indigo-600 dark:hover:text-indigo-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
                     <path fill-rule="evenodd" d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm-1 9a1 1 0 1 0-2 0v2a1 1 0 1 0 2 0v-2Zm2-5a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Zm4 4a1 1 0 1 0-2 0v3a1 1 0 1 0 2 0v-3Z" clip-rule="evenodd"/>
                 </svg>
-            </a>             
+            </a>
         </li>
         <li>
             <!-- Auto Post Generator-->
@@ -141,7 +141,7 @@ if ($current_page === 'tigerroi-landing-page') {
                     <path fill-rule="evenodd" d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v5.703l-4.311-1.58a2 2 0 0 0-1.377 0l-5 1.832A2 2 0 0 0 8 11.861c.03 2.134.582 4.228 1.607 6.106.848 1.555 2 2.924 3.382 4.033H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Z" clip-rule="evenodd"/>
                     <path fill-rule="evenodd" d="M15.345 9.061a1 1 0 0 0-.689 0l-5 1.833a1 1 0 0 0-.656.953c.028 1.97.538 3.905 1.485 5.641a12.425 12.425 0 0 0 3.956 4.34 1 1 0 0 0 1.12 0 12.426 12.426 0 0 0 3.954-4.34A12.14 12.14 0 0 0 21 11.848a1 1 0 0 0-.656-.954l-5-1.833ZM15 19.765a10.401 10.401 0 0 0 2.76-3.235 10.15 10.15 0 0 0 1.206-4.011L15 11.065v8.7Z" clip-rule="evenodd"/>
                 </svg>
-            </a>             
+            </a>
         </li>
         <li>
             <!-- Maintenance -->
@@ -149,7 +149,7 @@ if ($current_page === 'tigerroi-landing-page') {
                 <svg class="w-6 h-6 !text-slate-600 dark:!text-slate-300 transition-colors hover:!text-indigo-600 dark:hover:text-indigo-400" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
                     <path d="M12 7.205c4.418 0 8-1.165 8-2.602C20 3.165 16.418 2 12 2S4 3.165 4 4.603c0 1.437 3.582 2.602 8 2.602ZM12 22c4.963 0 8-1.686 8-2.603v-4.404c-.052.032-.112.06-.165.09a7.75 7.75 0 0 1-.745.387c-.193.088-.394.173-.6.253-.063.024-.124.05-.189.073a18.934 18.934 0 0 1-6.3.998c-2.135.027-4.26-.31-6.3-.998-.065-.024-.126-.05-.189-.073a10.143 10.143 0 0 1-.852-.373 7.75 7.75 0 0 1-.493-.267c-.053-.03-.113-.058-.165-.09v4.404C4 20.315 7.037 22 12 22Zm7.09-13.928a9.91 9.91 0 0 1-.6.253c-.063.025-.124.05-.189.074a18.935 18.935 0 0 1-6.3.998c-2.135.027-4.26-.31-6.3-.998-.065-.024-.126-.05-.189-.074a10.163 10.163 0 0 1-.852-.372 7.816 7.816 0 0 1-.493-.268c-.055-.03-.115-.058-.167-.09V12c0 .917 3.037 2.603 8 2.603s8-1.686 8-2.603V7.596c-.052.031-.112.059-.165.09a7.816 7.816 0 0 1-.745.386Z"/>
                 </svg>
-            </a>            
+            </a>
         </li>
       </ul>
     </div>

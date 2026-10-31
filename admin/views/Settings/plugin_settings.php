@@ -5,7 +5,7 @@
 // =========================================================================
 
 $plugin = TigerROI_Helpers::get_settings();
-$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_name  = $plugin['plugin_name'] ?? 'eslightads.id';
 $plugin_logo  = $plugin['plugin_logo'] ?? '';
 $plugin_lang  = $plugin['locale'] ?? '';
 
