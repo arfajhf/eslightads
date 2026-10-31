@@ -50,7 +50,7 @@ def main():
         if obj['type'] != 'commit' or obj['sha'] != sha:
             raise SystemExit('Existing tag points to another commit; bump plugin version: ' + tag)
     notes = ROOT / 'dist/release-notes.md'
-    notes.write_text(f'TigerROI {ver}\n\nDownload `tigerroi-license-obfuscated.zip` under Assets to install the plugin.\n\nOnly four license method bodies use selective obfuscation.\nBuild commit: {sha}\n\nGitHub-generated Source code archives contain the original repository source, not the distribution build.\n')
+    notes.write_text(f'TigerROI {ver}\n\nDownload `tigerroi-license-obfuscated.zip` under Assets to install the plugin.\n\nAll PHP files under includes/ use conservative string obfuscation; four license methods additionally rename local variables.\nBuild commit: {sha}\n\nGitHub-generated Source code archives contain the original repository source, not the distribution build.\n')
     # Draft first so upload failures do not publish a release without the ZIP.
     gh('release', 'create', tag, str(asset), '--repo', repo, '--target', sha,
        '--title', 'TigerROI ' + ver, '--notes-file', str(notes), '--draft')

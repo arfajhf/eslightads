@@ -1,81 +1,78 @@
-# Selective license distribution build
+# Includes obfuscation distribution build
 
-This pipeline produces `dist/tigerroi-license-obfuscated.zip`; it never rewrites
-plugin sources, commits, pushes source changes, or installs the ZIP. After a successful CI build,
-a separate job creates a version tag and publishes the ZIP in GitHub Releases.
-Source pushed to GitHub remains readable: use a private source repository.
+The build creates `dist/tigerroi-license-obfuscated.zip` separately. The asset
+name is retained for compatibility, but its scope now covers ALL PHP files under
+`includes/`, recursively (currently 28). Plugin source files are never rewritten.
+No build script commits, pushes, or installs the plugin. After push to main,
+GitHub Actions builds the ZIP and a separate job publishes a versioned Release.
 
-## Scope
+## Transformations
 
-Only bodies of these methods in `TigerROI_License` are transformed:
+Every includes PHP file uses the dependency-free PHP tokenizer to:
 
-- `perform_activation`
-- `validate_license`
-- `perform_validate_license`
-- `perform_deactivation`
+- Represent single-quoted, single-line string literals using equivalent hexadecimal
+  escapes in double-quoted literals. Actual hook/key/string values are unchanged.
+- Strip ordinary comments and reduce whitespace, preserving newline counts.
+- Preserve class/function/method/variable names, signatures, docblocks, inline HTML,
+  interpolated strings, existing double-quoted literals, heredoc and nowdoc.
 
-The dependency-free PHP tokenizer renames local variables deterministically and
-removes comments/reduces whitespace inside those bodies. Parameters, signatures,
-strings, hook names, and all bytes outside those bodies remain intact. This is
-light obfuscation, not encryption or tamper protection. No AES/eval/loader is added.
-This deliberately does not use YAK Pro: exact method selection is implemented
-with a narrow, fail-closed transformer for the current four methods.
+This is conservative obfuscation, not AES encryption or tamper protection. There
+is no added eval, decoder, or hosting loader requirement. Identifiers remain
+readable, and escape sequences can be decoded. __halt_compiler aborts the build.
+A canonical-token invariant verifies equivalent literal representations and that
+all other non-trivia tokens remain intact for each whole-file transformation.
 
-Unsupported nested functions, dynamic variable constructs, includes and eval
-inside targets abort the build. Changes to method structure require review of
-the transformer and tests. Arbitrary future PHP constructs are not guaranteed.
+Additionally, ONLY these TigerROI_License method bodies rename local variables:
+perform_activation, validate_license, perform_validate_license, perform_deactivation.
+Their parameters/signatures remain intact. Nested scopes, dynamic variables,
+includes and eval inside these four targets abort the build. Changes to those
+methods may require updating the transformer and tests. No YAK Pro is installed.
 
-## Run locally
+All files outside includes/ are packaged byte-for-byte, including vendor, assets,
+admin and templates. Original source at the tag remains readable: use a private
+source repository if that source must not be public.
 
-Requires PHP 8.2+, tokenizer, Python 3 and the locked production Composer vendor.
-If dependencies are missing, run Composer install using the flags in the workflow.
+## Local build
+
+Requires PHP 8.2+, tokenizer, Python 3 and installed locked production Composer
+dependencies. If missing, use the Composer install command from the workflow.
 
 ```sh
-php tools/license-build/test-transform.php
 python3 tools/license-build/build.py
 ```
 
-The package contains tracked non-hidden plugin files and installed vendor files.
-Build tooling, GitHub workflows, dotfiles and previous ZIPs are excluded. A local
-build uses current working files, including uncommitted edits to tracked files;
-untracked plugin files must be added to Git before they enter the package.
-Review vendor contents before distributing a local build. CI uses composer.lock.
+The build checks transformer boundaries and a representative PHP fixture, lints
+every transformed includes PHP file, compares source/transformed results in 13
+mocked license scenarios, verifies ZIP member bytes, and hashes includes sources
+to ensure they stay unchanged. WordPress/network/database behavior is mocked;
+these checks do not replace full WordPress integration tests. CI uses PHP 8.2;
+local checks use the installed PHP.
 
-## GitHub Actions
+The ZIP contains tracked, non-hidden plugin files plus installed vendor contents.
+Build tools, workflows, dotfiles and previous ZIPs are excluded. Local builds use
+current tracked working files. Untracked includes PHP files fail the build until
+added to Git. CI installs composer.lock without scripts/plugins. Review installed
+vendor contents before distributing a local build.
 
-`.github/workflows/build-license.yml` runs on push to `main`, or manually, only
-in `arfajhf/eslightads`. Change that explicit identity if the intended repository
-changes. It installs locked dependencies without scripts/plugins, verifies the
-transformation, builds the ZIP, and uploads an artifact retained for 14 days.
-The build job has read-only repository permissions. A separate release job has
-`contents: write` to create the version tag and release.
-Download the artifact and extract it to obtain the installable plugin ZIP.
+## Actions and automatic Releases
 
-Checks compare original and transformed behavior in 13 isolated mocked scenarios
-and verify every ZIP member against its intended bytes. All external responses,
-WordPress options/cache and database calls in the behavior harness are mocked;
-no license server or production database is contacted. This does not replace
-WordPress integration/staging tests. CI targets PHP 8.2; local checks use the
-installed PHP. Existing plugin behavior (including data clearing on invalid
-licenses/deactivation) is preserved, not redesigned by this build.
+`.github/workflows/build-license.yml` runs on main push or manual dispatch, only
+in arfajhf/eslightads. The build has read-only permissions. The release job uses
+contents:write via GITHUB_TOKEN, and only publishes from main. Repository rules
+must permit this token to create tags/releases.
 
-## Automatic tags and Releases
+Both the plugin header Version and TIGERROI_VERSION must match a three-part
+stable version. A successful build creates v<version> at the built commit and
+publishes the verified ZIP. Each new release requires bumping BOTH fields.
+Existing published releases with the ZIP are left unchanged. Existing drafts or
+tags pointing at another commit stop publication for manual review. Assets are
+uploaded while draft, then the release is published. Tags/assets are not replaced.
 
-After a successful build on main, the release job reads the plugin header version
-and TIGERROI_VERSION; both must match a stable three-part version (e.g. 0.4.76).
-It creates v0.4.76 at the exact built commit and attaches the verified ZIP to a
-GitHub Release. No PAT is needed: the job uses the built-in GITHUB_TOKEN.
-Repository rules must permit that token to create the version tag/release.
+IMPORTANT: If v1.0.0 is already published, pushing this broader transformation
+without a version bump will only update the Actions artifact, NOT that Release.
+Bump the version for a new release; this task does not change plugin versions.
 
-Bump BOTH version fields for each new release. The first run can release the
-current version if no release exists. A published release with the named ZIP is
-left unchanged on subsequent pushes using the same version. An existing tag on
-another commit or a draft release stops publication for manual review. Tags are
-never moved and assets are never overwritten. Upload happens while draft; only
-a successful upload is followed by publication. If interrupted, inspect the draft
-before retrying. Manual workflow runs outside main cannot publish.
-
-Download `tigerroi-license-obfuscated.zip` in Release Assets, not the automatic
-Source code ZIP/tar.gz: those contain the original source at the tag. Releases
-follow repository visibility; use a private source repo if source is confidential.
-The release does not enable the currently disabled WordPress updater.
+Download tigerroi-license-obfuscated.zip under Release Assets, not GitHub's
+Source code archives (which contain the original repository). An Actions artifact
+is also retained for 14 days. Release visibility follows the repository. The
+currently disabled WordPress updater is not enabled by this pipeline.

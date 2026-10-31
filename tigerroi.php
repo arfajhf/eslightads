@@ -3,7 +3,7 @@
  * Plugin Name:       TigerROI
  * Plugin URI:        https://tigerroi.com/
  * Description:       TigerROI adalah plugin WordPress canggih yang membantu Anda mengontrol siapa yang dapat melihat iklan Adsense dengan sistem penyaringan trafik tingkat lanjut.
- * Version:           1.0.0
+ * Version:           1.0.1
  * Author:            TigerROI
  * Author URI:        https://tigerroi.com/
  * License:           GPL-2.0+
@@ -20,7 +20,7 @@ if (!defined('WPINC')) {
 }
 
 if (!defined('TIGERROI_VERSION')) {
-    define('TIGERROI_VERSION', '1.0.0');
+    define('TIGERROI_VERSION', '1.0.1');
 }
 if (!defined('TIGERROI_PLUGIN_FILE')) {
     define('TIGERROI_PLUGIN_FILE', __FILE__);

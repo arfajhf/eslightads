@@ -1,4 +1,4 @@
-name: Build and release selective license ZIP
+name: Build and release includes-obfuscated ZIP
 on:
   push:
     branches: [main]
@@ -24,7 +24,7 @@ jobs:
         run: composer install --no-dev --prefer-dist --no-interaction --no-progress --no-scripts --no-plugins
       - name: Check transformation boundaries
         run: php tools/license-build/test-transform.php
-      - name: Build and verify selective obfuscation
+      - name: Build and verify includes obfuscation
         run: python3 tools/license-build/build.py
       - name: Confirm tracked sources unchanged
         run: git diff --exit-code
