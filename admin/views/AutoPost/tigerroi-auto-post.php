@@ -1,19 +1,356 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/AutoPost/tigerroi-auto-post.php
+// FUNGSI: Menampilkan halaman Auto Post global. (REDESIGNED WITH TAILWIND CSS)
+// =========================================================================
+
+// Memuat logika, aset, dan persiapan variabel
+include "add_action_autopost.php";
+$plugin = TigerROI_Helpers::get_settings();
+$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+
+?>
+<style>
+h3 {
+    margin: 0;
 }
-eval('?>' . TigerROI_Security_Core::decrypt('Jh/V0EAQfbJhVse0rHQSUGZU5Tz0Cm5PtnN2QVvFM2AzLnSwqTax64gwR1yoUbhuqD69oC3yf5UGvhpnd0tlsWp8f2mgwtmJwDDibm8e4Aerk4f3HCtRLGew+3OrBRq03mg2VWjg7AYsAmj/lgTQqbg3w+Jt7nCufBu8bRbUGAG1F1MLU3DGhTaEcWz2VNAAY48XH1mJ7t5Xh2tYT4y93RpeCSgAQykDi/zUTlGFvdw1ifygbM6NM2CI1HKcxanQxX+LlKW6wS5bLVQYwnv0/F2QSA91txLtcan0xI1JnJhqGKwYLdyx4KVRPSf5UQ1z2NuaxnCkyNyEk2KSpWp34G7iZ+1tec4QdYKGenYNrUhTDF3QSb4k/hzLmeFdZC+u26wRdG3LgwyIN/5XfS+QCXJDPxduQIB65/95zAiBHaW/r3I5mNcN1rR1ovEIFiOolbV8PwW+J9PQCkAzbxHJy/qf0YamGTwklgjl6iXPwpMIKfYbXL2kMRoEmAH1H/rx2F0sJ1rpIIJe3rQ1gnDMHE5AQ/PYRGBttWrZPF4OzOMNSA5+vb63KpSuY2OZ9AsULgfM6xdaGprZLVwGYmF9YmdY+b7WEc7DBPvKVDaZV/XKU7W0XrUHYqqkjMQIv3q/H4yZb+KESs6VJz/BWhGQOvh5RJXBLNNT4K0sZCYAEC37XxEfyRBU9/hH71WNT1gGJuBEVa51Xvmrst18j4bNaSSlDk32ySlqfX1AnkvI9N3950Zami6QX7j+BhR5YWaWmJ6BcrCNFh/AxMAT+xDznZJTQuhVwCZqLzhCW++YOr92MyRf40bGvWJXk4AwzVr2n4VKG7hyy7BUCuwm82fO5RZEcpKwy9MY42FhlO9axJD4ErpDyiKNXS1nWMAn/h+GDG2vESp8E2SW7DDXyjgb9SzgGMLpSpzj5gmKRD98HeAusYEhNLdyvwWVQU7dQTh2ysiOpcByfcgwFUJjHtHU4hiP9DoiybnlUV5+cg8VId4dZOoVK4tKUzF1EsinQttVHYv0+VJ492gmIyYVNv+HxN2yXJXiDB3gfSBJf7HWaHOrtDUG+zFZqhAUojCcSAuyKkEQ/XBObwCZwM2mg3OYLGx3cRxWxkN4XUJ+rSmqDcbNeUP/E+D430BSPnvS7K7SRtEJvqDfWwsZPNlWYHl30goBUlburZCZP8MqUUIF/OMOwAx6KAsr6e1VoLB7Wzq6i2ryqvbvOuvJtgI6VKkDEJBwQeJ7JuoooMGnfaCfpq0NiJgdZ/RDrc60FabT5ldmMDZOOsDHw3LV+DMZU+j1O/64XPfZzo5K4a0D9rdDvM4L3EYBe1iQnYvdWNZ6yzHebqu/a3FgftodnddjdG6W6SzHm7ZoZ0LXo/05BnE0gXJy44KZjkExhT+VHXHoWKqbZrursZFk42dyTfBP9j3agxziHpGxFY6Hrji/Sm7AHi7zbiKL1MJDI+KkS4/u81xvYAwkx4fG3citHuuMxluthIEm01XgvZgxzCKX64ILN1JgwQYWVVOnRFDIxnZ4E6Xn8Mdmd5ArPt7oE5u0fJ5ppcBplQyl0KxFAs9LFJXYp7ksmnF7quF1TXTvxGjcgW7a3l3irs20pe5Q7stKunlbjfpwfP3wDzp1rvXhgl2aquiVi1n+t+rESZ7FZbbxtDqOKNUtP5d33wourrwJ/5RgWmvDbo0UzC3JcCLdSlzJA+gtsF/WuImNPUKJuNN1Tg0TO+1zh8H5aKS8erru02XUqlR90gKgxLwkwDc7tvQcBjr3bb/4dU0yKVFWEZ4J1fadljLb9T7PUvjz2sg3QgGeKkIrMaujeKKzkufVmUVATsRB0u9m3kpX9ErK1xkUY3YI5WcoR/75aBLXHneGKx8ttuIl7ADfbSRtKC+R0yxlh9J0UB/8lqp2kudBAJNfFOOcMsYW1mHLls8SM5Sf7oiIGDR/po0HWAQ3vn4LYDWRuEuu1B1EioUxY3jNhdoEhYlqZtCXokMhkBzjy4kxXrFOJV0IsbW0XJeVFFtLf2f4XfsS/UltFdC0OyO7QOlMNws1ueBJDeY5VXEXjnLOfdBECCRu3UhuFpCJ4jbXxyhF9g3xmhzp4EAPzKSm+1EvGUQpsJk0U8H0iy2jcZBSHGrorSIotY8D1tmfjTF0JV5JJiqUrK1YcjrM+lzW1+5cPeHHVOSM8a8lbzmDKSJIJK6RlM5/Czvdv+I1PX43S5VDgbWS1ZLsnwWg3cUjYugsNTIMLAMt1fE48HOdlHETpoeO0gcIYfrESFGPbCKYh/9xpu0NwkdzLPlUc0HZt7x6i42JXaDFJuqgBSyq+f2pDd4ySLa/gOQA+qcx16Fh8w//ovYOVwZ1o9lqU8JisO3Kh0cNhTCx9Se67KaTdQj8qCcPdAARRQtCcwK+GhdZMqulwWYONmjSe0gQtgmR9eWD1MwvC6VlrFrPbs6zC0JhNSfD6Squ5VSQswKTIG4N75iVaCwpL4LCRIlET3miGU/1OMdBSAdcI7Xs2q/+ltKz8GAzjAKzF13mY69NpAXhBzuCrwD3hEJvyA7GlE0kgiFpI/kakkhdwetXHmPazowITqfoP/NPbhJ5nEgM/6Y+PyAnQCKQNEI/JpUyJsQ8XNVUuIcGbq0wobSTJynnNZqQsEXuMt2GRZ+lDbJgKm7Bkjgz2ShUwyChR7D0wnC81dVb0ZeLTmhZ94mNfCst/k8lSVJPVeMI/Q9WyzomO9X/7GW+CKNRMBDx8XdEGcaPlgNAXCA3rcD3zyeayHFAx92+ZzGCqUMoZki5gZNfXODaEc5Mn/m0sWn/6ag82LP+Jk4ZXUmFKNZqMNcIsZAbP9+1HuAYsZV0f2cItTivVYkNvT3yMOjThm1aoJ8ZEwpWCWAPXEwn5Ynu4c2OqjnXUmKQZSO1/fmB+Hta7DFKnUBLQb0rqtfUK3aMq1VZjPQ/qX1Gg2/MBTCpBv+1WQ3lKZM/bLMF8JZLpN/hnUV+8CCOKl8jgMlAo+4mMlZEGfy75G86RG/6skryfa1zNwv6rTUB9k72AENksqrFXs1Mje8/mH27652Aoda/ER/d/FvQH5+Oieb10sVl6BQptnf08ep031hJdGtOyX8gY3qBoylkyiJ4f1XTHaXDDpmQLKhBnDEK90DwvGvnCBeRW3nMy4YRSBASThlsWyJTyBAAiDftK/eMSBf3JQHePUL+DDQGjDhZWe2vOGLmnNBUJrQ2/QQaJ9zES3U1SjmY8UCdZpUxd61EK/8cYFtefwNHb7fg1NqJVq5JMvatP/cRw2/OKWi80UHNIIysKaM2yILLCBO7K0kfKSyLTKsom7FeeKz64NANK1cLJonKnKByVAwPgjRIn3Mivc/kvUxSEf4LfQnn2GsAwryZY07Sh4DmCtQoHkLNmsH3XIjRdFdww7FHUOdzDusbVSjs5x65b077lrKTRosLPxpxery7Siv196pxSknhJK71qVFfLwMXBxUiOAUZbn8Ed9sF2743fI/QfJOfpPKUGfrw6zb6STdRTtxFtGDBFZpO1fqy3TP1x9hU22ZkdD1pABQuwXOD8V3Nu+SKf9210g9UHPICwh+CUrOT3OVGI9/v0SWwwa2AWHXxWhM/wC1xtustPY3PgIlfGuK0EjqJqdzWhojw7SBJinFYd18vxQmOQywRxLwLCiLRNdgBgU/sj9xn9J8dudX0rVV26HTIksH0/gdPghaTyvbsdiaO5IEpL88xa/LUYpdulnOCAWsS1KDlm1wL85Rzwm6EWiYa/7HgSbVtRMja2DKvBHw/hOHEhFvFnmBYvdUSg70nBhXYpkr2KLZnrsoc4i8mCWdJ13xnlhQf1gP+e7kmMmTtSxzM9V/14Q+DfnHVhMav4sYGAXTaMIjg+G5/jeWkpbks+4vj4YciNPd71pFlwQrdl08qZ8ApGq+gCkYmoIDMVpa9qE878nT9gU24wqjnV0mxIcUjiNkO7QBRRfeS6/DcnyaTt80bDDRLz25d2gSfQEk3gz7wP5fSaQi/2EyiEB+6FDTqJTby7f4vMRa1a2auqOwBN19PmxXc5T+M+jIeM41GRypnP3jxtSqoN/BStU3Cxygin0bX1Lbnm+SCpkz03yLbjOt+y/0Q/7tY0XeCFzKrAnWi3HOksKSQ1nj9V18be2vD0JdRLDB9wHQp8C0fw6Of0+uT70oAGj+/9tA6iF9idnuM3qNTjoIbFDjbpxEzK0zWPGPW9vG5XFnpRrJfus4ZyhLksBfhabDP6vxtbliDE1qlo+yIMdtjC89zfvljwBNsjx6nadhZbo5ZkZcKaoE/cVNGXlkLicY8SjJ9+9uKMT2p05hEK7IYMgEqlXQchyHq7dkQiOEHLvvZKxtKcPuFcG2qtSaNEDgVYvolOAhFPYWM9uNxsMUlsjImo9VsCTst+waxf/ABoMAccP7C3qqPgLseYedpgBqd7ihRnQ2R6skMm4kyHdM1iTzcBAID6co07uTElOPZb44mOk2MDZbW1UNnX6eoXrqUDsSFdvM771rzM2/Or36eek9JagYwjnLkmtefKFbHm/L0mgaWYQ1hX195KQ6V654kz6NVGcipm/B5ljV6mAKscLdruL+8r3SC0gZW5f/HLK4CvKxtBeERiQkKiddhFpMia2Nr4OUH5DhECozfC+dCgh4OAfF5ObLDMXyIZpqxXad+GxNURfuSIEW7j42KQ8v5tvIwvA9mdkxyPjjYeAtLPjFHjqdECnia452wMKzwgcDsQ51uIsbvIlnY8LloJRpnpo3phdPnLG1/NC2m4qYjwxsTNA3IKY37fWXVKyUXE5Qyl+7QcCrIhl2yYBkNGUUh2zEIYgEyAyR3L5VJc8utmxSh7t21qOMzPrBlOURfAnnj2f8fnBYGf4Kgdh+jnaOGAvn85cgP7rRbmVy5X/zOoKqw7mQ0/dqPtFeSDlxyyNNHjnhYqGoyA3jDGHcV2ZuToHOkj+jCQZkiEExB/MUA70gvfI5Wi54saeXonu2MEEnel4c5K+zSw7RBlOSig1XAjV6X5NNSay34M8EkhmsE1qYGF7QNv3nycgzck/LEECgmCPnovKVcwel1wvoEdSJb1rb7TUfupa2+WOW7JaAxgFEDtjRf3p68nQdsfpTa/xreQP9PHpZRswwMTZW0rASXsbQ6Y1QhrnsEUqIQrLY3a/QiG15Mnfp644ERAf8uCZevg5RUhrEpmmFh+PzZH2iC37/nAHoXXrf/DYnJAsruTNBaKtW94aWezy6wtOnpHED/Vzwcge2pX2Ht7Kk35cmaC15/WaFb1760jqThjt9hXTiqrD5+CJYIxBRoUuo818iCpP/vxJF2c2lYVwgGAnrAYJVJ2+sqFf+3HplKnusc1mWFJhyuIo7wqRVRatdavAXOmq4mzaywoHXP/U/bLog+0Ea9AnjpD9mmIHKASbDi2DMxhU4UW/XTA2Ih7FXefJ8a6Zomm9gK4l4TQAxa+dWgDAREm7kv5XmAHn1AXatHN5EobxI43zhr8MEaU+Wxpf39Ea03XvivAHuR6EMnt6ikOQRkusFB4wIOMn88Rb/vyA73k7RoNSpmdH/J4kDjFvCgLkotZYj7f2pbYFLoXmUVnmIRuiVDQpW8J5bhGgWXZNxlE4FRXVuHxur7C7wvDRuQPBtNNA4SFRLn9+uZfxw3ciYEkw9XnrAuOSAaY6EOy9cTaDv4qVHtIVXGYlRsMud1Vsyi1AhQcf4UpoxNt/yofW1Ea7T8DbqCkqkJM6+zemSMbcBIihJGBlo7/AQPhnEwIeAncH5+ke42eSZXe+EkK9SXg06JpNFJ9JNwr+B+ZFszTpxujF1zuXiqhdr0syrAbcvf5JRRUIohnzMsGY9su/pLq9fCwHuu4FFnLEUdsw7G0QvCSitd+1i1cgaJb5em0Rdp1XZcngode46dU85YbAg+sDzta5dWPqvRq7ZsJKTUDnOAyW3wcLwIQEfMXh66xygq9J4kKk8s5OK18I2C6nOQR/R3JGzTw6OWNV/XwuRjiaRUs2ncFGBBW8ui87Xw9qDGgdtAkVOzgNrYz0NSNrULOEnRbv5tGh5t7n/iJeXXw2aYj5LUkklvpLOZR6M0hRHv+DwtThMmaZDWx0vvFrJ2Fpl7RHR3Kz+0Rg0c3VMUwutZB2z6CCI+lAcBEC4C5AkoTzGO9dzQtiMtp41JkSWZ7trC8hiDJQp/rjEkDlcOEQiGdC3vghKUDdlA8LpT4FP4vTnKfW1Yj4R/Uz8UDhhxy2rs8Q5OfGwRmebZLxzqMRUQt3elGHbf8zNZVgivcgqdVzb+nfjyjw7zNwc4yVXl3pZUTwRHklvWg7bJMSkduDh3ZDrG0VbnWgz815ZOeT8xp8cMPl78PDgBmbXPtfU2BirEhRaYyvw5hQdxZu+XtwqUCeUVfyswPZLdvChiESWI9dkDwpZdkgfGopmvJnJyDmRkbhbGAv84FYy+SSkBfWR+/yelWtDB2CZZa0Ac7SGme3PdJ0PKAsgy7tdcQoz+9sEZbiPwecTUmto2UoEpe8XMZDpIQvQ4XiiQXRPAlI6p4vESg/wnob2XOsJb7aVbYzCaGb/YxEM55xkGfZwdQpJBm4uzuypFgbj3RmB/6EH8nQdZCou36PEnWf7XAqgqSyKfqpXyz+lMUf8KKQju6DVyeq19pXTQXzT3QrfI9I7SmCtVOU50+k6OsfLMVkB1q2LTqlF1R5g5QaF16hl85QOGWvQRedzqqmZ46gXeuAB2MaDXI9ZJruzuQ08j0upj90WsRfYyZ6GA7ilhuladpfd3aaUjRjftyloDkx2AMSZvx+4w4jZ81+sDoPYjfFBK56uHoGYe435YzZrUr5Wes8lw4QhyoOpP/PclG70/+u38K15OoJNvl0rw7aep85woI/d79GmYOebgP74f8gOf6K6nLJu8MntmIrRi583B0Bzu5JNCKYGlPfvmL0FL7eWk/ztEcMUvAwAgt+vOdVIHSgeFwrHoXIP70VDfPsew/PWre4CI6vawGBIdrtNhetFf5IpgZMcdaWJqNeQ3/NArHzuI4KfGaRdjIr6LlVx0yb+uQUX7UbPn6RLrhTyUs5/x4W+W8l//pOPLq6kBROJkuSFLciSnISCCRTHIvX4MrxVnZsYapAEH/fhxRTwltp8QidlaT+UrKPb/dL/7hlsA51NQsyMm8eboLlCs5nY0VJYwkF+NtQlbkgjR2VR0pajJQoZPMXhKLrP4bGVCdWYKrWeIn58JYnjlyJD45xUGYiTYcbTvB3jVMxdENhfD62cg9TTDFKsEsLqIQFiLtnDsTD7tNTRsXnJL/IcJE1A7BxiEZrfDK8hVGh91rMsGNw9v7jSXocF+ZCuSM0WdSx7XWdCPAVAY/oYMS+2pCu3Q/Ox2MnWF98PNDYIiwJy93q5Fy8Pn3ptNlhbo5o6t0KqaGgfTcmWPXxEvLD1iVSlhDfymJqxtyQ1Su4P66/7Tl8lFuIuopJHptab0PekykW76cRtxfQcwAhDQqLxMDqSHx56//Ualr3MeWAOMftGDA4RGXR5/2ba6uMVpcFApzd+heF2pH2Vm96n6ubalYatVzHUrQTEXYOenBuaiBsXsNxVVL9FmQqD3lbXuxYjmYDg7/kJex7DNOrrBiN/fcjZCR6fc+Vv3dnv6CSR1qgkV+dqd488C4qC7XMkV7Xu7f8umOSHre0uHP6kuagbVVVr4MofzI1X5qskP4ZxxFIpDofXrSvXzj7bssJRWTTL/LWgDet0q/qd15P2zUYAuu0hdAHz4ez6kBnrDS/U1Gj8FQ+s6NrE+J8iMPIvetQLIzuR7UMqM5BepfzB3UDBK2lLu87h8hYi+GfjBmlOZJXmYhuUy/RDhEJiNRyr7grP7W4WbdXWeMUv7jFHwvvAgbre8YQ1HX8q5gsI2nTN9tTK893JjcG6z1rcKoU83RZ0ndsqX5IZKZ78e1eDL1a12xBEYn+Obzjb1bdteHHuLnSlWvii7kFuD4Ab3moshYbtzWpseV+4AZLM+lqhzjgeDIDqH5GKp2DS+dDTZ4Bh8k1QyH3jspJQlYK1gtU6RQMnmcJeDSDo1sZNM6/i/KlKLhttH3mr1SmDv6T/wRYluFcAw3kLqeMkK/nfWsbNP1mRYAooBZU7sU4RJJZQ5eweeZyPjRUTdZUUrNWCrq7dVPDwilOJlTJQJ8zxTVw/CCHm4uG90HiFLyxZ5L4+24y+pNHkiz/BDdYj0ApvffsMhSMGWImlzfvEJu4j9ERLxWOSPq6vOu18wqj94IiFtHjvkhM3X+wr1Y7LL3bwhK81p9re3L3q041tRnXOTiQ+SnQW7isjaftobhaufgdb/HDj0WACg4c1RCtu/JyVgIuIvFD721DAExqk6aLaf0jCprwnhcxw3Njq6H38++mgOJrA1vOZfhDab5R8NcTv59yMGkK7dpruQ+KPei9b2gJBCeFUzBLAK7RbYM7f2Il4G2gxDkYerqFyld753hONzNIhLsE9Uxjoq8Oxphs68j8fCrBSmlJNn+m2uiqtSb7htTc+SaAcAh5M/CUz+o9t0BIuxSjx5CI7dVGuzn7EHEzO1gD5ub4i36FobInuliDquKcTi5knMxWtlM0htV+KDhKpxNR3geJ6mPwE6dYATfRzR7CwPPHNuEHe5KuVZwBAclWK1fFDAAb1bS+zLsHu9wwjREOea1vue94d81MOgvq4Zplo3SXvboN9i/vtIRUm6N8pc0L3mIyoKxUh+LUDNpZoFQdWeC83MIMQbeA=='));
+</style>
+<div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <!-- Main Content Panel -->
+    <div class="bg-white text-slate-800 border-2 border-slate-200/60 rounded-2xl p-6 lg:p-8 mt-4 mx-5 lg:mx-auto max-w-[1400px] w-full shadow-sm dark:bg-[#0f172a] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300">
+        <!-- START: Hero Header -->
+        <div class="flex items-center gap-5 mb-8 pb-2">
+            <div class="flex-shrink-0 w-16 h-16 rounded-2xl shadow-lg flex items-center justify-center ring-4 ring-indigo-50 dark:ring-indigo-900/30" style="background: linear-gradient(135deg, #6366f1, #a855f7);">
+                <svg class="w-8 h-8 text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                    <path fill-rule="evenodd" d="M11.403 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6.403a3.01 3.01 0 0 1-1.743-1.612l-3.025 3.025A3 3 0 1 1 9.99 9.768l3.025-3.025A3.01 3.01 0 0 1 11.403 5Z" clip-rule="evenodd"/>
+                    <path fill-rule="evenodd" d="M13.232 4a1 1 0 0 1 1-1H20a1 1 0 0 1 1 1v5.768a1 1 0 1 1-2 0V6.414l-6.182 6.182a1 1 0 0 1-1.414-1.414L17.586 5h-3.354a1 1 0 0 1-1-1Z" clip-rule="evenodd"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-3xl lg:text-4xl font-extrabold text-indigo-500 dark:text-indigo-400 tracking-tight mb-1" style="text-shadow: 0 0 10px rgba(99,102,241,0.6), 0 0 20px rgba(99,102,241,0.4), 0 0 30px rgba(99,102,241,0.2);">Auto Post</h1>
+                <p class="text-slate-500 dark:text-slate-400 text-base">Atur pembuatan dan penjadwalan konten otomatis Anda dengan AI secara mudah.</p>
+            </div>
+        </div>
+        <!-- END: Hero Header -->
+        <form action="" method="post" id="autoPostForm">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div class="lg:col-span-7">
+                    <div class="bg-white text-slate-800 border border-slate-200 rounded-2xl shadow-sm dark:bg-[#1e293b] dark:text-slate-200 dark:border-slate-700/80 transition-colors duration-300">
+                        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50">
+                            <h2 class="text-lg font-semibold flex items-center gap-2 !text-slate-900 dark:!text-white"><svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Form Auto Post</h2>
+                        </div>
+                        <div class="p-6 space-y-6">
+                            <div>
+                                <label class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Kunci API</label>
+                                <div class="flex items-center gap-4 mb-3">
+                                    <span class="text-sm font-medium text-slate-500 dark:text-slate-400">Rotasi</span>
+                                    <label class="relative inline-flex items-center cursor-pointer">
+                                        <input type="checkbox" name="api_mode" value="acak" class="sr-only peer">
+                                        <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                                    </label>
+                                    <span class="text-sm font-medium text-slate-500 dark:text-slate-400">Acak</span>
+                                </div>
+                                <div id="api-keys-container" class="space-y-2">
+                                    <div class="flex gap-2">
+                                        <input type="text" class="flex-grow w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm" name="kunci_api[]" placeholder="Masukkan Kunci API Anda" autofocus>
+                                        <button class="bg-indigo-100 hover:bg-indigo-200 text-indigo-700 dark:bg-indigo-600/20 dark:hover:bg-indigo-600/40 dark:text-indigo-400 font-bold py-2 px-3 rounded-xl flex items-center justify-center transition-colors shadow-sm" type="button" title="Test API Key" id="validateApiKey">
+                                            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.651 7.65a7.131 7.131 0 0 0-12.68 3.15M18.001 4v4h-4m-7.652 8.35a7.13 7.13 0 0 0 12.68-3.15M6 20v-4h4"/></svg>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="mt-4 flex flex-wrap gap-4 text-sm font-medium">
+                                    <a href="#" id="add-api-key-link" class="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 transition-colors flex items-center gap-1.5 bg-indigo-50/50 dark:bg-indigo-500/10 px-3 py-1.5 rounded-lg border border-indigo-100 dark:border-indigo-500/20"><svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 7.757v8.486M7.757 12h8.486M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"/></svg> Tambah Kunci API</a>
+                                    <a href="https://aistudio.google.com/app/apikey" target="_blank" class="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300 transition-colors flex items-center gap-1.5 bg-emerald-50/50 dark:bg-emerald-500/10 px-3 py-1.5 rounded-lg border border-emerald-100 dark:border-emerald-500/20"><svg class="w-4 h-4 fill-current" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M13 2L3 14h9l-1 8 10-12h-9l1-8z" clip-rule="evenodd" /></svg> Dapatkan Kunci Gemini</a>
+                                    <a href="https://platform.openai.com/api-keys" target="_blank" class="text-fuchsia-600 hover:text-fuchsia-500 dark:text-fuchsia-400 dark:hover:text-fuchsia-300 transition-colors flex items-center gap-1.5 bg-fuchsia-50/50 dark:bg-fuchsia-500/10 px-3 py-1.5 rounded-lg border border-fuchsia-100 dark:border-fuchsia-500/20"><svg class="w-4 h-4" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 1l2.5 6L18 9l-6.5 2L9 17l-2.5-6L0 9l6.5-2L9 1Z" /><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 15l1.5 3L24 19l-3.5 1L19 23l-1.5-3L14 19l3.5-1L19 15Z" /></svg> Dapatkan Kunci OpenAI</a>
+                                </div>
+                            </div>
+
+                            <hr class="border-slate-200 dark:border-slate-700/50">
+
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="bahasa" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Bahasa <span class="text-red-500">*</span></label>
+                                    <select id="bahasa" name="bahasa" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm">
+                                        <option selected>English</option>
+                                        <option>Bahasa Indonesia</option>
+                                        <option>Deutsch (German)</option>
+                                        <option>Italiano (Italian)</option>
+                                        <option>Nederlands (Dutch)</option>
+                                        <option>Norsk (Norwegian)</option>
+                                        <option>Svenska (Swedish)</option>
+                                        <option>Español (Spanish)</option>
+                                        <option>Français (French)</option>
+                                        <option>Bahasa Melayu (Malay)</option>
+                                        <option>Bahasa Melayu (Malay)[alt]</option>
+                                        <option>Português (Portuguese)</option>
+                                        <option>Русский (Russian)</option>
+                                        <option>日本語 (Japanese)</option>
+                                        <option>한국어 (Korean)</option>
+                                        <option>简体中文 (Simplified Chinese)</option>
+                                        <option>繁體中文 (Traditional Chinese)</option>
+                                        <option>العربية (Arabic)</option>
+                                        <option>हिन्दी (Hindi)</option>
+                                        <option>বাংলা (Bengali)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="gaya_bahasa" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Gaya Bahasa <span class="text-red-500">*</span></label>
+                                    <select id="gaya_bahasa" name="gaya_bahasa" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm">
+                                        <option selected>Bahasa Santai Resmi</option>
+                                        <option>Bahasa Santai tapi Bahasa Baku</option>
+                                        <option>Formal dan Ramah</option>
+                                        <option>Kreatif dan Humoris</option>
+                                        <option>Cerita dengan Fakta Ilmiah</option>
+                                        <option>Bahasa Santai Formal</option>
+                                        <option>Persuasif Kreatif</option>
+                                        <option>Instruksional Ramah</option>
+                                        <option>Sederhana tapi Menyentuh</option>
+                                        <option>Santai tapi Instruktif</option>
+                                        <option>Resmi tapi Lucu</option>
+                                        <option>Informal tapi Serius</option>
+                                        <option>Penelitian</option>
+                                        <option>Interaktif yang Menghibur</option>
+                                        <option>Kultwit yang Kreatif</option>
+                                        <option>Bercerita Asyik dan Menyenangkan</option>
+                                        <option>Bahasa Santai, Gaul Anak Jaksel</option>
+                                        <option>Slang Anak Bandung</option>
+                                        <option>Bahasa Gaul Anak Medan</option>
+                                        <option>Gaya Kekinian Anak Jogja</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="kedalaman_artikel" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Kedalaman Artikel <span class="text-red-500">*</span></label>
+                                    <select id="kedalaman_artikel" name="kedalaman_artikel" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm">
+                                        <option>Standard Expedition (L2)(Auto)</option>
+                                        <option>Essential Snapshot (L1)</option>
+                                        <option>Standard Expedition (T3)</option>
+                                        <option>Standard Expedition (T4)</option>
+                                        <option>Standard Expedition (T5)</option>
+                                        <option>In-Depth Journey (L3)</option>
+                                        <option selected>Oasis of Knowledge (L4)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="status_artikel" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Status Artikel</label>
+                                    <select id="status_artikel" name="status_artikel" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm">
+                                        <option value="publish">Publish</option>
+                                        <option value="draft">Draft</option>
+                                        <option value="penjadwalan">Penjadwalan</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="penjadwalan" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Penjadwalan</label>
+                                    <select id="penjadwalan" name="penjadwalan" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm disabled:opacity-50 disabled:bg-slate-100 disabled:cursor-not-allowed dark:disabled:bg-slate-900" disabled>
+                                        <option value="5_minutes">5 Menit</option>
+                                        <option value="10_minutes">10 Menit</option>
+                                        <option value="15_minutes">15 Menit</option>
+                                        <option value="30_minutes">30 Menit</option>
+                                        <option value="45_minutes">45 Menit</option>
+                                        <option value="1_hours">1 Jam</option>
+                                        <option value="2_hours">2 Jam</option>
+                                        <option value="3_hours">3 Jam</option>
+                                        <option value="4_hours">4 Jam</option>
+                                        <option value="5_hours">5 Jam</option>
+                                        <option value="6_hours">6 Jam</option>
+                                        <option value="7_hours">7 Jam</option>
+                                        <option value="8_hours">8 Jam</option>
+                                        <option value="9_hours">9 Jam</option>
+                                        <option value="10_hours">10 Jam</option>
+                                        <option value="11_hours">11 Jam</option>
+                                        <option value="12_hours">12 Jam</option>
+                                        <option value="13_hours">13 Jam</option>
+                                        <option value="14_hours">14 Jam</option>
+                                        <option value="15_hours">15 Jam</option>
+                                        <option value="16_hours">16 Jam</option>
+                                        <option value="17_hours">17 Jam</option>
+                                        <option value="18_hours">18 Jam</option>
+                                        <option value="19_hours">19 Jam</option>
+                                        <option value="20_hours">20 Jam</option>
+                                        <option value="21_hours">21 Jam</option>
+                                        <option value="22_hours">22 Jam</option>
+                                        <option value="23_hours">23 Jam</option>
+                                        <option value="24_hours">24 Jam</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="nama_pengguna" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Nama Pengguna</label>
+                                    <select id="nama_pengguna" name="nama_pengguna" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm">
+                                        <?php foreach ($users as $user): ?>
+                                            <option value="<?php echo esc_attr($user->ID); ?>"><?php echo esc_html($user->display_name); ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2">
+                                     <label for="kategori" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Kategori <span class="text-red-500">*</span></label>
+                                     <select id="kategori" name="kategori" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 dark:focus:border-indigo-500 shadow-sm">
+                                        <option value="Auto" selected>Auto</option>
+                                        <option value="Technology">Technology</option>
+                                        <option value="WordPress">WordPress</option>
+                                        <option value="WordPress category">WordPress category</option>
+                                        <option value="WordPress category: AI Plugins">WordPress category: AI Plugins</option>
+                                        <option value="WordPress Category: Data Protection">WordPress Category: Data Protection</option>
+                                        <option value="WordPress Plugins">WordPress Plugins</option>
+                                        <option value="WordPress Plugins for Best ERP Software">WordPress Plugins for Best ERP Software</option>
+                                        <option value="WordPress Plugins for Email Marketing Automation">WordPress Plugins for Email Marketing Automation</option>
+                                    </select>
+                                </div>
+                                <div class="md:col-span-2 flex items-center justify-around gap-4 pt-2">
+                                    <label for="tag_otomatis" class="flex items-center gap-2 cursor-pointer text-sm">
+                                        <input type="checkbox" id="tag_otomatis" class="sr-only peer" checked>
+                                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600 relative"></div>
+                                        <span>Tag otomatis</span>
+                                    </label>
+                                    <label for="fitur_gambar" class="flex items-center gap-2 cursor-pointer text-sm">
+                                        <input type="checkbox" id="fitur_gambar" class="sr-only peer" checked>
+                                        <div class="w-9 h-5 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600 relative"></div>
+                                        <span>Fitur Gambar</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <hr class="border-slate-200 dark:border-slate-700/50">
+
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Bypass AI</label>
+                                    <div class="flex flex-wrap gap-4">
+                                        <label class="flex items-center gap-2 cursor-pointer"><input class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600 cursor-pointer" type="radio" name="bypass_ai" value="original" checked> Original</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600 cursor-pointer" type="radio" name="bypass_ai" value="zerogpt"> Zerogpt</label>
+                                        <label class="flex items-center gap-2 cursor-pointer"><input class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-700 dark:border-slate-600 cursor-pointer" type="radio" name="bypass_ai" value="sinonim"> Sinonim</label>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div>
+                                        <label for="multi_thread" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1" id="multi_thread_label">Multi-thread (1 thread)</label>
+                                        <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer outline-none" min="1" max="50" step="1" id="multi_thread" value="15">
+                                    </div>
+                                    <div>
+                                        <label for="upaya_percobaan" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1" id="upaya_percobaan_label">Upaya Percobaan (3x)</label>
+                                        <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer outline-none" min="1" max="10" step="1" id="upaya_percobaan" value="3">
+                                    </div>
+                                    <div class="md:col-span-2">
+                                        <label for="delay" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1" id="delay_label">Delay (0 detik)</label>
+                                        <input type="range" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer outline-none" min="0" max="60" step="1" id="delay" value="0">
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr class="border-slate-200 dark:border-slate-700/50">
+
+                            <div>
+                                <label for="customprompt" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Kustomisasi Prompt</label>
+                                <textarea id="customprompt" name="customprompt" class="w-full h-32 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 font-mono text-xs shadow-sm"></textarea>
+                                <small class="mt-2 block text-xs font-medium text-slate-500 dark:text-slate-400">Kustomisasi prompt untuk pembuatan artikel.</small>
+                            </div>
+                             <div>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label for="kata_kunci" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200">Kata Kunci <span class="text-red-500">*</span></label>
+                                    <button type="button" class="text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-200 font-medium rounded-lg text-sm px-3 py-1.5 dark:bg-indigo-600 dark:hover:bg-indigo-700 focus:outline-none dark:focus:ring-indigo-800 transition-colors inline-flex items-center gap-1.5 shadow-sm" data-bs-toggle="modal" data-bs-target="#generateKeywordsModal">
+                                        <svg class="w-4 h-4 opacity-90" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.3 3.3a1 1 0 0 1 1.4 0l9 9a1 1 0 0 1 0 1.4l-3 3a1 1 0 0 1-1.4 0l-9-9a1 1 0 0 1 0-1.4l3-3Zm0 0L8.6 6M20 5l-2.4 2.4M8.9 5h.1m-2.9 6h.1M6 2h.1M2.9 8h.1m8 6h.1M2 13h.1m-1 7h.1" /></svg> Hasilkan
+                                    </button>
+                                </div>
+                                <textarea id="kata_kunci" name="kata_kunci" class="w-full h-32 bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-3 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 font-mono text-xs shadow-sm"></textarea>
+                                <small class="mt-2 block text-xs font-medium text-slate-500 dark:text-slate-400">Setiap baris akan dianggap sebagai satu kata kunci.</small>
+                            </div>
+
+                            <div class="pt-6 border-t border-slate-200 dark:border-slate-700/50">
+                                <button type="submit" class="w-full text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:outline-none focus:ring-indigo-300 font-medium rounded-xl text-lg px-6 py-3.5 text-center dark:bg-indigo-600 dark:hover:bg-indigo-700 dark:focus:ring-indigo-800 transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-2" id="btn-post"><svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m12 18-7 3 7-18 7 18-7-3Zm0 0v-5"/></svg> Mulai Auto Post</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="lg:col-span-5">
+                    <div class="bg-white text-slate-800 border border-slate-200 rounded-2xl shadow-sm dark:bg-[#1e293b] dark:text-slate-200 dark:border-slate-700/80 transition-colors duration-300 h-full flex flex-col">
+                        <div class="px-6 py-4 border-b border-slate-100 dark:border-slate-700/50">
+                            <h2 class="text-lg font-semibold flex items-center gap-2 !text-slate-900 dark:!text-white"><svg class="w-5 h-5 text-fuchsia-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> Logs Proses</h2>
+                        </div>
+                        <div class="p-4 flex-grow h-96 overflow-y-auto bg-slate-50 dark:bg-[#0f172a] rounded-b-2xl font-mono text-sm shadow-inner" id="log-output">
+                             <div class="text-center text-slate-400 dark:text-slate-500 pt-16 flex flex-col items-center">
+                                <svg class="w-10 h-10 mb-4 opacity-50" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16v12H4V6Zm4 4 3 3-3 3m5 0h3"/></svg>
+                                <p>Log proses akan muncul di sini.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <div class="fixed inset-0 hidden items-center justify-center p-4 z-50 fade" id="generateKeywordsModal" tabindex="-1" aria-labelledby="generateKeywordsModalLabel" aria-hidden="true">
+        <div class="absolute inset-0 bg-slate-900/50 backdrop-blur-sm transition-opacity" data-bs-dismiss="modal" aria-hidden="true"></div>
+        <div class="relative bg-white dark:bg-[#1e293b] border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xl w-full max-w-md p-6 z-10 transform transition-all duration-300">
+            <h3 class="text-xl font-bold text-slate-900 dark:text-white pb-4 flex items-center gap-2" id="generateKeywordsModalLabel"><svg class="w-6 h-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Generate Keywords</h3>
+            <button type="button" class="absolute top-5 right-5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition duration-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-full p-1 border-none focus:outline-none" data-bs-dismiss="modal" aria-label="Close">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+            </button>
+            <div class="space-y-4">
+                <div>
+                    <label for="api_key_selector" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Gunakan Kunci API</label>
+                    <select class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 shadow-sm" id="api_key_selector" name="api_key"></select>
+                </div>
+                <div>
+                    <label for="total_keyword" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Total Keyword</label>
+                    <input type="number" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 shadow-sm" id="total_keyword" value="20" name="total_keyword">
+                </div>
+                <div>
+                    <label for="base_keyword" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Keyword Dasar</label>
+                    <input type="text" class="w-full bg-slate-50 border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-slate-800 dark:border-slate-600 dark:text-slate-200 shadow-sm" id="base_keyword" placeholder="Contoh: 'Plugin SEO WordPress'" name="base_keyword">
+                </div>
+            </div>
+            <div class="flex justify-end gap-3 mt-8">
+                <button type="button" class="text-slate-600 dark:text-slate-300 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 font-medium rounded-xl text-sm px-5 py-2.5 transition-colors focus:ring-2 focus:outline-none focus:ring-slate-300 dark:focus:ring-slate-600 border-none outline-none" data-bs-dismiss="modal">Batal</button>
+                <button type="button" class="text-white bg-indigo-600 hover:bg-indigo-700 font-medium rounded-xl text-sm px-5 py-2.5 transition-colors focus:ring-4 focus:outline-none focus:ring-indigo-300 dark:focus:ring-indigo-800 shadow-sm flex items-center gap-2 border-none outline-none" id="generate-keywords-submit"><svg class="w-4 h-4 opacity-90" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.3 3.3a1 1 0 0 1 1.4 0l9 9a1 1 0 0 1 0 1.4l-3 3a1 1 0 0 1-1.4 0l-9-9a1 1 0 0 1 0-1.4l3-3Zm0 0L8.6 6M20 5l-2.4 2.4M8.9 5h.1m-2.9 6h.1M6 2h.1M2.9 8h.1m8 6h.1M2 13h.1m-1 7h.1" /></svg> Generate</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  background: #e9e9e9;
+  border-radius: 8px;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  background: linear-gradient(90deg, #3b82f6 var(--val, 0%), #e5e7eb var(--val, 0%));
+  border-radius: 8px;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 0 4px rgba(37, 99, 235, 0.6);
+  cursor: pointer;
+  transition: 0.2s;
+  margin-top: -6px;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  box-shadow: 0 0 6px rgba(37, 99, 235, 0.8);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 3px solid white;
+  box-shadow: 0 0 4px rgba(37, 99, 235, 0.6);
+  cursor: pointer;
+  transition: 0.2s;
+}
+</style>
+
+<?php
+include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php";
+?>

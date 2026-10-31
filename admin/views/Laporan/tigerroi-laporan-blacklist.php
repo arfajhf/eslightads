@@ -1,19 +1,382 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/Laporan/tigerroi-laporan-blacklist.php
+// FUNGSI: Menampilkan laporan IP Blacklist dengan filter dan statistik
+// =========================================================================
+
+// Check license - redirect to license page if inactive
+if (!TigerROI_Helpers::is_license_active()) {
+    wp_safe_redirect(admin_url('admin.php?page=tigerroi-lisensi'));
+    exit;
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+
+// Memuat logika dan persiapan variabel
+include "add_action_laporan_blacklist.php";
+$plugin = TigerROI_Helpers::get_settings();
+$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+?>
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.css" />
+<script src="https://cdn.jsdelivr.net/npm/moment@2.29.4/moment.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/daterangepicker/daterangepicker.min.js"></script>
+<div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <!-- Main Content Panel -->
+    <div class="bg-white text-slate-800 border-2 border-slate-200/60 rounded-2xl p-6 lg:p-8 mt-4 mx-5 lg:mx-auto max-w-[1400px] w-full shadow-sm dark:bg-[#0f172a] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300 space-y-8">
+        <!-- START: Hero Header -->
+        <div class="flex items-center justify-between gap-5 pb-6 border-b border-slate-100 dark:border-slate-800/80">
+            <div class="flex items-center gap-5">
+                <div class="flex-shrink-0 w-16 h-16 rounded-2xl shadow-lg flex items-center justify-center ring-4 ring-rose-50 dark:ring-rose-900/30" style="background: linear-gradient(135deg, #e11d48, #9f1239);">
+                    <svg class="w-8 h-8 text-white" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Zm2 0V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm-1 9a1 1 0 1 0-2 0v2a1 1 0 1 0 2 0v-2Zm2-5a1 1 0 0 1 1 1v6a1 1 0 1 1-2 0v-6a1 1 0 0 1 1-1Zm4 4a1 1 0 1 0-2 0v3a1 1 0 1 0 2 0v-3Z" clip-rule="evenodd"/></svg>
+                </div>
+                <div>
+                    <h1 class="text-3xl lg:text-4xl font-extrabold text-slate-800 dark:text-white tracking-tight mb-1">Laporan Blacklist IP</h1>
+                    <p class="text-slate-500 dark:text-slate-400 text-base">Pantau dan kelola riwayat pemblokiran alamat IP di dalam situs Anda.</p>
+                </div>
+            </div>
+            <button id="btn-sync-blacklist" class="flex-shrink-0 bg-amber-500 hover:bg-amber-600 text-white font-semibold py-2 px-5 rounded-xl flex items-center gap-2 shadow transition-colors">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                Sync dari Log
+            </button>
+        </div>
+        <!-- END: Hero Header -->
+
+        <!-- STATISTIK CARDS -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-5">
+            <?php foreach ($stat_cards as $card): ?>
+                <div class="rounded-2xl p-6 shadow-sm hover:-translate-y-1 transition-transform duration-300 <?= esc_attr($card['color_class']);?> relative overflow-hidden group">
+                    <div class="absolute top-0 right-0 p-4 opacity-5 group-hover:opacity-10 transition-opacity transform translate-x-4 -translate-y-4 scale-150 pointer-events-none text-current">
+                        <?= $card['svg']; ?>
+                    </div>
+                    <div class="flex items-start justify-between relative z-10">
+                        <div>
+                            <p class="text-xs font-bold opacity-70 uppercase tracking-widest mb-1"><?php echo esc_html($card['label']); ?></p>
+                            <h3 class="text-3xl lg:text-4xl font-black tracking-tight"><?php echo esc_html($card['value']); ?></h3>
+                        </div>
+                        <div class="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 <?= esc_attr($card['icon_class'] ?? 'bg-slate-100 dark:bg-slate-800'); ?>">
+                            <?= $card['svg']; ?>
+                        </div>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
+
+        <!-- FILTER SECTION -->
+        <!-- FILTER SECTION -->
+        <div class="bg-slate-50 border border-slate-200 dark:bg-slate-800/40 dark:border-slate-700/50 rounded-2xl p-6 lg:p-8 shadow-inner">
+            <span class="text-xl font-bold mb-6 flex items-center gap-2 text-slate-800 dark:text-white"><svg class="w-6 h-6 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg> Filter Laporan</span>
+            <form action="" method="post">
+                <div class="flex flex-wrap items-end gap-5">
+                    <div class="flex-1 min-w-[150px]">
+                        <label for="statusF" class="block text-sm font-semibold text-slate-800 dark:text-white mb-2">Status</label>
+                        <select class="w-full bg-white border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-[#0f172a] dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 shadow-sm font-medium" id="statusF" name="statusf">
+                            <option value="all" selected>Semua Status</option>
+                            <option value="active">Aktif</option>
+                            <option value="inactive">Tidak Aktif</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label for="reasonF" class="block text-sm font-semibold text-slate-800 dark:text-white mb-2">Alasan</label>
+                        <select class="w-full bg-white border border-slate-200 text-slate-800 rounded-xl px-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-[#0f172a] dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 shadow-sm font-medium" id="reasonF" name="reasonf">
+                            <option value="all" selected>Semua Alasan</option>
+                            <option value="ASN blocked">ASN Blocked</option>
+                            <option value="Manual">Manual</option>
+                            <option value="Other">Lainnya</option>
+                        </select>
+                    </div>
+                    <div class="flex-1 min-w-[220px]">
+                        <label for="daterange" class="block text-sm font-semibold text-slate-800 dark:text-white mb-2">Rentang Tanggal</label>
+                        <div class="relative">
+                            <input type="text" id="daterange" style="padding-left: 3rem;" class="w-full bg-white border border-slate-200 text-slate-800 rounded-xl pr-4 py-2.5 focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition-all dark:bg-[#0f172a] dark:border-slate-600 dark:text-slate-200 dark:focus:ring-indigo-500 shadow-sm font-medium" name="daterange">
+                            <div class="absolute inset-y-0 left-0 flex items-center pl-4 pointer-events-none">
+                                <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex gap-3 w-full xl:w-auto mt-2 xl:mt-0">
+                        <button class="flex-1 xl:flex-none bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 px-6 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm focus:ring-4 focus:ring-indigo-300 dark:focus:ring-indigo-800" name="apply" aria-label="Terapkan Filter">
+                           <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg> Terapkan
+                        </button>
+                        <button class="flex-1 xl:flex-none bg-white text-slate-700 hover:bg-slate-100 border border-slate-300 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600 dark:border-slate-600 font-medium py-2.5 px-6 rounded-xl flex items-center justify-center gap-2 transition-all shadow-sm focus:ring-4 focus:ring-slate-200 dark:focus:ring-slate-800" name="reset" type="button" onclick="location.href='<?php echo admin_url('admin.php?page=tigerroi-blacklist'); ?>'">
+                           <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg> Reset
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+
+        <!-- DATA TABLE -->
+        <!-- DATA TABLE -->
+        <div class="bg-white border border-slate-200 dark:bg-[#1e293b] dark:border-slate-700/80 rounded-2xl shadow-sm overflow-hidden p-6 lg:p-8">
+            <span class="text-xl font-bold mb-6 flex items-center gap-2 text-slate-800 dark:text-white"><svg class="w-6 h-6 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4m0 5c0 2.21-3.582 4-8 4s-8-1.79-8-4"></path></svg> Data Blacklist IP</span>
+            <div class="overflow-x-auto custom-scrollbar">
+                <table id="blacklist-table" class="display compact w-full text-sm text-left text-slate-600 dark:text-slate-300" style="width:100%">
+                    <thead class="text-xs text-slate-700 uppercase bg-slate-50 dark:bg-slate-800/50 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+                        <tr>
+                            <th class="px-4 py-3 rounded-tl-lg font-bold">ID</th>
+                            <th class="px-4 py-3 font-bold">Alamat IP</th>
+                            <th class="px-4 py-3 font-bold">Alasan</th>
+                            <th class="px-4 py-3 font-bold">Status</th>
+                            <th class="px-4 py-3 font-bold">Tanggal Ditambahkan</th>
+                            <th class="px-4 py-3 rounded-tr-lg font-bold">Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-100 dark:divide-slate-800/50"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.dataTables_wrapper .dataTables_filter input {
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    padding: 0.25rem 0.75rem;
+    outline: none;
+    font-size: 0.875rem;
+}
+.dataTables_wrapper .dataTables_filter input:focus {
+    border-color: #6366f1;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
+}
+.dark .dataTables_wrapper .dataTables_filter input {
+    background: #0f172a;
+    border-color: #475569;
+    color: #f1f5f9;
+}
+.dataTables_length select {
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    padding: 0.25rem 2rem 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+.dark .dataTables_length select {
+    background: #0f172a;
+    border-color: #475569;
+    color: #f1f5f9;
+}
+table.dataTable.no-footer {
+    border-bottom: 2px solid #e2e8f0;
+    margin-top: 10px;
+}
+.dark table.dataTable.no-footer {
+    border-bottom: 2px solid #1e293b;
+}
+table.dataTable tbody tr {
+    background-color: transparent !important;
+}
+table.dataTable tbody tr:hover {
+    background-color: rgba(241, 245, 249, 0.5) !important;
+}
+.dark table.dataTable tbody tr:hover {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+}
+table.dataTable tbody td {
+    padding: 0.75rem 1rem !important;
+    vertical-align: middle;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button.current, .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+    background: #6366f1 !important;
+    color: white !important;
+    border: 1px solid #6366f1;
+    border-radius: 0.5rem;
+}
+.dataTables_wrapper .dataTables_paginate .paginate_button {
+    border-radius: 0.5rem;
+    margin: 0 2px;
+}
+.dark .dataTables_wrapper .dataTables_paginate .paginate_button {
+    color: #cbd5e1 !important;
+}
+.truncate {
+    max-width: 150px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    display: inline-block;
+}
+.custom-scrollbar::-webkit-scrollbar {
+    height: 8px;
+}
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: #f1f5f9;
+    border-radius: 4px;
+}
+.dark .custom-scrollbar::-webkit-scrollbar-track {
+    background: #0f172a;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #475569;
+}
+</style>
+
+<script>
+jQuery(document).ready(function($) {
+    // Initialize Date Range Picker
+    var daterangepicker = $('#daterange').daterangepicker({
+        startDate: moment().startOf('day'),
+        endDate: moment().endOf('day'),
+        autoApply: false,
+        locale: {
+            format: 'DD/MM/YYYY',
+            separator: ' - ',
+            applyLabel: 'Terapkan',
+            cancelLabel: 'Batal',
+            fromLabel: 'Dari',
+            toLabel: 'Hingga',
+            customRangeLabel: 'Custom',
+            weekLabel: 'W',
+            daysOfWeek: ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'],
+            monthNames: ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'],
+            firstDay: 1
+        },
+        ranges: {
+            'Hari Ini': [moment(), moment()],
+            'Kemarin': [moment().subtract(1, 'day'), moment().subtract(1, 'day')],
+            '7 Hari Terakhir': [moment().subtract(6, 'day'), moment()],
+            '30 Hari Terakhir': [moment().subtract(29, 'day'), moment()],
+            'Bulan Ini': [moment().startOf('month'), moment().endOf('month')],
+            'Bulan Lalu': [moment().subtract(1, 'month').startOf('month'), moment().subtract(1, 'month').endOf('month')]
+        }
+    });
+
+    // Format the display to show date range in the expected format
+    daterangepicker.on('apply.daterangepicker', function(ev, picker) {
+        var startDate = picker.startDate.format('YYYY-MM-DD');
+        var endDate = picker.endDate.format('YYYY-MM-DD');
+
+        // If same day, just show the day name or date
+        if (startDate === endDate) {
+            if (startDate === moment().format('YYYY-MM-DD')) {
+                $(this).val('Today');
+            } else if (startDate === moment().subtract(1, 'day').format('YYYY-MM-DD')) {
+                $(this).val('Yesterday');
+            } else if (startDate === moment().subtract(6, 'day').format('YYYY-MM-DD') && endDate === moment().format('YYYY-MM-DD')) {
+                $(this).val('Last 7 days');
+            } else {
+                $(this).val(startDate + ' - ' + endDate);
+            }
+        } else {
+            $(this).val(startDate + ' - ' + endDate);
+        }
+    });
+
+    // Set initial value
+    $('#daterange').val('Hari Ini');
+
+    // Initialize DataTable (server-side)
+    var blacklistTable = $('#blacklist-table').DataTable({
+        processing: true,
+        serverSide: true,
+        ajax: {
+            url: ajaxurl,
+            type: 'POST',
+            data: function(d) {
+                d.action = 'tigerroi_blacklist_datatable';
+                d.nonce = '<?php echo wp_create_nonce('tigerroi_blacklist'); ?>';
+                d.statusf = $('#statusF').val();
+                d.reasonf = $('#reasonF').val();
+
+                var daterangeVal = $('#daterange').val();
+                if (daterangeVal === 'Hari Ini') {
+                    d.daterange = 'Today';
+                } else if (daterangeVal === 'Kemarin') {
+                    d.daterange = 'Yesterday';
+                } else if (daterangeVal === '7 Hari Terakhir') {
+                    d.daterange = 'Last 7 days';
+                } else if (daterangeVal === '30 Hari Terakhir') {
+                    d.daterange = 'Last 30 days';
+                } else {
+                    d.daterange = daterangeVal;
+                }
+            }
+        },
+        columns: [
+            { data: 'id' },
+            { data: 'ip_address' },
+            { data: 'reason' },
+            { data: 'status', orderable: false },
+            { data: 'date_added' },
+            { data: 'actions', orderable: false, searchable: false }
+        ],
+        order: [[4, 'desc']],
+        lengthMenu: [10, 25, 50, 100]
+    });
+
+    // Apply filters
+    $(document).on('submit', 'form', function(e) {
+        e.preventDefault();
+        blacklistTable.ajax.reload();
+    });
+
+    // Toggle IP Status (delegated)
+    $(document).on('click', '.btn-toggle-status', function() {
+        var ip = $(this).data('ip');
+        var status = $(this).data('status');
+        var newStatus = status === 'active' ? 'inactive' : 'active';
+
+        $.post(ajaxurl, {
+            action: 'tigerroi_toggle_blacklist_status',
+            ip: ip,
+            status: newStatus,
+            nonce: '<?php echo wp_create_nonce('tigerroi_blacklist'); ?>'
+        }, function(response) {
+            if (response.success) {
+                blacklistTable.ajax.reload(null, false);
+            } else {
+                alert('Gagal mengubah status: ' + response.data);
+            }
+        }).fail(function() { alert('Error: Gagal mengubah status IP'); });
+    });
+
+    // Delete IP (delegated)
+    $(document).on('click', '.btn-delete-ip', function() {
+        if (!confirm('Yakin hapus IP ini?')) { return; }
+        var ip = $(this).data('ip');
+
+        $.post(ajaxurl, {
+            action: 'tigerroi_delete_blacklist_ip',
+            ip: ip,
+            nonce: '<?php echo wp_create_nonce('tigerroi_blacklist'); ?>'
+        }, function(response) {
+            if (response.success) {
+                blacklistTable.ajax.reload(null, false);
+            } else {
+                alert('Gagal menghapus IP: ' + response.data);
+            }
+        }).fail(function() { alert('Error: Gagal menghapus IP'); });
+    });
+
+    // Sync blacklist dari logs (behaviour + ASN detection)
+    $('#btn-sync-blacklist').on('click', function() {
+        var $btn = $(this).prop('disabled', true).text('Syncing...');
+
+        $.post(ajaxurl, {
+            action: 'tigerroi_sync_blacklist',
+            nonce: '<?php echo wp_create_nonce('tigerroi_blacklist'); ?>'
+        }, function(response) {
+            if (response.success) {
+                var d = response.data;
+                alert('Sync selesai!\n• Behaviour (3x detik sama): ' + d.inserted_behaviour + ' IP baru\n• ASN Group (3 IP/ASN/detik): ' + d.inserted_asn_group + ' IP baru\nTotal: ' + d.total_inserted + ' IP ditambahkan.');
+                blacklistTable.ajax.reload(null, false);
+            } else {
+                alert('Sync gagal: ' + (response.data || 'Unknown error'));
+            }
+        }).fail(function() {
+            alert('Error: Gagal koneksi ke server');
+        }).always(function() {
+            $btn.prop('disabled', false).html('<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg> Sync dari Log');
+        });
+    });
+});
+</script>
+
+<?php
+// Memuat footer
+include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php";
+?>

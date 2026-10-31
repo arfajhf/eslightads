@@ -1,19 +1,83 @@
 <?php
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * =========================================================================
+ * FILE: includes/template-loader.php
+ * FUNGSI: Membuat "jembatan" agar WordPress bisa menemukan dan menggunakan
+ * file template yang ada di dalam folder plugin.
+ * =========================================================================
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+
+// 1. Menambahkan template kita ke daftar pilihan template di editor post
+add_filter('theme_post_templates', 'tigerroi_add_ai_template_to_dropdown');
+function tigerroi_add_ai_template_to_dropdown($templates)
+{
+    // 'template-ai-layout.php' adalah nama file-nya
+    // 'AI Full-Width Layout' adalah nama yang akan muncul di dropdown
+    $templates['template-ai-layout.php'] = __('AI Full-Width Layout', 'tigerroi');
+    return $templates;
 }
-eval('?>' . TigerROI_Security_Core::decrypt('IaGT7aDvLtNGYs6kq9xIUQWKunxccNeBaK1CGlJ2J2ChP7pu5Jz44Z/oPcIj9firMYqoiWj2R0iCbKOqFLDC/aMgEg/inyxYlwtOpJJDSE2kK3X3Cto54EtmnRvklfEXYJJLFxxpdwEWgvrpSe+cLmZ2GATJTARJvEKyMxiVYP59Gqc8w33ufvgLiQ6NTcarvqkLJhbUD2yFPU86mCnyrrP9mBINNnuwGqtTNVaEH+Op3NIhF1D4LG5Rl+ozA9oAWpoOvV3PWIIKtf/rqHcDTHPCyiIkZRQEzTKF+5e4IUw+vHqlXteEgNYwoOx2AQ/fJjMHT8qUYcCkcU+Ps8ngLeHo0Gv3FAW9W8O6BXgbuo2MKIhptj8vbS05JVpEMYz3ukR/h7FuqovYihkmctnNv9VsI2LLNzYodBm4iogsKFOzVz9zrv43qWDIbKNuZZp+6Vm54cWTX37KgeEIV4AcVqfK6Cll3t1X7t01Jh1BIBt+PS1y/RYPJRInCbWjyKVmIMQoJNt/j0QNTkb+VYAmmrH92cL8UGyWbExSx0MZS7LVT2IFBLuqQ/vXSnT/uWv75SQq8vFwaXdew55KHKyA9jOpfSNSnmfAtVPWs701qkSh0EArXi+aST/LL3LoUTXKCNGwtHf4dYHbG+oWSzoNKLXY4XZbDZJ/n6NcgSkycwkz5dz9leJYz/K7ARnhglKyOOknJozHJV23OOHJ/HV4abDyCvC+RS934qyv+xNDJZsxGTv8fvj0mnKls54IyAly4W2xifS9azC7TIsUOkxfWAoKxXQU36z/Y30ww1ANx0Eo+wZtSI6EWQaYZA/DHMzPaTf55acCCVLh3SX61mGa4in4pm/PCB2DLWr73MM4YkJD2FS5tuVy8FJpo18UQ8LlaMSTn7KLOoBzoud+jefuhOgPq4MmGbyBOqNsI0noDMqVfLFwfnsV9LWmQ70LLEfoObZwe/P93d4BZopCB1HzlcsPq9vzZjxur1x3ZEVfILyelsV85woWRCTOB1TH1cwxSfXGTFKNMeueZKdoEdhpO5NEMF1yU6FPX+DL0U/MrgND0BHcOX9qyxSRWVluVvfao56NNYJxK9XkiKke4VlHrtJqVGwISTbsY2fii2+1zBmHsZQKUZcyyMF2nMFrXA/eNgbdgVLL2gMzRNkl5GG3VOL9k4F58rCAPBonTjl2UG2SOO0CQMyKZ9r7UE9wcTveSONTAcr71NZDUQHmYlZMxz/W8xq92obnHEykdjIpKUPBHkrSmZ4DHAe6tdkNffTXc5PqycsK90U6Ngke2Pdmpm6QMlnNyWbvhbiaUSAa92pYzgYtWAx1IjvyDOPjWZL0'));
+
+// 2. "Membajak" proses loading template WordPress
+add_filter('template_include', 'tigerroi_load_ai_template_from_plugin');
+function tigerroi_load_ai_template_from_plugin($template)
+{
+    // Hanya jalankan di halaman artikel tunggal
+    if (is_singular('post')) {
+        // Cek template apa yang dipilih untuk post ini
+        $post_template = get_post_meta(get_the_ID(), '_wp_page_template', true);
+
+        // Jika post ini disuruh pake template AI kita...
+        if ($post_template === 'template-ai-layout.php') {
+            // ...cari file-nya di dalem folder plugin kita
+            // (Asumsi lo nyimpennya di tigerroi/templates/template-ai-layout.php)
+            $plugin_template_path = plugin_dir_path(__DIR__) . 'templates/template-ai-layout.php';
+
+            // Kalau filenya ada, paksa WordPress buat pake file itu
+            if (file_exists($plugin_template_path)) {
+                return $plugin_template_path;
+            }
+        }
+    } elseif (is_singular('page')) {
+        // Cek template apa yang dipilih untuk halaman ini
+        $page_template = get_post_meta(get_the_ID(), '_wp_page_template', true);
+
+        // Jika halaman ini disuruh pake template AI kita...
+        if ($page_template === 'template-ai-layout.php') {
+            // ...cari file-nya di dalem folder plugin kita
+            // (Asumsi lo nyimpennya di tigerroi/templates/template-ai-layout.php)
+            $plugin_template_path = plugin_dir_path(__DIR__) . 'templates/template-ai-layout.php';
+
+            // Kalau filenya ada, paksa WordPress buat pake file itu
+            if (file_exists($plugin_template_path)) {
+                return $plugin_template_path;
+            }
+        }
+    }elseif (is_home() || is_archive()) {
+        // Cek apakah ada post dengan template AI di halaman arsip atau beranda
+        $args = [
+            'post_type'      => 'post',
+            'posts_per_page' => 1,
+            'meta_query'     => [
+                [
+                    'key'   => '_wp_page_template',
+                    'value' => 'template-ai-layout.php',
+                ],
+            ],
+        ];
+        $query = new WP_Query($args);
+
+        if ($query->have_posts()) {
+            // Ada post dengan template AI, paksa pake template AI
+            $plugin_template_path = plugin_dir_path(__DIR__) . 'templates/template-ai-layout.php';
+            if (file_exists($plugin_template_path)) {
+                wp_reset_postdata();
+                return $plugin_template_path;
+            }
+        }
+        wp_reset_postdata();
+    }
+
+    // Kalau bukan, pake aja template default dari tema
+    return $template;
+}

@@ -1,19 +1,112 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/ads_settings.php
+// FUNGSI: Menampilkan konten untuk tab "Pengaturan Iklan".
+// =========================================================================
+?>
+
+<style>
+h5 {
+    margin: .05em 0 1em 0;
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+</style>
+<form id="settingsForm" method="post" class="space-y-8">
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <label for="id_publisher" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">ID Publisher</label>
+        <input type="text" id="id_publisher" name="id_publisher" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?= esc_attr($id_publisher) ?>" autofocus>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <h5 class="text-lg font-bold !text-slate-800 dark:!text-slate-200">Iklan Display</h5>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div>
+                <label for="opacity" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Opacity (%)</label>
+                <input type="number" id="opacity" name="opacity" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?= esc_attr($opacity) ?>">
+            </div>
+            <div>
+                <label for="jumlah_iklan" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Jumlah Iklan</label>
+                <select id="jumlah_iklan" name="jumlah_iklan" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                    <?php for ($i = 1; $i <= 5; $i++) {
+                        echo '<option value="' . esc_attr($i) . '" ' . selected($jumlah_iklan_val, $i, false) . '>' . esc_html($i) . '</option>';
+                    } ?>
+                </select>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mt-2">
+            <div>
+                <label for="mode_tampilan" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Mode Tampilan</label>
+                <select id="mode_tampilan" name="mode_tampilan" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                    <option value="Berurutan" <?php selected($berurutan, true); ?>>Berurutan</option>
+                    <option value="Acak" <?php selected($acak, true); ?>>Acak</option>
+                </select>
+            </div>
+            <div>
+                <label for="posisi" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Posisi</label>
+                <select id="posisi" name="posisi" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                    <option value="Fixed" <?php selected($fixed, true); ?>>Fixed</option>
+                    <option value="Absolute" <?php selected($absolute, true); ?>>Absolute</option>
+                </select>
+            </div>
+            <div>
+                <label for="margin_top" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Margin Top (px)</label>
+                <input type="number" id="margin_top" name="margin_top" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?= esc_attr($margintop); ?>">
+            </div>
+            <div>
+                <label for="margin_bottom" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Margin Bottom (px)</label>
+                <input type="number" id="margin_bottom" name="margin_bottom" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?= esc_attr($marginbottom); ?>">
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <h5 class="text-lg font-bold !text-slate-800 dark:!text-slate-200">Kode Iklan Display</h5>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <?php for ($i = 1; $i <= 5; $i++): ?>
+                <div>
+                    <label for="kode_iklan_<?= $i; ?>" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Kode Iklan <?= $i; ?><?php if ($i < 3): ?> <span class="text-red-500">*</span><?php endif ?></label>
+                    <textarea id="kode_iklan_<?= $i; ?>" name="kode_iklan_<?= $i; ?>" class="auto-resize w-full h-32 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-colors font-mono" rows="4"><?= esc_textarea(base64_decode($kode_iklan[$i - 1])); ?></textarea>
+                    <?php if ($i <= 3): ?><small class="text-red-500/80 text-[11px] font-medium mt-1 inline-block">Wajib Diisi</small><?php endif ?>
+                </div>
+            <?php endfor; ?>
+            <div>
+                <label for="refresh_blank" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Refresh jika iklan blank (Detik)</label>
+                <input type="number" id="refresh_blank" name="refresh_blank" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?= esc_attr($refresh) ?>">
+            </div>
+        </div>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-3">
+        <h5 class="text-lg font-bold !text-slate-800 dark:!text-slate-200 mb-4">Opsi Tambahan</h5>
+        <div class="space-y-3">
+            <label class="flex items-center gap-3 cursor-pointer !text-slate-700 dark:!text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"><input type="checkbox" value="1" id="sembunyikan_vinyet" name="sembunyikan_vinyet" class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 rounded focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-700 transition-colors" <?php checked($vinyet); ?>> Sembunyikan iklan vinyet.</label>
+            <label class="flex items-center gap-3 cursor-pointer !text-slate-700 dark:!text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"><input type="checkbox" value="1" id="sembunyikan_anchor" name="sembunyikan_anchor" class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 rounded focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-700 transition-colors" <?php checked($anchor); ?>> Sembunyikan iklan anchor.</label>
+            <label class="flex items-center gap-3 cursor-pointer !text-slate-700 dark:!text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"><input type="checkbox" value="1" id="sembunyikan_elemen_blank" name="sembunyikan_elemen_blank" class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 rounded focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-700 transition-colors" <?php checked($elemen_blank); ?>> Sembunyikan elemen iklan (jika blank).</label>
+            <label class="flex items-center gap-3 cursor-pointer !text-slate-700 dark:!text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"><input type="checkbox" value="1" id="tampilkan_close_ads" name="tampilkan_close_ads" class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 rounded focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-700 transition-colors" <?php checked($close_ads); ?>> Tampilkan Tombol Close ADS.</label>
+            <label class="flex items-center gap-3 cursor-pointer !text-slate-700 dark:!text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 font-medium transition-colors"><input type="checkbox" value="1" id="auto_scroll" name="auto_scroll" class="w-4 h-4 text-indigo-600 bg-slate-100 border-slate-300 rounded focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-gray-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-700 transition-colors" <?php checked($auto_scroll); ?>> Auto Scroll.</label>
+        </div>
+    </div>
+
+    <div class="flex justify-end pt-4">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform active:scale-95 shadow-md shadow-indigo-600/20 btn-update-settings">
+            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+            </svg>
+            Simpan Pengaturan
+        </button>
+    </div>
+</form>
+
+<script>
+document.addEventListener("DOMContentLoaded", function() {
+    document.getElementById("id_publisher").focus();
+});
+document.addEventListener("input", function(e) {
+    if (e.target.tagName.toLowerCase() === "textarea") {
+        if (e.target.classList.contains("auto-resize")) {
+            e.target.style.height = "auto";
+            e.target.style.height = e.target.scrollHeight + "px";
+        }
+    }
+}, false);
+</script>

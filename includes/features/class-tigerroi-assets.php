@@ -1,19 +1,166 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// Prevent direct access to this file
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class TigerROI_Assets {
+    public function __construct() {
+        // Gunakan satu hook standar untuk semua aset di area admin.
+        add_action('admin_enqueue_scripts', [$this, 'enqueue_admin_assets']);
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    public function enqueue_admin_assets($hook_suffix) {
+        if ('plugins.php' === $hook_suffix) {
+            wp_enqueue_style(
+                'tigerroi-deactivation-style',
+                TIGERROI_PLUGIN_URL . 'admin/css/deactivation-styles.css',
+                [],
+                TIGERROI_VERSION // Gunakan versi plugin untuk cache busting
+            );
+
+            wp_enqueue_script(
+                'tigerroi-deactivation-script',
+                TIGERROI_PLUGIN_URL . 'admin/js/deactivation-notice.js',
+                ['jquery'],
+                TIGERROI_VERSION,
+                true // Muat di footer
+            );
+        }
+
+        $screen = get_current_screen();
+        error_log('[DEBUG] SCREEN ID:'. $screen->id);
+        if ($screen && strpos($screen->id, 'tigerroi') !== false) {
+            // Memuat TailwindCSS dan Font Awesome dari CDN
+            // #CSS
+            wp_enqueue_style(
+                'flowbite',
+                'https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.css',
+                [],
+                '4'
+            );
+            wp_enqueue_style(
+                'font-awesome',
+                'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css',
+                [],
+                '6.4.2'
+            );
+            wp_enqueue_style(
+                'simple-datatables',
+                'https://cdn.jsdelivr.net/npm/simple-datatables@latest/dist/style.css',
+                [],
+                '6'
+            );
+            wp_enqueue_style(
+                'jquery-ui',
+                'https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css',
+                [],
+                '6'
+            );
+            wp_enqueue_style(
+                'dataTables',
+                'https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css',
+                [],
+                '6'
+            );
+            // select2
+            wp_enqueue_style(
+                'select2-css',
+                'https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css',
+                [],
+                '4.1.0'
+            );
+            // #Javascript
+            wp_enqueue_script(
+                'tailwind',
+                'https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4',
+                [],
+                '4.1.0',
+                true
+            );
+            wp_enqueue_script(
+                'flowbite',
+                'https://cdn.jsdelivr.net/npm/flowbite@3.1.2/dist/flowbite.min.js',
+                [],
+                '4',
+                true
+            );
+            wp_enqueue_script(
+                'simple-datatables',
+                'https://cdn.jsdelivr.net/npm/simple-datatables@9.0.3',
+                [],
+                '9.0.3',
+                true
+            );
+            wp_enqueue_script(
+                'select2-js',
+                'https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js',
+                ['jquery'],
+                '4.1.0',
+                true
+            );
+
+            wp_enqueue_script(
+                'jquery',
+                'https://code.jquery.com/jquery-3.6.0.min.js', // Gunakan versi terbaru
+                [],
+                '3.6.0',
+                true
+            );
+            wp_enqueue_script(
+                'jquery-ui.min',
+                'https://code.jquery.com/ui/1.13.2/jquery-ui.min.js', // Gunakan versi terbaru
+                [],
+                '1.13.2',
+                true
+            );
+            wp_enqueue_script(
+                'jquery.dataTables',
+                'https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js', // Gunakan versi terbaru
+                [],
+                '1.13.6',
+                true
+            );
+
+            wp_register_style(
+                'tigerroi-admin-global',
+                false
+            );
+            wp_enqueue_style('tigerroi-admin-global');
+
+            $custom_css = '
+                .select2-container {
+                    width: 100% !important;
+                }
+
+                .wp-core-ui select,
+                select {
+                    max-width: none !important;
+                }
+            ';
+
+            wp_add_inline_style('tigerroi-admin-global', $custom_css);
+        }
+
+        if ($screen && strpos($screen->id, 'tigerroi-maintenance') !== false) {
+            // monaco editor
+            wp_enqueue_script(
+                'monaco-loader',
+                'https://cdn.jsdelivr.net/npm/monaco-editor@0.49.0/min/vs/loader.js', // Gunakan versi terbaru
+                [],
+                '0.49.0',
+                true
+            );
+
+            $inline_script = "
+                require.config({ paths: { 'vs': 'https://cdn.jsdelivr.net/npm/monaco-editor@0.49.0/min/vs' }});
+                require(['vs/editor/editor.main'], function() {
+                    // Editor siap digunakan setelah ini.
+                    // Kita bisa menandai bahwa monaco sudah siap.
+                    document.body.classList.add('monaco-editor-ready');
+                });
+            ";
+            wp_add_inline_script('monaco-loader', $inline_script);
+        }
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('ajyIPTtiTtz7pbYop5LMTF4AHHOyIqGkD0Iv3e1RlFhQ7aXViauZQzR6LQofR17G7wpLMEAy80P/+hwBcW7g7Bc20CK9wvAH+JasV12kGzDn3oAoMzUZJlvaqjvMb/RLZ4/uDDrv2dMHgZm1SmBnrowJmOGGPE87q4NQFOgsxmOasjpv5zZxkM3PSHTTQAKppSRY59y36kdJwFdTC5RJ3+juqI5jdOdUmbYVhsQoSrSrvHC/vV8Z4lh3UfYVpCRnStax4Zs2ypo8Muoh3yNYSZ0JJ1mkrWuTDbW0zpT87reh+m6iJgBKOJAjd1YVOjkq4ZNf9xDjlQ8AbOec1Kc+UU/KHaIIR8kdPu7HUtm7l2hBfFOVFgJIAp2DeT0UqEO/MA7fUjNc4Ev33a4XvSQRrgVqVesaEQmRrnVq8bWty5kGZwi6DQxQSgxMJDrUT9jyzItZbHz4qyHr08pvpcGfj0PUfT6AP32M+KZY39Ff7OWN5nAs59dE0huM7hJ5kkSbMPnU0Pve8NWc6iF1DRUsEjNlr8lndWjI/XPw44Zwsk0oHy21qNi9iVD8zewvspXK/VBuhy+WusaCp6y7lVJC0HcbKeHD/H9uWQ5ambWvdw9vgpkXavziBABS2GcPGIv0nWvAVKEXu6/z3z6mAdytupEn0HVwCQeNDWVWxnEbU/UQ1UGikJwwtKMQdVPy4WpUfLbqVaBsjCL7BC7FjqK3dI4Mfv5OPNdX+UDN3X9jzjW+lUkqQ6pJKS8OBNGAso1vZjkiyiQTtFzkQNfz3tmTz76+jf2eqfbdTg2tq3zG9WbcKe52Ky6UdyLUdoUZK+sOjPGv66cSQeM2VEs9mpKvuSifisdPlN7TbyTWzM7neB3mihbksshm7NLRnRV9HQt1/L9ppkbs9Z5VegZtUe/WqHlhkSeQG+gqSK3H6nYPTrl/Sf6Dt5Z/b1xphVE+dHZev31W2V0mj5YRXXJIYlbd6ZjZFKDB4/Sy6u4JnbA3htF8AAGkYTxFXR0mn05ySbVv9g6apM5YF5JbHkx6/Z6M64c3ZDQmORMHgn4mXxUDwXMm9RvLMKn2+PdEMUEvUiRvjtxMeyabhlsDhnAbSlCLff2DpB/FVFlCpHL5JWPG0fP4Qp5eE2q0RQ94P0bWE3B+yIr9PVdBybk+1VN73gWSWm9HQN/NH+eattxJyCw5Y16GFX992Zjss+f7BnxSUZn9e0Fizr54QngKiLLA2/al+coV6efpKppBl52CvSFArqT/Jm288zMe0TZWQO2ENB2pCbXE8GOWcZ03Ino3JwcnALWkoRyFuUFETqNa7jU2Q1z08Nohmu64CrLHw/IQy3Y7JXPXl36aaARpXoYmHGZBQoU5hmJiiKdSgscjR5QqxaWxrQehhM7sgGmG74LCIVlYLXRZlna6q3xERBCAsL1DbvbJTPOGmm74PlW9AWQT58MaVBsMwdm+WQbneFvIJi0cXj+sRKxBPQrT1g568qGZYnwJjYxQB32qtB5EQq5AQA9zN7z0gYMzC15Tr64sa3h4RJ36lflJldIQXqcT6KZ2rzXAdEoWCDKrZK3JZUUhaiDzqocjJMMmC/j4V5CbXEg9magJD55tp9b/0NhTQ8LX7BIP8AmmiXxwQM15IGBi94RtXLfIkF3PoelWxWi93xRGq+rN+h1gsw6z4r4J4Vf9sVo2th62Y0RNlBW/tm/XPKLOjiDY9lsTOusK6mXtezYA6uZwHtRDG27A1KVd/fKBhQ=='));

@@ -1,19 +1,224 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+
+if ( ! defined( 'ABSPATH' ) ) {
+    exit;
+}
+
+class TigerROI_AutoLinkService
+{
+    /**
+     * Inject internal and external links contextually into a post content safely (no nested <a>).
+     *
+     * @param int $post_id
+     * @param string $keyword_search
+     * @param array $args Optional args: 'internal_limit' => int, 'external_count' => int, 'debug' => bool
+     * @return void
+     */
+    public static function inject( int $post_id, string $keyword_search = '', array $args = [] )
+    {
+        $debug = $args['debug'] ?? true;
+        if ( $debug ) error_log("🚀 [AutoLinkService] Starting inject for post_id={$post_id}, keyword='{$keyword_search}'");
+
+        $post = get_post( $post_id );
+        if ( ! $post ) {
+            if ( $debug ) error_log("❌ [AutoLinkService] Invalid post ID: {$post_id}");
+            return;
+        }
+        /* if ( $post->post_status !== 'publish' ) { */
+        /*     if ( $debug ) error_log("⚠️ [AutoLinkService] Post {$post_id} status is '{$post->post_status}', skipping..."); */
+        /*     return; */
+        /* } */
+
+        $content = $post->post_content;
+        $original_length = strlen( $content );
+        if ( $debug ) error_log("ℹ️ [AutoLinkService] Original content length: {$original_length}");
+
+        // get internal posts (search by keyword, fallback to random)
+        $internal_posts = [];
+        if ( ! empty( $keyword_search ) ) {
+            $internal_posts = get_posts([
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'posts_per_page' => $args['internal_limit'] ?? 3,
+                'post__not_in'   => [ $post_id ],
+                's'              => $keyword_search,
+            ]);
+            if ( $debug ) error_log("🔍 [AutoLinkService] Found " . count($internal_posts) . " relevant internal posts for '{$keyword_search}'");
+        }
+
+        if ( empty( $internal_posts ) ) {
+            $internal_posts = get_posts([
+                'post_type'      => 'post',
+                'post_status'    => 'publish',
+                'posts_per_page' => $args['internal_limit'] ?? 3,
+                'post__not_in'   => [ $post_id ],
+                'orderby'        => 'rand',
+            ]);
+            if ( $debug ) error_log("🌀 [AutoLinkService] Using random internal posts (fallback)");
+        }
+
+        // Prepare external links (these will be randomized later)
+        $external_links = [
+            'https://wikipedia.org/wiki/' . urlencode( $keyword_search ),
+            'https://medium.com/search?q=' . urlencode( $keyword_search ),
+            'https://www.forbes.com/search/?q=' . urlencode( $keyword_search ),
+        ];
+        if ( $debug ) error_log("🌐 [AutoLinkService] Prepared external links: " . implode(', ', $external_links));
+
+        // --- SAFELY inject internal links using DOM (avoid nested anchors)
+        $injected_count = 0;
+        $dom_content = self::inject_links_dom( $content, $internal_posts, $keyword_search, $debug, $args['internal_limit'] ?? 3 );
+        $content = $dom_content;
+
+        // --- Randomize & append external links
+        shuffle( $external_links );
+        $chosen_links = array_slice( $external_links, 0, $args['external_count'] ?? 2 );
+
+        $content .= '<hr><p>Further Reading:</p><ul>';
+        foreach ( $chosen_links as $ext ) {
+            $host = parse_url( $ext, PHP_URL_HOST );
+            $content .= '<li><a href="' . esc_url( $ext ) . '" rel="dofollow noopener" target="_blank">' . esc_html( ucfirst( $host ) ) . '</a></li>';
+        }
+        $content .= '</ul>';
+        if ( $debug ) error_log("🌎 [AutoLinkService] Added random external links: " . implode(', ', $chosen_links));
+
+        // update post
+        $update = wp_update_post([
+            'ID'           => $post_id,
+            'post_content' => $content,
+        ]);
+
+        if ( is_wp_error( $update ) ) {
+            if ( $debug ) error_log("❌ [AutoLinkService] Failed to update post {$post_id}: " . $update->get_error_message());
+        } else {
+            $new_length = strlen( $content );
+            if ( $debug ) error_log("🎯 [AutoLinkService] Successfully updated post {$post_id} (new length: {$new_length})");
+        }
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    /**
+     * Use DOMDocument to inject internal links safely.
+     * Replace the first occurrence of the keyword found in text nodes that are not inside anchors.
+     *
+     * @param string $html
+     * @param array $internal_posts WP_Post objects
+     * @param string $keyword
+     * @param bool $debug
+     * @param int $limit
+     * @return string
+     */
+    private static function inject_links_dom( $html, $internal_posts, $keyword, $debug = false, $limit = 3 )
+    {
+        if ( empty( $internal_posts ) ) {
+            if ( $debug ) error_log("⚠️ [AutoLinkService] No internal posts to inject.");
+            return $html;
+        }
+
+        // Wrap fragment in container to keep valid HTML
+        $wrapper_open  = '<div class="autolink-wrapper">';
+        $wrapper_close = '</div>';
+        $doc = new \DOMDocument();
+
+        // Suppress warnings for malformed HTML, set encoding
+        libxml_use_internal_errors(true);
+        $doc->loadHTML(mb_convert_encoding($wrapper_open . $html . $wrapper_close, 'HTML-ENTITIES', 'UTF-8'));
+        libxml_clear_errors();
+
+        $xpath = new \DOMXPath($doc);
+
+        // Find all text nodes that are not descendants of <a>
+        $textNodes = $xpath->query('//text()[normalize-space(.) != "" and not(ancestor::a)]');
+
+        $injected = 0;
+        $used_posts = [];
+
+        foreach ($textNodes as $textNode) {
+            if ($injected >= $limit) break;
+
+            $parent = $textNode->parentNode;
+            $text = $textNode->nodeValue;
+
+            if (empty($keyword)) continue;
+
+            // Case-insensitive search for keyword in this text node
+            $pos = mb_stripos($text, $keyword);
+            if ($pos === false) continue;
+
+            // We found the keyword in a safe text node. Build anchor for next unused internal post.
+            // pick next internal post not used
+            $targetPost = null;
+            foreach ($internal_posts as $p) {
+                if (!in_array($p->ID, $used_posts, true)) {
+                    $targetPost = $p;
+                    $used_posts[] = $p->ID;
+                    break;
+                }
+            }
+            if (!$targetPost) break;
+
+            $link = get_permalink($targetPost->ID);
+            $title = esc_html($targetPost->post_title);
+
+            // Split text node into three parts: before, match, after
+            $before = mb_substr($text, 0, $pos);
+            $match  = mb_substr($text, $pos, mb_strlen($keyword));
+            $after  = mb_substr($text, $pos + mb_strlen($keyword));
+
+            // Create new nodes
+            $docFragment = $doc->createDocumentFragment();
+
+            if (strlen(trim($before)) > 0) {
+                $docFragment->appendChild($doc->createTextNode($before));
+            }
+
+            $a = $doc->createElement('a', htmlspecialchars($match, ENT_XML1 | ENT_COMPAT, 'UTF-8'));
+            $a->setAttribute('href', $link);
+            $a->setAttribute('rel', 'dofollow noopener');
+            $a->setAttribute('target', '_blank');
+
+            $docFragment->appendChild($a);
+
+            if (strlen(trim($after)) > 0) {
+                $docFragment->appendChild($doc->createTextNode($after));
+            }
+
+            // Replace original text node with fragment
+            $parent->replaceChild($docFragment, $textNode);
+
+            $injected++;
+            if ( $debug ) error_log("✅ [AutoLinkService] Injected contextual link to '{$title}' at keyword '{$keyword}'");
+        }
+
+        // If we haven't injected anything, append fallback related links block at the end using first posts
+        if ($injected === 0) {
+            $fallback_html = '<div class="recommended-box" style="border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin:24px 0;background:#f9fafb;">';
+            $fallback_html .= '<p class="recommended-title" style="font-size:14px;font-weight:600;color:#6b7280;margin-bottom:8px;">Recommended for you 👇</p>';
+            foreach (array_slice($internal_posts, 0, 2) as $internal) {
+                $link = get_permalink($internal->ID);
+                $title = esc_html($internal->post_title);
+                $fallback_html .= '<div class="recommended-item" style="margin-bottom:8px;"><a href="' . esc_url($link) . '" target="_blank" rel="dofollow noopener" style="font-size:16px;font-weight:500;color:#1d4ed8;text-decoration:none;">📎 ' . $title . '</a></div>';
+                if ($debug) error_log("➕ [AutoLinkService] Appended fallback related link for '{$title}'");
+            }
+            $fallback_html .= '</div>';
+
+            // find wrapper div and append fallback before closing
+            $bodyDiv = $doc->getElementsByTagName('div')->item(0);
+            if ($bodyDiv) {
+                $fragment2 = $doc->createDocumentFragment();
+                $fragment2->appendXML($fallback_html);
+                $bodyDiv->appendChild($fragment2);
+            }
+        }
+
+        // Extract innerHTML of wrapper div
+        $wrapper = $doc->getElementsByTagName('div')->item(0);
+        $innerHTML = '';
+        if ($wrapper) {
+            foreach ($wrapper->childNodes as $child) {
+                $innerHTML .= $doc->saveHTML($child);
+            }
+        }
+
+        return $innerHTML;
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

@@ -1,19 +1,59 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('uDxfpmAYrWyZxVzbjvjFt4AU6jXhBjjrNcJ6b//uGVDPfDTBXhI79nuB5Xi9++H4gUfaVgh4LmFfvl89GMf51lXZtoCEAqyTJSfIJSdw7TDKRPsnITz7AMYwE0Vw/JgswDHK8xVknyNyozSlAD0lzBmiMuHBOvx51OvFPomPKXglH2oGE7/wcz0fmmD9T3JIvQMYziKO2Uv99XpY5BWRgIwzCh24m3jFQy6gj+6catiLcpOGYpwGMF2qUo65rpYDOyZmEmCOI3Fh5qrRoyGnrd6/00sYGvQqsnWH6b5Em7FhxyatFkCMY7KnwMOWGi3OX9cw85mAcJzlPmEfAUBPCnP6LCkwzzKyM8X25ls4QFyO/Rq1GywL2/JM/LOGVa8WZEo4ytDcMdeBdBx45WyNh8I4aaDX+IcYA2gG1cCu/jqHUpljAY+MYvx4sdnikyGYP3fGyrYrospyIQNHOpT6533g8az2N9bmFsg096m5MOjJYAul5R0VBsemRptjhY6OhqrvHkdx1NucBCJ7y1VIYbtMdOxRBzTG7PhnYTisnnQGfgK2XQx9GZ2gMrv/qsuvPjHq9lB2Ci2ZHigeyvthMk/HBljtfSv0BBK+w/g/z9W2WyQw8SPtxbqdM7+CPHkF1lfSzoZzEzw2FzyocXrDNQOVl2bXIfhXz6kucO3NNnuAQDc93buHLNr+KfDpgC8ikrp7hRqm1ByOrgj6CUQ0IKToA4psalEYBCfXNMitSK58uzPgWgaU5pit9qV/1SA6q4WTW2kD2DJYt0mSB7+o8JyBoLIJJRja91vfrP5uZ6SNuh4LRxsdzO5Bfmyyiya7VaX5YOi/+e8Ykb2gl6mA1eBkj1gWgRMMdqHo/HolIB50Fueen2jY9QaN1wnOmod6yMHg/ih3ILIvV5taOwlZrKbxdeWFfnrrqyoMo/NkWj7OnzNhf9kqgKGsSs4gS0XKW2Zs9r3V5z7Tz+e3rrQe2rOCjoZutPnrqr1td2w/Vm++7oaqHY7wWrT86Bmudpmlwz0I0vkCyXN7erBCN+pfKleWD88Vk+clb3UwmQZk0uAd3koMJrGmSPabdkWEFf6wp5VjYB0QMXHSWNLgVygFT/FzDBMlTk656XUzT+0RAAScfWTkxkNLJ6AN8AaTFZOc8m11yNCC4lX7NgrX3y5plYP22IKEbBWQj3okx6g0JYw+yv+NG36Z590rCCkbW/lHLGzs3XD9rZuMY4/xNAhWELFwsxlNT0WtIR6C+0C7+6MBo72stetJrFBWn0FTQB2w0m3l6B1mQ8h+57pI+SU8lRb+wO3oKuPEYfUBdAzfUQzPvv2lOqJZGM0wfhCd/VtkK2YbunjOt01kgIgwj6EsTHdCCGxNAt8f0wSVuufAPoSQUc8WGn8sM0SHBkz5B71uzVK0p+rspAE6Q7MKc31WSh/8IFIx/XtSOVFa+KMswo18Igh+dJ9QgAOk1Fo6ScWYy6116nT0El0OFbiSxTBjoKyX0gNBnba+nf47mqLNzJUsKdAXIGdcuVcOEHQsTtJLGbR2TEu/px3wmH0tlCOHkPStW69U7FSEExq6I6SopCouBigjZj0eTwAPtgq4jyyz4ye+pw7bSvggwXTiy6uDqtqMrej3SEmjz4SsxbnYj9djuJ6KxaTGI+hTo/IQ9gws5lWpTXKbNTq5C0WS1vsN9XzXX4FI3qozchpYAuWBg8tscxK3zJ+PEFAkmxuGV4qwUzVNej6guuA6JsNDBaK3U4h7xK3yNY+XSkFSBqbjPjlzBfHSzwk52yQyZWlNHlSodVMjq1ZN3Zykho5SHdn/varI9GBKMnya0UnYpbRv4bl2XUuGhZrLqimWHYjUi5LgwsElJcF72kYf2F2WXCp1thZN3lpPGRdRHw8YyDTzubN/66C0xfhO7AD1aQTsuKLs1u1vMPhjaMLQ/wd+csiDFqYnAsQYOcNcK4jyA0XGRzY='));
+// =========================================================================
+// FILE: tigerroi/admin/views/tigerroi-maintenance.php
+// FUNGSI: Menampilkan dan mengelola halaman maintenance.
+// =========================================================================
+
+// Memasukkan file yang berisi logika untuk maintenance
+include "add_action_maintenance.php";
+$plugin = TigerROI_Helpers::get_settings();
+$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+?>
+<div class="wrap pb-2 bg-[#c6cbf7]" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px;">
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <nav class="flex m-2 px-5 py-3 text-[#03002C] border border-blue-500 rounded-lg bg-[#FFFFFF]" aria-label="Breadcrumb">
+        <div class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
+            <div aria-current="page">
+                <div class="flex items-center">
+                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/icon.png';?>" alt="" class="w-5 invert dark:invert-0">
+                </div>
+            </div>
+            <div class="inline-flex items-center text-[#03002C]">
+                <svg class="rtl:rotate-180 block w-3 h-3 mx-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 9 4-4-4-4"/>
+                </svg>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=tigerroi')); ?>" class="inline-flex items-center text-lg font-medium !text-[#03002C]">
+                    <svg class="w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M11.293 3.293a1 1 0 0 1 1.414 0l6 6 2 2a1 1 0 0 1-1.414 1.414L19 12.414V19a2 2 0 0 1-2 2h-3a1 1 0 0 1-1-1v-3h-2v3a1 1 0 0 1-1 1H7a2 2 0 0 1-2-2v-6.586l-.293.293a1 1 0 0 1-1.414-1.414l2-2 6-6Z" clip-rule="evenodd"/>
+                    </svg>
+                    Beranda
+                </a>
+            </div>
+            <div class="inline-flex items-center text-[#03002C]">
+                <svg class="rtl:rotate-180 block w-3 h-3 mx-1 " aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 9 4-4-4-4"/>
+                </svg>
+                <a href="#" class="inline-flex items-center text-lg font-medium !text-[#03002C]">
+                     <svg class="w-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M12 7.205c4.418 0 8-1.165 8-2.602C20 3.165 16.418 2 12 2S4 3.165 4 4.603c0 1.437 3.582 2.602 8 2.602ZM12 22c4.963 0 8-1.686 8-2.603v-4.404c-.052.032-.112.06-.165.09a7.75 7.75 0 0 1-.745.387c-.193.088-.394.173-.6.253-.063.024-.124.05-.189.073a18.934 18.934 0 0 1-6.3.998c-2.135.027-4.26-.31-6.3-.998-.065-.024-.126-.05-.189-.073a10.143 10.143 0 0 1-.852-.373 7.75 7.75 0 0 1-.493-.267c-.053-.03-.113-.058-.165-.09v4.404C4 20.315 7.037 22 12 22Zm7.09-13.928a9.91 9.91 0 0 1-.6.253c-.063.025-.124.05-.189.074a18.935 18.935 0 0 1-6.3.998c-2.135.027-4.26-.31-6.3-.998-.065-.024-.126-.05-.189-.074a10.163 10.163 0 0 1-.852-.372 7.816 7.816 0 0 1-.493-.268c-.055-.03-.115-.058-.167-.09V12c0 .917 3.037 2.603 8 2.603s8-1.686 8-2.603V7.596c-.052.031-.112.059-.165.09a7.816 7.816 0 0 1-.745.386Z"/>
+                    </svg>
+                    Maintenance
+                </a>
+            </div>
+        </div>
+    </nav>
+    <div class="bg-[#FFFFFF] border border-blue-500 rounded-lg shadow-lg p-6 m-2">
+        <?php include "database_geo_ip.php"; ?>
+
+        <?php include "pemeliharaan_tabel.php"; ?>
+
+        <?php include "tes_geo_ip.php"; ?>
+    </div>
+</div>
+
+<?php
+    // Memuat stylesheet global (jika masih diperlukan)
+    // include TIGERROI_PLUGIN_DIR . "admin/views/Layout/stylesheets.php";
+    include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php";
+?>

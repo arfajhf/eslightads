@@ -11,13 +11,12 @@
  * Text Domain:       tigerroi
  */
 
-// =========================================================
-// TigerROI Protected Core (AES-256 Encrypted)
-// Copyright (c) TigerROI. All rights reserved.
-// =========================================================
-
-if (!defined('ABSPATH') && !defined('WPINC')) {
+if (!defined('ABSPATH')) {
     exit;
+}
+
+if (!defined('WPINC')) {
+    die;
 }
 
 if (!defined('TIGERROI_VERSION')) {
@@ -27,17 +26,59 @@ if (!defined('TIGERROI_PLUGIN_FILE')) {
     define('TIGERROI_PLUGIN_FILE', __FILE__);
 }
 if (!defined('TIGERROI_PLUGIN_DIR')) {
-    define('TIGERROI_PLUGIN_DIR', plugin_dir_path(__FILE__));
+    define('TIGERROI_PLUGIN_DIR', plugin_dir_path(TIGERROI_PLUGIN_FILE));
 }
 if (!defined('TIGERROI_PLUGIN_URL')) {
-    define('TIGERROI_PLUGIN_URL', plugin_dir_url(__FILE__));
+    define('TIGERROI_PLUGIN_URL', plugin_dir_url(TIGERROI_PLUGIN_FILE));
 }
 if (!defined('TIGERROI_PLUGIN_BASENAME')) {
-    define('TIGERROI_PLUGIN_BASENAME', plugin_basename(__FILE__));
+    define('TIGERROI_PLUGIN_BASENAME', plugin_basename(TIGERROI_PLUGIN_FILE));
+}
+if (!defined('TIGERROI_DB_PREFIX')) {
+    define('TIGERROI_DB_PREFIX', 'tgrroi_');
+}
+if (!defined('TIGERROI_TEST_MODE_KEY')) {
+    define('TIGERROI_TEST_MODE_KEY', 'd01bda');
+}
+if (!defined('TIGERROI_DEBUG')) {
+    define('TIGERROI_DEBUG', false);
+}
+if (!defined('TIGERROI_GITHUB_REPO')) {
+    define('TIGERROI_GITHUB_REPO', '');
+}
+if (!defined('TIGERROI_DEFAULT_WEBHOOK')) {
+    define('TIGERROI_DEFAULT_WEBHOOK', 'https://ai.prootol.my.id/webhook/efdf0b95-e859-4120-8090-28ee625c6c84');
+}
+if (!defined('TIGERROI_LICENSE_SERVER_URL')) {
+    define('TIGERROI_LICENSE_SERVER_URL', 'https://eslightads.id');
+    // define('TIGERROI_LICENSE_SERVER_URL', 'https://tigerroi.com');
 }
 
-if (!class_exists('TigerROI_Security_Core', false)) {
-    require_once __DIR__ . '/includes/core/class-tigerroi-sec-core.php';
+if (!function_exists('activate_tigerroi')) {
+    function activate_tigerroi()
+    {
+        require_once TIGERROI_PLUGIN_DIR . 'includes/class-tigerroi-activator.php';
+        TigerROI_Activator::activate();
+    }
 }
 
-eval('?>' . TigerROI_Security_Core::decrypt('AYkX+EQTJQ6gUP2x1XHcw2i4mtyWbu1BmyguVEFkw71qU78D2HE235ES3BpwGcBa0oypCgc9cvWeDougGgZje6aVfROlOe8AKRN9SdKT4EDYpWia0BvwFLTfWXJUZ6Bj+5k9qZCPM8qMYq8SxIXCS/fR73a7dObqZCUhPkxw9In48ta3PBCvZjOrekaeEN5Q51A2AGN7xWNFP7zmWJP2g5NtBIFbiW8RbO3jnj3JBWTh2gf3pI0s7y2B9uf+JN6Y0thaNvolGJZMLlC2oliT4sqzMlHYznVZ4gGptviJFXQPZBtPdexGQIHftGkNF95g6PuCGBUPNpGCopLnhbcbbWrVr5da4sE72E0ZyAWHWRc6V2ZZIBaxisgHLutWWNAStkD/b1aBAuVDPiw2TmjYAO+rLE306z9shETWAPaUYkYXnXfrrLaOA3fXLqfoAQgH8QYb9bxOkbRMt2PRSPhv+7Lxx6g9yAMwYCqDUQPs1J+OTkYRyuYXmwoK8bZmoV530336/o33ZZJjHRzyPdyQyGGfX+DtlnTza4RrXslQz6Dg6Cqd6/IeIH9KJoXk//Xmq164bWeSFsmy3sQuWBqtySz7K1ShPs5NOWF8Ue+DvsaUamasU5oinBD2JJNwDMuZ0Nv7IDz/xVspwVjxzZO+whsDrlma+KeRXULX0z+E9YUDEjmvBNWpjg7vbZTodoKjqIJbJ6WE4BYIrSBMQdyjRU/etHqm0lkxWaVjM3rRnFDQ6gBwC7ez2KH0U83qQO5CGXH7zndpcREnDrsL6gsjh1bE/gzrNo5sq+CkrUy81VmWiD5wT5sjdhUhSLozQljD0K0ROqOokBZaSlx8Cz8/6w=='));
+if (!function_exists('deactivate_tigerroi')) {
+    function deactivate_tigerroi()
+    {
+        require_once TIGERROI_PLUGIN_DIR . 'includes/class-tigerroi-deactivator.php';
+        TigerROI_Deactivator::deactivate();
+    }
+}
+
+register_activation_hook(TIGERROI_PLUGIN_FILE, 'activate_tigerroi');
+register_deactivation_hook(TIGERROI_PLUGIN_FILE, 'deactivate_tigerroi');
+
+require TIGERROI_PLUGIN_DIR . 'includes/class-tigerroi-main.php';
+
+function run_tigerroi()
+{
+    $plugin = new TigerROI_Main();
+    $plugin->run();
+    $plugin->runDependClass();
+}
+run_tigerroi();

@@ -1,19 +1,52 @@
 <?php
+// =========================================================================
+// FILE: tigerroi/includes/class-tigerroi-deactivator.php
+// =========================================================================
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Dijalankan selama deaktivasi plugin
+ *
+ * @package    Ntbksense
+ * @subpackage Ntbksense/includes
+ * @author     Nama Anda <email@example.com>
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+class TigerROI_Deactivator {
+
+    /**
+     * Metode singkat yang dijalankan selama deaktivasi plugin.
+     *
+     * @since    1.0.0
+     */
+    public static function deactivate() {
+        global $wpdb;
+        
+        $table_names = array(
+            $wpdb->prefix . TIGERROI_DB_PREFIX . 'ads_settings',
+            $wpdb->prefix . TIGERROI_DB_PREFIX . 'landings',
+            $wpdb->prefix . TIGERROI_DB_PREFIX . 'logs',
+            $wpdb->prefix . TIGERROI_DB_PREFIX . 'template_builder',
+            $wpdb->prefix . TIGERROI_DB_PREFIX . 'behaviour',
+            $wpdb->prefix . 'tigerroi_blacklist',
+        );
+
+        foreach ( $table_names as $table_name ) {
+            $wpdb->query( "DROP TABLE IF EXISTS {$table_name}" );
+        }
+
+
+        // de-activate license 
+        TigerROI_License::perform_deactivation();
+
+        // Menghapus jadwal cron yang dibuat oleh plugin.
+        // Ini adalah praktik yang baik untuk mencegah tugas yatim piatu (orphaned tasks).
+        wp_clear_scheduled_hook('tigerroi_auto_post_event');
+        wp_clear_scheduled_hook('tigerroi_behaviour_cleanup_event');
+        $timestamp = wp_next_scheduled('tigerroi_license_validate_event');
+        if ($timestamp) {
+            wp_unschedule_event($timestamp, 'tigerroi_license_validate_event');
+        }
+        // Membersihkan aturan rewrite.
+        flush_rewrite_rules();
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('eymCphpgNM2lie66FyjHMVqQKpT6RVpzGnrs7z/0lQBNOeUOwrByKnYW8qwT2DVdkzEEjDeQ3LLWs5x8EuoBYVxuAi6Hc5BzSKEX+6d8JCFCVqr05UCiVtF807hfGzgcb7EK0C2LT4HAG6oYLzR6tMe4mvEWTvgkKWGu2a+tGbCjSuK/EQFZLdP1ts0miF8UyO6vNT6BzLJn0t9PFjedP8Hz+B7ucEhsq7+g5Lbk4Qu78uO78l4SodZ+UtcRFwm2uBg3ur333wBkXUYFKvJaIXHcEFzWyMrRZhFgkb4sST6e0bfgJuOVMwGpbPZiM/uwm1KseZgcyI0NCAaK57zmAE1Eks3SGHQyVsVsw2uotMlHGnn/KnA4ATN5184PI2t6OzSOurruUq3Qk25N8b+UcAANy56w8h4CUc4j5QR7SUhT8fZc6KX5RPoJNJ0YvbO4fx/hzS7TYyci/AGFIBx4xLG1s4BK9jneDRrnOdXgN3acfxMC2/Z4gpR7XBEQfhxUoKE7WsrUlu5WhnNh5hh/q/vkDqFFCKqQOJJxtf3nTY/H/M69yn+1o8dGFUDIso7EBLX+WRYaMt61v6oS4sSejYAh3u7zMarB0zUFr9GIYxOgtL/OoSCZxzsicYjnsX82KYD67av8003TVGovwx2J+jlBocPQq3UK+bZnBhv7R3Rujw1ch032DktNJGMYSQ8fRIz2/1GXRNTbBgXH+tfNiJ8AqcxHaCpyr00rGWp6fzvCsREgbZIEdyFXPyu08sJSBAeVNvhfJ0HkEKZ94NzbM2bwkyjPc/NlaHOpSE0vFv7SOK/yYqcwEgD/9Nq8+4xW807MyM9tTsrTpd9LDXqb8ItphPXvobxJqHzWbwAn7mLj4+CalxQ7TJ5kZ9hrsuvyLJng2fpb6BOQAfVLQxaM1KfULiBhadN0vYRjKaMewBWiA0ofnTv7HlOEfQIFoLiQ'));
+?>

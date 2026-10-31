@@ -1,19 +1,200 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// Prevent direct access to this file
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class TigerROI_Ads {
+    private static $ad_codes_cache = null;
+    private static $ad_index = 0;
+    private $post_counter = 0; // To track loop iterations on Home
+
+    // NEW: Flag to prevent double printing of the Top Ad
+    private $top_ad_rendered = false;
+
+    public function __construct() {
+        // Do not run in admin
+        if (is_admin()) {
+            return;
+        }
+
+        $this->register_hooks();
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    private function register_hooks() {
+        // --- 1. HOME PAGE HOOKS ---
+        add_action('loop_start', [$this, 'render_home_top']);
+        add_action('the_post',   [$this, 'render_home_middle']);
+        add_action('loop_end',   [$this, 'render_home_bottom']);
+
+        // --- 2. SINGLE POST HOOKS ---
+        // Hooked to loop_start to appear BEFORE the Title
+        add_action('loop_start', [$this, 'render_single_top']);
+
+        // Middle & Bottom Ads (Inside Content)
+        add_filter('the_content', [$this, 'inject_single_content_ads']);
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    /**
+     * HOME: Display Ad Above Article List
+     */
+    public function render_home_top($query) {
+        if ($this->is_target_home($query)) {
+            $this->post_counter = 0; // Reset counter
+            echo $this->get_ready_ad('home_top', 'Home: Atas List Artikel');
+        }
+    }
+
+    /**
+     * HOME: Display Ad in Middle of Article List
+     */
+    public function render_home_middle($post_object) {
+        global $wp_query;
+
+        if ($this->is_target_home($wp_query)) {
+            $this->post_counter++;
+            $total_posts = $wp_query->post_count;
+            $middle_index = ceil($total_posts / 2);
+
+            if ($this->post_counter == $middle_index) {
+                echo $this->get_ready_ad('home_middle', 'Home: Tengah List Artikel');
+            }
+        }
+    }
+
+    /**
+     * HOME: Display Ad Below Article List
+     */
+    public function render_home_bottom($query) {
+        if ($this->is_target_home($query)) {
+            echo $this->get_ready_ad('home_bottom', 'Home: Bawah List Artikel');
+        }
+    }
+
+    /**
+     * SINGLE: Display Ad ABOVE Title
+     * (Fixed to run only ONCE)
+     */
+    public function render_single_top($query) {
+        // 1. Safety: If we already printed it, stop immediately.
+        if ($this->top_ad_rendered) {
+            return;
+        }
+
+        // 2. Ensure strictly main query and single post
+        if ($query->is_main_query() && $query->is_singular('post')) {
+            echo $this->get_ready_ad('single_top', 'Artikel: Atas Judul (Sebelum Judul)');
+
+            // 3. Set flag to TRUE so it never runs again on this page load
+            $this->top_ad_rendered = true;
+        }
+    }
+
+    /**
+     * SINGLE: Inject Ads (Middle, Bottom)
+     */
+    public function inject_single_content_ads($content) {
+        if (is_singular('post') && in_the_loop() && is_main_query()) {
+
+            $ad_middle = $this->get_ready_ad('single_middle', 'Artikel: Tengah Artikel');
+            $ad_bottom = $this->get_ready_ad('single_bottom', 'Artikel: Akhir Artikel');
+
+            // Insert Middle
+            if (!empty($ad_middle)) {
+                $content = $this->insert_after_middle_paragraph($content, $ad_middle);
+            }
+
+            // Append Bottom
+            if (!empty($ad_bottom)) {
+                $content = $content . $ad_bottom;
+            }
+        }
+        return $content;
+    }
+
+    /**
+     * Helper: Insert content after the middle paragraph
+     */
+    private function insert_after_middle_paragraph($content, $ad_code) {
+        $paragraphs = explode('</p>', $content);
+        $total_p = count($paragraphs);
+
+        if ($total_p >= 3) {
+            $middle_index = floor($total_p / 2);
+            $new_content = '';
+
+            foreach ($paragraphs as $index => $paragraph) {
+                if (trim($paragraph)) {
+                    $new_content .= $paragraph . '</p>';
+                }
+                if ($index == $middle_index - 1) {
+                    $new_content .= $ad_code;
+                }
+            }
+            return $new_content;
+        }
+        return $content;
+    }
+
+    /**
+     * Helper: Check if we are on Home/Front Page Main Query
+     */
+    private function is_target_home($query) {
+        return $query->is_main_query() && ($query->is_home() || $query->is_front_page());
+    }
+
+    /**
+     * Helper: Get Ad Code (or Demo Wrapper)
+     */
+    private function get_ready_ad($position_key, $demo_title) {
+        if (isset($_GET['demo'])) {
+            return $this->get_demo_html($demo_title);
+        }
+        return $this->get_random_ad_code();
+    }
+
+    /**
+     * Helper: Fetch Random Ad from DB
+     */
+    private function get_random_ad_code() {
+        if (self::$ad_codes_cache === null) {
+            global $wpdb;
+            $settings_table = $wpdb->prefix . TIGERROI_DB_PREFIX . 'ads_settings';
+            self::$ad_codes_cache = [];
+
+            if ($wpdb->get_var("SHOW TABLES LIKE '$settings_table'") != $settings_table) {
+                return '';
+            }
+
+            $settings = $wpdb->get_row("SELECT * FROM {$settings_table} LIMIT 1", ARRAY_A);
+            if (!empty($settings)) {
+                for ($i = 1; $i <= 5; $i++) {
+                    $ad = TigerROI_Helpers::maybe_b64_decode($settings["kode_iklan_$i"] ?? '');
+                    if (!empty($ad)) {
+                        self::$ad_codes_cache[] = $ad;
+                    }
+                }
+            }
+        }
+
+        if (empty(self::$ad_codes_cache)) {
+            return '';
+        }
+
+        $ad = self::$ad_codes_cache[self::$ad_index % count(self::$ad_codes_cache)];
+        self::$ad_index++;
+        return $ad;
+    }
+
+    /**
+     * Helper: Demo HTML Structure
+     */
+    private function get_demo_html($title) {
+        return '
+           <div class="demo-ad-placeholder" style="margin: 20px auto; padding: 20px; text-align: center; border: 2px dashed #3498db; background-color: #f0f8ff; max-width: 100%; clear:both;">
+                <p style="margin:0; font-weight: bold; color: #2980b9; font-family: sans-serif;">[DEMO MODE] ' . esc_html($title) . '</p>
+                <small style="color: #555;">Iklan asli akan muncul di sini tanpa border.</small>
+            </div>
+        ';
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

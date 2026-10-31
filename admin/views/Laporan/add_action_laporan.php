@@ -1,19 +1,118 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/Laporan/add_action_laporan.php
+// =========================================================================
+
+if (!defined('ABSPATH')) exit;
+
+function tigerroi_format_durasi(int $total_detik): string {
+    if ($total_detik <= 0) return '0s';
+    $jam    = floor($total_detik / 3600);
+    $menit  = floor(($total_detik % 3600) / 60);
+    $detik  = $total_detik % 60;
+    $parts  = [];
+    if ($jam)   $parts[] = $jam . 'h';
+    if ($menit) $parts[] = $menit . 'm';
+    if ($detik) $parts[] = $detik . 's';
+    return implode(' ', $parts);
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+
+global $wpdb;
+$table_name = $wpdb->prefix . TIGERROI_DB_PREFIX . 'logs';
+
+// ── Filter parameters (GET) ──────────────────────────────────────────────────
+$lpr_status    = sanitize_text_field($_GET['statusf']    ?? 'all');
+$_wib          = new DateTime('now', new DateTimeZone('+7'));
+$lpr_date_from = sanitize_text_field($_GET['date_from']  ?? (clone $_wib)->modify('-7 days')->format('Y-m-d'));
+$lpr_date_to   = sanitize_text_field($_GET['date_to']    ?? $_wib->format('Y-m-d'));
+$lpr_search    = sanitize_text_field($_GET['search_ip']  ?? '');
+
+// ── Build WHERE clause ───────────────────────────────────────────────────────
+$lpr_valid_status = "'valid', 'behaviour_delay_ads', 'behaviour_hide_ads', 'behaviour_cover_ads'";
+
+$where  = 'date_time BETWEEN %s AND %s';
+$params = [$lpr_date_from . ' 00:00:00', $lpr_date_to . ' 23:59:59'];
+
+if ($lpr_search !== '') {
+    $where   .= ' AND ip_address LIKE %s';
+    $params[] = '%' . $wpdb->esc_like($lpr_search) . '%';
+}
+
+// Scope tanggal + IP (tanpa status) — dipakai untuk memecah Berhasil vs Gagal
+$where_scope  = $where;
+$params_scope = $params;
+
+if ($lpr_status === 'berhasil') {
+    $where .= " AND status IN ({$lpr_valid_status})";
+} elseif ($lpr_status === 'gagal') {
+    $where .= " AND status NOT IN ({$lpr_valid_status})";
+}
+
+// ── Aggregate stats (mengikuti filter yang diterapkan) ──────────────────────
+$lpr_agg = $wpdb->get_row(
+    $wpdb->prepare(
+        "SELECT
+            COUNT(*) AS total,
+            SUM(CASE WHEN status IN ({$lpr_valid_status}) THEN 1 ELSE 0 END) AS berhasil,
+            SUM(CASE WHEN status NOT IN ({$lpr_valid_status}) THEN 1 ELSE 0 END) AS gagal,
+            SUM(CASE WHEN tampil_lp = 1 THEN 1 ELSE 0 END) AS tampil_lp,
+            SUM(show_ads)  AS tayangan,
+            SUM(ad_clicks) AS ad_clicks,
+            AVG(CASE WHEN status IN ({$lpr_valid_status}) AND visit_duration > 0 THEN visit_duration END) AS dur_avg
+         FROM `{$table_name}` WHERE {$where_scope}",
+        $params_scope
+    ),
+    ARRAY_A
+) ?: [];
+
+$lpr_total     = (int) ($lpr_agg['total']     ?? 0);
+$lpr_success   = (int) ($lpr_agg['berhasil']  ?? 0);
+$lpr_invalid   = (int) ($lpr_agg['gagal']     ?? 0);
+$lpr_tampil_lp = (int) ($lpr_agg['tampil_lp'] ?? 0);
+$lpr_tayangan  = (int) ($lpr_agg['tayangan']  ?? 0);
+$lpr_ad_clicks = (int) ($lpr_agg['ad_clicks'] ?? 0);
+$lpr_dur_avg   = (int) round((float) ($lpr_agg['dur_avg'] ?? 0));
+
+$lpr_pct_valid = $lpr_total > 0 ? round(($lpr_success / $lpr_total) * 100, 2) : 0;
+$lpr_duration  = tigerroi_format_durasi($lpr_dur_avg);
+
+// Kartu Berhasil/Gagal disorot sesuai status yang sedang dipilih
+$stat_cards = [
+    ['value' => number_format($lpr_total),     'label' => 'Total',                  'color_class' => 'bg-blue-500',  'muted' => false],
+    ['value' => number_format($lpr_success),   'label' => 'Berhasil',               'color_class' => 'bg-green-500', 'muted' => $lpr_status === 'gagal'],
+    ['value' => number_format($lpr_invalid),   'label' => 'Gagal',                  'color_class' => 'bg-red-500',   'muted' => $lpr_status === 'berhasil'],
+    ['value' => $lpr_pct_valid . '%',          'label' => '% Trafik valid',         'color_class' => 'bg-teal-500',  'muted' => false],
+    ['value' => number_format($lpr_tampil_lp), 'label' => 'Tampil LP',              'color_class' => 'bg-violet-500','muted' => false],
+    ['value' => number_format($lpr_tayangan),  'label' => 'Tayangan Iklan',         'color_class' => 'bg-zinc-500',  'muted' => false],
+    ['value' => number_format($lpr_ad_clicks), 'label' => 'Klik Iklan',             'color_class' => 'bg-pink-500',  'muted' => false],
+    ['value' => $lpr_duration,                 'label' => 'Durasi Kunjungan (AVG)', 'color_class' => 'bg-stone-500', 'muted' => false],
+];
+
+// ── Ringkasan filter aktif (untuk chip di UI) ───────────────────────────────
+$lpr_status_label = ['all' => 'Semua Status', 'berhasil' => 'Valid / Berhasil', 'gagal' => 'Tidak Valid / Gagal'][$lpr_status] ?? 'Semua Status';
+$lpr_filter_chips = [
+    ['label' => 'Periode', 'value' => $lpr_date_from . ' → ' . $lpr_date_to],
+    ['label' => 'Status',  'value' => $lpr_status_label],
+];
+if ($lpr_search !== '') {
+    $lpr_filter_chips[] = ['label' => 'IP', 'value' => $lpr_search];
+}
+
+// ── Filtered count + paginated rows ─────────────────────────────────────────
+$lpr_per_page    = 50;
+$lpr_total_rows  = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM `{$table_name}` WHERE {$where}", $params));
+$lpr_total_pages = max(1, (int) ceil($lpr_total_rows / $lpr_per_page));
+$lpr_page        = min(max(1, (int)($_GET['paged'] ?? 1)), $lpr_total_pages);
+$lpr_offset      = ($lpr_page - 1) * $lpr_per_page;
+
+$lpr_data = $wpdb->get_results(
+    $wpdb->prepare(
+        "SELECT * FROM `{$table_name}` WHERE {$where} ORDER BY id DESC LIMIT %d OFFSET %d",
+        array_merge($params, [$lpr_per_page, $lpr_offset])
+    ),
+    ARRAY_A
+);
+
+if ($wpdb->last_error) {
+    error_log('[TigerROI Laporan] DB error: ' . $wpdb->last_error);
+}

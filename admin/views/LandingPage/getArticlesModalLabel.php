@@ -3,17 +3,28 @@
  * TigerROI Protected Module (AES-256)
  * Copyright (c) TigerROI
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('LJkxDfMx2Q9YnZpAu9pePnESY14qnas+F20jGqDYqJ3igNzKwLRu8Ygsd8Kg+Dm1PhhlQDiZNKDKzGOoSN6pV0RG26NMpIUbEpSru4YXHEfu1DcSujz6yr+CmG+OF5USWFPDREUM3KyE28tThmTp5XKjDCU2NLK///NmMpRFEZ6YjE8EDWDbCr0ZNO3h8ZHOgLAy3MUdB3v7KqqEsXQWRy03CzOQoW1UVFc37Pw3QbERpVT6bmLo9i73fRcOHDJkzzqoU8GteEPHV6u5Tt9KALEzyiaAqS7eKkLRxh2Mg+GVccvHyWHc2jIvjHxTRqLOyB4dYC1MdQVMQSPAz3lsQdOnZhNkBgR5FrKi6OMjjVxmwWbr8vdN1jNgXS1/fHK3squj+mXMnUsCd2gImw+OZ+pFo5ktD+6s2OEdvZuEcoelhsNkhIKFIm6hXRni3UPoHrssHVoCml07lhxRD0nIc6r0Dm0KJSJHTvQ14hyJw89BDGL6dEhqgR78OPzG+Ya7c25UZCtL244PyQDGY79p/b72WFjHo5U4EXvtMeciVb8iwMtucvpHbK6c19REKfEO+ZbDLEdBH408Lbfhw8rhRmYwDExrVDSFv8BmydmYAJsGsrf6+PBGmSjcexwY/enliQpc+QeYUeb6E3u28h4NsIlUYDpXmNKCnCxgKoEs7EBnaZurVKL/6SI4Hjobm0MjNC6425fdmlF0iW8o8K0tQHXAaOSAzXOmT1IoY5sEuYZAGixjQ57N368dnN9J0tRxkQne6z024PkTA5bfTGclbAKRP+QPeFcx/nMbLyTn2wdJJmfCA1DKsz+7dNcusFyDi9ANbRJdPSkcETMzIg5WQYLC2H4/vGlwOnaq3E0RabMdLJ1tujg0gQzfi/xlm2kgETGU49vWuXZf/xDQTfN9xLMBsfqnJK7XBw34hwakwwhxA5u22AeVBC+rfPJkXmdVaf8lAk66F6RuEd3/zf9s8QAzTxPUCDGueCcNCLoRHcHpw5YNw9Cw14s/H7R7tWAcSiPMBdcbqKLCwjfSD66rMXBf8bvgiw54PXxDX8ThkPzKk9v2/3qHH7LEHkxxzM4d'));
+?>
+<!-- Modal  -->
+<div id="getArticlesModal" tabindex="-1" aria-hidden="true" class="hidden overflow-y-auto overflow-x-hidden fixed top-0 right-0 left-0 z-50 justify-center items-center w-full md:inset-0 h-[calc(100%-1rem)] max-h-full">
+    <div id="modal-content" class="bg-[#03002C] rounded-lg shadow-lg p-6 max-w-sm w-full border-2 border-[#110B5F]">
+        <div class="flex justify-between items-center pb-3">
+            <span class="text-white text-xl font-bold">Atur Jumlah URL Artikel</span>
+            <button type="button" class="text-white" data-bs-dismiss="modal" aria-label="Close">
+                <span class="text-2xl">&times;</span>
+            </button>
+        </div>
+        <div class="my-4">
+            <form id="get-articles-form">
+                <div class="mb-3">
+                    <label for="article_count" class="block mb-2 text-sm font-medium text-white">Jumlah URL yang akan diambil</label>
+                    <input type="number" class="w-full px-3 py-2 text-sm text-gray-900 rounded-lg border border-gray-300 focus:outline-none focus:ring-2 focus:ring-blue-500" id="article_count" name="article_count" value="100" min="1">
+                    <small class="block mt-2 text-xs text-gray-400">Masukkan -1 untuk mengambil semua artikel yang diterbitkan.</small>
+                </div>
+            </form>
+        </div>
+        <div class="flex justify-end gap-2">
+            <button type="button" class="bg-gray-500 hover:bg-gray-600 text-white font-bold py-2 px-4 rounded" data-bs-dismiss="modal">Tutup</button>
+            <button type="button" class="bg-blue-700 hover:bg-blue-800 text-white font-bold py-2 px-4 rounded" id="submit-get-articles">Dapatkan URL</button>
+        </div>
+    </div>
+</div>

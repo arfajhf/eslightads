@@ -1,19 +1,521 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/security_settings.php
+// FUNGSI: Tab "Keamanan" -- Sembunyikan Form Login
+// =========================================================================
+
+$plugin = TigerROI_Helpers::get_settings();
+$enabled = $plugin["hidden_login_form"];
+$slug = $plugin["url_login"] ?? "custom-login";
+$aksi = $plugin["aksi_login"] ?? "403";
+
+$behaviour_detection    = $plugin["behaviour_detection"] ?? false;
+$behaviour_durasi       = $plugin["behaviour_durasi"] ?? 1;
+$behaviour_durasi_unit  = $plugin["behaviour_durasi_unit"] ?? "bulan";
+$behaviour_lolos        = $plugin["behaviour_lolos"] ?? 1;
+$behaviour_batas        = $plugin["behaviour_batas"] ?? 3;
+$behaviour_action       = $plugin["behaviour_action"] ?? "hide_ads";
+$behaviour_cover_after  = $plugin["behaviour_cover_after"] ?? 3;
+$behaviour_redirect_url = $plugin["behaviour_redirect_url"] ?? "https://www.youtube.com";
+$behaviour_delay_enabled = $plugin["behaviour_delay_enabled"] ?? false;
+$behaviour_delay_seconds = $plugin["behaviour_delay_seconds"] ?? 5;
+$behaviour_delay_scope   = $plugin["behaviour_delay_scope"] ?? "repeat";
+$test_mode_behaviour     = $plugin["test_mode_behaviour"] ?? "bypass";
+$vi_gate_enabled         = $plugin["vi_gate_enabled"] ?? 1;
+$video_adclick_resume    = $plugin["video_adclick_resume"] ?? 1;
+$video_randpos_enabled   = $plugin["video_randpos_enabled"] ?? 1;
+$video_randpos_top       = $plugin["video_randpos_top"] ?? 10;
+$video_randpos_interval = $plugin["video_randpos_interval"] ?? "0";
+$video_randpos_bottom    = $plugin["video_randpos_bottom"] ?? 10;
+$video_randpos_busy_block_ms = $plugin["video_randpos_busy_block_ms"] ?? 0;
+$gpt_sizes               = $plugin["gpt_sizes"] ?? "";
+?>
+
+<form id="securitySettingsForm" method="post" class="space-y-6">
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-6">
+        <div>
+            <label class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-3">Sembunyikan Form Login</label>
+            <label for="hidden_login_form" class="inline-flex items-center gap-4 cursor-pointer">
+                <div class="relative">
+                    <input type="checkbox" id="hidden_login_form" name="hidden_login_form" value="1" class="sr-only peer" <?php checked($enabled, 1); ?>>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                </div>
+                <span class="text-sm !text-slate-600 dark:!text-slate-400">Aktifkan untuk mengubah URL login dan melindungi <code>wp-login.php</code>.</span>
+            </label>
+        </div>
+
+        <div>
+            <label for="url_login" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">URL Login Kustom</label>
+            <div class="flex rounded-xl shadow-sm">
+                <span class="px-4 py-2.5 inline-flex items-center text-sm !text-slate-500 bg-slate-100 border border-r-0 border-slate-300 rounded-l-xl dark:bg-slate-700 dark:border-slate-600 dark:!text-slate-400"><?php echo esc_url(trailingslashit(home_url("/"))); ?></span>
+                <input type="text" id="url_login" name="url_login" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-none rounded-r-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?php echo esc_attr($slug); ?>" placeholder="login-kustom">
+            </div>
+            <p class="mt-2 text-xs !text-slate-500 dark:!text-slate-400">Gunakan slug unik tanpa spasi.</p>
+        </div>
+
+        <div>
+            <label for="aksi_login" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Aksi Jika Gagal Akses</label>
+            <select id="aksi_login" name="aksi_login" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                <option value="403" <?php selected($aksi, "403"); ?>>403 Access Forbidden</option>
+                <option value="404" <?php selected($aksi, "404"); ?>>404 Not Found</option>
+            </select>
+        </div>
+    </div>
+    
+    <!-- ===== BEHAVIOUR DETECTION ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-5">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Deteksi Behaviour (Pengunjung Berulang)</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Jika satu IP mengakses landing page melebihi batas dalam rentang waktu tertentu, landing page tetap ditampilkan namun semua iklan disembunyikan — bot tidak di-redirect, tapi tidak melihat iklan.</p>
+            <div class="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 px-4 py-2 text-xs !text-amber-700 dark:!text-amber-400 flex items-center gap-2 mb-4">
+                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 5a1 1 0 1 1 2 0v4a1 1 0 1 1-2 0V7zm1 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" clip-rule="evenodd"/></svg>
+                Fitur ini membutuhkan <strong class="font-semibold mx-1">Simpan Log = Aktifkan</strong> di tab Advance agar kunjungan IP tercatat.
+            </div>
+            <label for="behaviour_detection" class="inline-flex items-center gap-4 cursor-pointer">
+                <div class="relative">
+                    <input type="checkbox" id="behaviour_detection" name="behaviour_detection" value="1" class="sr-only peer" <?php checked($behaviour_detection, true); ?>>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-amber-300 dark:peer-focus:ring-amber-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-amber-500"></div>
+                </div>
+                <span class="text-sm !text-slate-600 dark:!text-slate-400">Aktifkan deteksi pengunjung berulang</span>
+            </label>
+        </div>
+
+        <div id="behaviour_fields" class="space-y-5 <?php echo $behaviour_detection ? '' : 'opacity-50 pointer-events-none'; ?>">
+            <div>
+                <label for="behaviour_lolos" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">
+                    Kunjungan Normal (Lolos)
+                    <span class="font-normal !text-slate-500">(kali)</span>
+                </label>
+                <input type="number" id="behaviour_lolos" name="behaviour_lolos" min="0" max="100"
+                    value="<?php echo esc_attr($behaviour_lolos); ?>"
+                    class="w-full sm:w-48 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-amber-500 focus:border-amber-500 block p-2.5 transition-colors">
+                <p class="mt-1 text-xs !text-slate-500 dark:!text-slate-400">Berapa kunjungan pertama yang dibiarkan lolos normal sebelum delay/aksi mulai berlaku. Default: 1. Isi <strong>0</strong> agar delay/aksi berlaku sejak kunjungan pertama.</p>
+            </div>
+
+            <div>
+                <label for="behaviour_batas" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">
+                    Batas Pengulangan Delay
+                    <span class="font-normal !text-slate-500">(kali)</span>
+                </label>
+                <input type="number" id="behaviour_batas" name="behaviour_batas" min="0" max="100"
+                    value="<?php echo esc_attr($behaviour_batas); ?>"
+                    class="w-full sm:w-48 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-amber-500 focus:border-amber-500 block p-2.5 transition-colors">
+                <p class="mt-1 text-xs !text-slate-500 dark:!text-slate-400">Berapa kali delay ads / sembunyikan iklan sebelum IP di-redirect permanen. Kunjungan dihitung dalam rentang <strong>Durasi Blokir</strong>. Isi <strong>0</strong> agar IP langsung di-redirect pada pengulangan pertama (tanpa jeda delay).</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">
+                    Durasi Blokir Redirect
+                </label>
+                <div class="flex gap-2">
+                    <input type="number" id="behaviour_durasi" name="behaviour_durasi" min="1" max="99"
+                        value="<?php echo esc_attr($behaviour_durasi); ?>"
+                        class="w-24 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-amber-500 focus:border-amber-500 block p-2.5 transition-colors">
+                    <select id="behaviour_durasi_unit" name="behaviour_durasi_unit"
+                        class="flex-1 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-amber-500 focus:border-amber-500 block p-2.5 transition-colors">
+                        <option value="menit" <?php selected($behaviour_durasi_unit, 'menit'); ?>>Menit</option>
+                        <option value="jam"   <?php selected($behaviour_durasi_unit, 'jam'); ?>>Jam</option>
+                        <option value="hari"  <?php selected($behaviour_durasi_unit, 'hari'); ?>>Hari</option>
+                        <option value="bulan" <?php selected($behaviour_durasi_unit, 'bulan'); ?>>Bulan</option>
+                    </select>
+                </div>
+                <p class="mt-1 text-xs !text-slate-500 dark:!text-slate-400">Setelah pengunjung ter-redirect, ia akan tetap di-redirect selama durasi ini. 1 bulan = 30 hari.</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Aksi Ketika Batas Terlampaui</label>
+                <div class="space-y-2">
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="behaviour_action" value="hide_ads" class="w-4 h-4 text-amber-500 focus:ring-amber-400 border-slate-300 dark:border-slate-600" <?php checked($behaviour_action, 'hide_ads'); ?>>
+                        <span class="text-sm !text-slate-600 dark:!text-slate-400">Sembunyikan iklan — LP tetap tampil, semua slot iklan disembunyikan</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="behaviour_action" value="cover_ads" class="w-4 h-4 text-amber-500 focus:ring-amber-400 border-slate-300 dark:border-slate-600" <?php checked($behaviour_action, 'cover_ads'); ?>>
+                        <span class="text-sm !text-slate-600 dark:!text-slate-400">Tutup iklan (cover permanen) — iklan tetap dimuat & terhitung impresi, tapi ditutupi long screenshot sehingga tidak bisa diklik</span>
+                    </label>
+                    <label class="flex items-center gap-3 cursor-pointer">
+                        <input type="radio" name="behaviour_action" value="redirect" class="w-4 h-4 text-amber-500 focus:ring-amber-400 border-slate-300 dark:border-slate-600" <?php checked($behaviour_action, 'redirect'); ?>>
+                        <span class="text-sm !text-slate-600 dark:!text-slate-400">Redirect ke URL — pengunjung langsung diarahkan ke URL lain</span>
+                    </label>
+                </div>
+            </div>
+
+            <div id="behaviour_cover_after_field" class="<?php echo $behaviour_action === 'cover_ads' ? '' : 'hidden'; ?>">
+                <label for="behaviour_cover_after" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">
+                    Tutup Iklan Setelah
+                    <span class="font-normal !text-slate-500">(jumlah kunjungan)</span>
+                </label>
+                <input type="number" id="behaviour_cover_after" name="behaviour_cover_after" min="1" max="100"
+                    value="<?php echo esc_attr($behaviour_cover_after); ?>"
+                    class="w-full sm:w-48 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-amber-500 focus:border-amber-500 block p-2.5 transition-colors">
+                <p class="mt-1 text-xs !text-slate-500 dark:!text-slate-400">
+                    Ambang khusus mode ini, terpisah dari <strong>Kunjungan yang Lolos</strong> di atas.
+                    Kunjungan ke-1 s/d ke-<strong id="behaviour_cover_example_pass"><?php echo esc_html($behaviour_cover_after); ?></strong> tampil normal →
+                    ke-<strong id="behaviour_cover_example_start"><?php echo esc_html($behaviour_cover_after + 1); ?></strong> s/d ke-<strong id="behaviour_cover_example_end"><?php echo esc_html($behaviour_cover_after + intval($behaviour_batas)); ?></strong> <strong>iklan tertutup</strong> →
+                    ke-<strong id="behaviour_cover_example_redir"><?php echo esc_html($behaviour_cover_after + intval($behaviour_batas) + 1); ?></strong> dan seterusnya <strong>redirect</strong> (memakai Batas Kunjungan di atas).
+                </p>
+            </div>
+
+            <div id="behaviour_redirect_url_field" class="<?php echo $behaviour_action === 'redirect' ? '' : 'hidden'; ?>">
+                <label for="behaviour_redirect_url" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">URL Tujuan Redirect</label>
+                <input type="url" id="behaviour_redirect_url" name="behaviour_redirect_url"
+                    value="<?php echo esc_attr($behaviour_redirect_url); ?>"
+                    placeholder="https://www.youtube.com"
+                    class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-amber-500 focus:border-amber-500 block p-2.5 transition-colors">
+                <p class="mt-1 text-xs !text-slate-500 dark:!text-slate-400">Masukkan URL lengkap termasuk <code>https://</code>. Default: <code>https://www.youtube.com</code></p>
+            </div>
+        </div>
+        <p class="text-xs !text-slate-400 dark:!text-slate-500" id="behaviour_example_text">
+            Contoh (Lolos=<span id="behaviour_example_lolos"><?php echo esc_html($behaviour_lolos); ?></span>, Batas=<span id="behaviour_example_batas"><?php echo esc_html($behaviour_batas); ?></span>):
+            Kunjungan ke-1 s/d ke-<span id="behaviour_example_lolos2"><?php echo esc_html($behaviour_lolos); ?></span> <strong>lolos normal</strong> →
+            ke-<span id="behaviour_example_delay_start"><?php echo esc_html($behaviour_lolos + 1); ?></span> s/d ke-<span id="behaviour_example_delay_end"><?php echo esc_html($behaviour_lolos + $behaviour_batas); ?></span> <strong>delay/aksi</strong> →
+            ke-<span id="behaviour_example_redir"><?php echo esc_html($behaviour_lolos + $behaviour_batas + 1); ?></span> dan seterusnya <strong>redirect</strong>.
+            IP diblokir selama <strong id="behaviour_example_durasi"><?php echo esc_html($behaviour_durasi); ?> <?php echo esc_html($behaviour_durasi_unit); ?></strong>.
+        </p>
+    </div>
+    <!-- ===== END BEHAVIOUR DETECTION ===== -->
+
+    <!-- ===== PENUNDAAN IKLAN ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-5">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Penundaan Pemuatan Iklan (Pengunjung Berulang)</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Versi advance dari Deteksi Behaviour — jika aktif, pengunjung yang memicu batas kunjungan tetap melihat landing page namun iklan baru muncul setelah beberapa detik. Jika fitur ini aktif, opsi Sembunyikan Iklan / Tutup Iklan / Redirect di atas diabaikan.</p>
+            <div class="rounded-lg bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-700/50 px-4 py-2 text-xs !text-blue-700 dark:!text-blue-400 flex items-center gap-2 mb-4">
+                <svg class="w-4 h-4 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 5a1 1 0 1 1 2 0v4a1 1 0 1 1-2 0V7zm1 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" clip-rule="evenodd"/></svg>
+                Membutuhkan <strong class="font-semibold mx-1">Deteksi Behaviour</strong> diaktifkan. Menggunakan pengaturan <strong class="font-semibold mx-1">Batas Kunjungan</strong> dan <strong class="font-semibold mx-1">Rentang Waktu</strong> yang sama.
+            </div>
+            <label for="behaviour_delay_enabled" class="inline-flex items-center gap-4 cursor-pointer">
+                <div class="relative">
+                    <input type="checkbox" id="behaviour_delay_enabled" name="behaviour_delay_enabled" value="1" class="sr-only peer" <?php checked($behaviour_delay_enabled, true); ?>>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 dark:peer-focus:ring-blue-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                </div>
+                <span class="text-sm !text-slate-600 dark:!text-slate-400">Aktifkan penundaan pemuatan iklan</span>
+            </label>
+        </div>
+
+        <div id="behaviour_delay_fields" class="<?php echo $behaviour_delay_enabled ? '' : 'opacity-50 pointer-events-none'; ?> space-y-5">
+            <div>
+                <label for="behaviour_delay_seconds" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">
+                    Tunda Iklan Selama
+                    <span class="font-normal !text-slate-500">(detik)</span>
+                </label>
+                <input type="number" id="behaviour_delay_seconds" name="behaviour_delay_seconds" min="1" max="60"
+                    value="<?php echo esc_attr($behaviour_delay_seconds); ?>"
+                    class="w-full sm:w-48 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-blue-500 focus:border-blue-500 block p-2.5 transition-colors">
+                <p class="mt-1 text-xs !text-slate-500 dark:!text-slate-400">Iklan akan dimuat setelah <strong><?php echo esc_html($behaviour_delay_seconds); ?></strong> detik sejak halaman dibuka. Rentang: 1–60 detik.</p>
+            </div>
+
+            <div>
+                <label class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Target Penundaan</label>
+                <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Tentukan siapa yang terkena penundaan iklan.</p>
+                <div class="space-y-3">
+                    <label class="flex items-start gap-3 cursor-pointer p-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/40 transition-colors <?php echo $behaviour_delay_scope !== 'all' ? 'bg-white dark:bg-slate-800/60 ring-2 ring-blue-500' : 'bg-white dark:bg-slate-800/20'; ?>">
+                        <input type="radio" name="behaviour_delay_scope" value="repeat" class="mt-0.5 w-4 h-4 text-blue-600 focus:ring-blue-500 border-slate-300 dark:border-slate-600" <?php checked($behaviour_delay_scope, 'repeat'); ?>>
+                        <div>
+                            <span class="block text-sm font-medium !text-slate-700 dark:!text-slate-300">Hanya Pengunjung Berulang <span class="text-xs font-normal !text-slate-400">(Default)</span></span>
+                            <span class="block text-xs !text-slate-500 dark:!text-slate-400 mt-0.5">Pengunjung awal melihat iklan langsung. Penundaan hanya berlaku setelah IP memicu batas kunjungan.</span>
+                        </div>
+                    </label>
+                    <label class="flex items-start gap-3 cursor-pointer p-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/40 transition-colors <?php echo $behaviour_delay_scope === 'all' ? 'bg-white dark:bg-slate-800/60 ring-2 ring-amber-500' : 'bg-white dark:bg-slate-800/20'; ?>">
+                        <input type="radio" name="behaviour_delay_scope" value="all" class="mt-0.5 w-4 h-4 text-amber-500 focus:ring-amber-400 border-slate-300 dark:border-slate-600" <?php checked($behaviour_delay_scope, 'all'); ?>>
+                        <div>
+                            <span class="block text-sm font-medium !text-slate-700 dark:!text-slate-300">Semua Pengunjung (Termasuk Awal)</span>
+                            <span class="block text-xs !text-slate-500 dark:!text-slate-400 mt-0.5">Setiap pengunjung — termasuk kunjungan pertama — melihat cover layer dulu, iklan muncul setelah penundaan. Eskalasi redirect tetap hanya untuk pengunjung berulang.</span>
+                        </div>
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+    <!-- ===== END PENUNDAAN IKLAN ===== -->
+
+    <!-- ===== TEST MODE ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Perilaku Test Mode (<code>?test_mode=</code>)</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Kontrol apakah test mode (<code>?test_mode=<?php echo esc_html(TIGERROI_TEST_MODE_KEY); ?></code>) melewati semua filter atau tetap menjalankan pengecekan behaviour. Berguna untuk menguji fitur Penundaan Iklan tanpa harus logout.</p>
+        </div>
+        <div class="space-y-3">
+            <label class="flex items-start gap-3 cursor-pointer p-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/40 transition-colors <?php echo $test_mode_behaviour !== 'respect_behaviour' ? 'bg-white dark:bg-slate-800/60 ring-2 ring-indigo-500' : 'bg-white dark:bg-slate-800/20'; ?>">
+                <input type="radio" name="test_mode_behaviour" value="bypass" class="mt-0.5 w-4 h-4 text-indigo-600 focus:ring-indigo-500 border-slate-300 dark:border-slate-600" <?php checked($test_mode_behaviour, 'bypass'); ?>>
+                <div>
+                    <span class="block text-sm font-medium !text-slate-700 dark:!text-slate-300">Bypass Semua <span class="text-xs font-normal !text-slate-400">(Default)</span></span>
+                    <span class="block text-xs !text-slate-500 dark:!text-slate-400 mt-0.5">Test mode melewati semua filter — bot, parameter, IP, referrer, behaviour, dll. LP langsung tampil.</span>
+                </div>
+            </label>
+            <label class="flex items-start gap-3 cursor-pointer p-3 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700/40 transition-colors <?php echo $test_mode_behaviour === 'respect_behaviour' ? 'bg-white dark:bg-slate-800/60 ring-2 ring-amber-500' : 'bg-white dark:bg-slate-800/20'; ?>">
+                <input type="radio" name="test_mode_behaviour" value="respect_behaviour" class="mt-0.5 w-4 h-4 text-amber-500 focus:ring-amber-400 border-slate-300 dark:border-slate-600" <?php checked($test_mode_behaviour, 'respect_behaviour'); ?>>
+                <div>
+                    <span class="block text-sm font-medium !text-slate-700 dark:!text-slate-300">Ikuti Behaviour Detection</span>
+                    <span class="block text-xs !text-slate-500 dark:!text-slate-400 mt-0.5">Test mode tetap menjalankan cek behaviour — filter lain (parameter, referrer, IP, dll.) tetap dilewati. Gunakan ini untuk menguji fitur Penundaan Iklan.</span>
+                </div>
+            </label>
+        </div>
+        <div class="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700/50 px-4 py-2 text-xs !text-amber-700 dark:!text-amber-400 flex items-start gap-2">
+            <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="currentColor" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm-1 5a1 1 0 1 1 2 0v4a1 1 0 1 1-2 0V7zm1 8a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" clip-rule="evenodd"/></svg>
+            <span>Setelah testing selesai, kembalikan ke <strong>Bypass Semua</strong> agar kunjungan test tidak terakumulasi di hitungan behaviour. Kunjungan dari test mode tetap tercatat di log dengan <code>tampil_lp = 1</code>.</span>
+        </div>
+    </div>
+    <!-- ===== END TEST MODE ===== -->
+
+    <!-- ===== VI GATE BEACON ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">VI Gate Beacon</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Kirim sinyal klik iklan, dwell time, dan data sesi ke VI Gate server. Hanya aktif jika landing page diakses dengan parameter <code>_vi</code> yang valid. Tidak memengaruhi tampilan iklan maupun redirect.</p>
+            <label for="vi_gate_enabled" class="inline-flex items-center gap-4 cursor-pointer">
+                <div class="relative">
+                    <input type="checkbox" id="vi_gate_enabled" name="vi_gate_enabled" value="1" class="sr-only peer" <?php checked($vi_gate_enabled, 1); ?>>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                </div>
+                <span class="text-sm !text-slate-600 dark:!text-slate-400">Aktifkan VI Gate beacon di landing page</span>
+            </label>
+        </div>
+    </div>
+    <!-- ===== END VI GATE BEACON ===== -->
+
+    <!-- ===== VIDEO ADCLICK RESUME ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Fake Resume Video saat Klik Iklan</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Saat pengunjung mengira meng-klik tombol resume video padahal mengenai iklan, VI Gate beacon mendeteksinya lalu tombol seolah merespon: loading singkat lalu video diputar dan tidak auto-pause lagi. Butuh <strong>VI Gate Beacon</strong> aktif. Tidak menyentuh slot iklan.</p>
+            <label for="video_adclick_resume" class="inline-flex items-center gap-4 cursor-pointer">
+                <div class="relative">
+                    <input type="checkbox" id="video_adclick_resume" name="video_adclick_resume" value="1" class="sr-only peer" <?php checked($video_adclick_resume, 1); ?>>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                </div>
+                <span class="text-sm !text-slate-600 dark:!text-slate-400">Aktifkan fake resume video saat klik iklan</span>
+            </label>
+        </div>
+    </div>
+    <!-- ===== END VIDEO ADCLICK RESUME ===== -->
+
+    <!-- ===== VIDEO RANDOM POSITION ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Acak Posisi Video Player</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Posisi vertikal video player diacak antara zona atas dan bawah layar saat dimuat, auto-pause, dan resume — agar lokasi klik pengunjung bervariasi. Nilai persen di bawah adalah jarak dari tepi atas / bawah layar.</p>
+            <label for="video_randpos_enabled" class="inline-flex items-center gap-4 cursor-pointer">
+                <div class="relative">
+                    <input type="checkbox" id="video_randpos_enabled" name="video_randpos_enabled" value="1" class="sr-only peer" <?php checked($video_randpos_enabled, 1); ?>>
+                    <div class="w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                </div>
+                <span class="text-sm !text-slate-600 dark:!text-slate-400">Acak posisi video player</span>
+            </label>
+        </div>
+        <div class="grid grid-cols-3 gap-4 max-w-2xl">
+            <div>
+                <label for="video_randpos_top" class="block text-xs !text-slate-500 dark:!text-slate-400 mb-1">Batas atas (%)</label>
+                <input type="number" min="0" max="100" id="video_randpos_top" name="video_randpos_top" value="<?php echo esc_attr($video_randpos_top); ?>"
+                    class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+            </div>
+            <div>
+                <label for="video_randpos_bottom" class="block text-xs !text-slate-500 dark:!text-slate-400 mb-1">Batas bawah (%)</label>
+                <input type="number" min="0" max="100" id="video_randpos_bottom" name="video_randpos_bottom" value="<?php echo esc_attr($video_randpos_bottom); ?>"
+                    class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+            </div>
+            <div>
+                <label for="video_randpos_interval" class="block text-xs !text-slate-500 dark:!text-slate-400 mb-1">Acak ulang tiap (detik)</label>
+                <input type="text" id="video_randpos_interval" name="video_randpos_interval" placeholder="0" value="<?php echo esc_attr($video_randpos_interval); ?>"
+                    class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                <p class="text-xs !text-slate-500 dark:!text-slate-400 mt-1">Isi <code>20</code> atau rentang <code>10-30</code>. <code>0</code> = mati.</p>
+            </div>
+            <div>
+                <label for="video_randpos_busy_block_ms" class="block text-xs !text-slate-500 dark:!text-slate-400 mb-1">Tahan saat sibuk (ms)</label>
+                <input type="number" min="0" max="3000" id="video_randpos_busy_block_ms" name="video_randpos_busy_block_ms" value="<?php echo esc_attr($video_randpos_busy_block_ms); ?>"
+                    class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                <p class="text-xs !text-slate-500 dark:!text-slate-400 mt-1">Jangan geser player selama sekian ms sesudah main thread beku. <code>0</code> = mati (bawaan).</p>
+            </div>
+        </div>
+    </div>
+    <!-- ===== END VIDEO RANDOM POSITION ===== -->
+
+    <!-- ===== GPT SLOT SIZES ===== -->
+    <div style="display:none;" class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Ukuran Slot Iklan (GPT)</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">
+                Menimpa daftar ukuran di <code>defineSlot</code>. Kosongkan untuk memakai daftar yang tertulis di kode iklan situs ini &mdash; itu perilaku default.
+                Hanya berlaku bila kode iklan sudah ditulis memakai <code>window.__tgrSizes</code>.
+            </p>
+            <input type="text" id="gpt_sizes" name="gpt_sizes" placeholder="320x480,300x250,336x280" value="<?php echo esc_attr($gpt_sizes); ?>"
+                class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mt-1">Format <code>LEBARxTINGGI</code> dipisah koma, maksimal 20 ukuran. Nilai yang tidak dikenali diabaikan (kembali ke daftar bawaan situs).</p>
+        </div>
+    </div>
+    <!-- ===== END GPT SLOT SIZES ===== -->
+
+    <!-- ===== UNBAN IP ===== -->
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <h3 class="text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-1">Unban / Reset Device (IP)</h3>
+            <p class="text-xs !text-slate-500 dark:!text-slate-400 mb-3">Hapus status ban behaviour sebuah IP agar tidak lagi di-redirect ke URL redirect. Berguna saat testing setelah IP-mu ter-blokir karena mengakses berulang.</p>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+            <input type="text" id="unban_ip" placeholder="mis. 139.228.96.107"
+                value="<?php echo esc_attr(TigerROI_Helpers::getRealIpAddr()); ?>"
+                class="w-full sm:w-64 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-rose-500 focus:border-rose-500 block p-2.5 transition-colors">
+            <button type="button" id="btnUnbanIp" class="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-2.5 px-5 rounded-xl transition-transform transform active:scale-95 shadow-md shadow-rose-600/20 whitespace-nowrap">
+                Unban IP Ini
+            </button>
+        </div>
+        <label for="unban_clear_logs" class="inline-flex items-center gap-2 cursor-pointer">
+            <input type="checkbox" id="unban_clear_logs" checked class="w-4 h-4 text-rose-600 focus:ring-rose-500 border-slate-300 dark:border-slate-600 rounded">
+            <span class="text-xs !text-slate-600 dark:!text-slate-400">Hapus juga log kunjungan IP ini (reset counter eskalasi — direkomendasikan saat testing)</span>
+        </label>
+        <p class="text-xs !text-slate-400 dark:!text-slate-500">IP di atas otomatis terisi IP-mu saat ini. Ban tersimpan di tabel <code>tgrroi_behaviour</code>, bukan cache.</p>
+    </div>
+    <!-- ===== END UNBAN IP ===== -->
+
+    <div class="flex justify-end pt-4">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform active:scale-95 shadow-md shadow-indigo-600/20 btn-save-security">
+            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+            </svg>
+            Simpan Pengaturan
+        </button>
+    </div>
+</form>
+
+<script>
+jQuery(function($) {
+    // Toggle behaviour fields enabled/disabled
+    $('#behaviour_detection').on('change', function() {
+        $('#behaviour_fields').toggleClass('opacity-50 pointer-events-none', !this.checked);
+    });
+
+    // Update teks contoh saat nilai berubah
+    function updateBehaviourExample() {
+        var lolos = parseInt($('#behaviour_lolos').val());
+        var batas = parseInt($('#behaviour_batas').val());
+        if (isNaN(lolos)) lolos = 0;
+        if (isNaN(batas)) batas = 0;
+        var durasi = $('#behaviour_durasi').val() || '1';
+        var unit   = $('#behaviour_durasi_unit option:selected').text().toLowerCase();
+        $('#behaviour_example_lolos').text(lolos);
+        $('#behaviour_example_lolos2').text(lolos);
+        $('#behaviour_example_batas').text(batas);
+        $('#behaviour_example_delay_start').text(lolos + 1);
+        $('#behaviour_example_delay_end').text(lolos + batas);
+        $('#behaviour_example_redir').text(lolos + batas + 1);
+        $('#behaviour_example_durasi').text(durasi + ' ' + unit);
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+    $('#behaviour_lolos, #behaviour_batas, #behaviour_durasi, #behaviour_durasi_unit').on('input change', updateBehaviourExample);
+
+    // Toggle redirect URL field visibility
+    $('input[name="behaviour_action"]').on('change', function() {
+        $('#behaviour_redirect_url_field').toggleClass('hidden', this.value !== 'redirect');
+        $('#behaviour_cover_after_field').toggleClass('hidden', this.value !== 'cover_ads');
+    });
+
+    // Contoh perhitungan mode cover (pakai behaviour_cover_after + behaviour_batas)
+    function updateCoverExample() {
+        var after = parseInt($('#behaviour_cover_after').val()) || 1;
+        var batas = parseInt($('#behaviour_batas').val()) || 1;
+        $('#behaviour_cover_example_pass').text(after);
+        $('#behaviour_cover_example_start').text(after + 1);
+        $('#behaviour_cover_example_end').text(after + batas);
+        $('#behaviour_cover_example_redir').text(after + batas + 1);
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+    $('#behaviour_cover_after, #behaviour_batas').on('input change', updateCoverExample);
+
+    // Toggle delay fields enabled/disabled
+    $('#behaviour_delay_enabled').on('change', function() {
+        $('#behaviour_delay_fields').toggleClass('opacity-50 pointer-events-none', !this.checked);
+    });
+
+    // Visual ring for behaviour_delay_scope radio
+    $('input[name="behaviour_delay_scope"]').on('change', function() {
+        $('input[name="behaviour_delay_scope"]').closest('label').removeClass('ring-2 ring-blue-500 ring-amber-500');
+        var $lbl = $(this).closest('label');
+        $lbl.addClass(this.value === 'all' ? 'ring-2 ring-amber-500' : 'ring-2 ring-blue-500');
+    });
+
+    // Visual ring for test_mode_behaviour radio
+    $('input[name="test_mode_behaviour"]').on('change', function() {
+        $('input[name="test_mode_behaviour"]').closest('label').removeClass('ring-2 ring-indigo-500 ring-amber-500');
+        var $lbl = $(this).closest('label');
+        if (this.value === 'respect_behaviour') {
+            $lbl.addClass('ring-2 ring-amber-500');
+        } else {
+            $lbl.addClass('ring-2 ring-indigo-500');
+        }
+    });
+
+    // Unban IP
+    $('#btnUnbanIp').on('click', function() {
+        const ip = ($('#unban_ip').val() || '').trim();
+        if (!ip) { alert('Masukkan alamat IP.'); return; }
+        if (!confirm('Unban IP ' + ip + '?')) return;
+
+        const $btn = $(this).prop('disabled', true).text('Memproses...');
+        $.post(ajaxurl, {
+            action: 'tigerroi_unban_ip',
+            security: '<?php echo wp_create_nonce("tigerroi_settings_nonce"); ?>',
+            ip: ip,
+            clear_logs: $('#unban_clear_logs').is(':checked') ? 1 : 0
+        })
+        .done(function(resp) {
+            alert(resp?.data?.message || (resp && resp.success ? 'Berhasil.' : 'Gagal.'));
+        })
+        .fail(function() { alert('Koneksi gagal.'); })
+        .always(function() { $btn.prop('disabled', false).text('Unban IP Ini'); });
+    });
+
+    $('#securitySettingsForm').on('submit', function(e) {
+        e.preventDefault();
+        const $btn = $('.btn-save-security').prop('disabled', true).html('<span class="dashicons dashicons-update rotating mr-1"></span> Menyimpan...');
+        const $slug = $('#url_login');
+
+        // Normalize the slug input
+        $slug.val(($slug.val() || '').trim().replace(/^\/+|\/+$/g, ''));
+
+        const data = $(this).serializeArray();
+        if (!$('#hidden_login_form').is(':checked')) {
+            data.push({ name: 'hidden_login_form', value: 0 });
+        }
+        if (!$('#behaviour_detection').is(':checked')) {
+            data.push({ name: 'behaviour_detection', value: 0 });
+        }
+        if (!$('#behaviour_delay_enabled').is(':checked')) {
+            data.push({ name: 'behaviour_delay_enabled', value: 0 });
+        }
+        if (!$('#vi_gate_enabled').is(':checked')) {
+            data.push({ name: 'vi_gate_enabled', value: 0 });
+        }
+        if (!$('#video_adclick_resume').is(':checked')) {
+            data.push({ name: 'video_adclick_resume', value: 0 });
+        }
+        if (!$('#video_randpos_enabled').is(':checked')) {
+            data.push({ name: 'video_randpos_enabled', value: 0 });
+        }
+
+        data.push({ name: 'action', value: 'tigerroi_update_settings' });
+        data.push({ name: 'security', value: '<?php echo wp_create_nonce("tigerroi_settings_nonce"); ?>' });
+
+        $.post(ajaxurl, data)
+            .done(function(resp) {
+                const message = resp?.data?.message || 'Tersimpan. (Permalinks akan di-flush)';
+                alert(resp && resp.success ? message : 'Gagal menyimpan.');
+                if (resp && resp.success) {
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                }
+            })
+            .fail(function() {
+                alert('Koneksi gagal.');
+            })
+            .always(function() {
+                $btn.prop('disabled', false).html(`
+                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                        <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+                    </svg>
+                    Simpan Pengaturan
+                `);
+            });
+    });
+});
+</script>

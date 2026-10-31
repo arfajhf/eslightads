@@ -1,19 +1,493 @@
 <?php
+// =========================================================================
+// FILE: tigerroi/includes/core/class-tigerroi-schema.php
+// =========================================================================
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Satu-satunya sumber kebenaran untuk skema database plugin.
+ *
+ * ⛔ KENAPA KELAS INI ADA. Sebelumnya skema ditulis DUA KALI — sekali di
+ * TigerROI_Activator::activate() dan sekali lagi sebagai tujuh fungsi `maybe_*` di
+ * TigerROI_Main yang terpasang di hook `init`. Keduanya lalu berbeda: versi activator
+ * tidak pernah ikut diperbarui, sehingga instalasi BARU mendapat tabel `logs` tanpa
+ * `tampil_lp`, `ad_clicks`, `idx_tampil_lp`, dan `idx_bhv`, dan tanpa tabel `behaviour`
+ * maupun `autopost_jobs`. Instalasi baru terpaksa bergantung pada migrasi runtime untuk
+ * menambal kekurangan itu — migrasi runtime yang justru jadi sumber masalah di bawah.
+ *
+ * ⛔ DAN KENAPA GERBANGNYA HARUS OPTION, BUKAN TRANSIENT. Tiap blok migrasi dulu dijaga
+ * `get_transient(..., WEEK_IN_SECONDS)` yang di-set SETELAH pekerjaannya selesai. Tiga
+ * akibatnya, dan ketiganya saling memperkuat:
+ *
+ *   1. Guard-nya kedaluwarsa. Skema tidak berubah tiap minggu, tapi `dbDelta` atas SEMUA
+ *      tabel — termasuk `logs` yang disimpan permanen — dijadwalkan ulang tiap minggu.
+ *   2. Transient tinggal di object cache. Pada host ber-Redis dengan maxmemory-policy
+ *      `allkeys-lru`, key dibuang saat tekanan memori — yang puncaknya PERSIS saat traffic
+ *      melonjak. Guard hilang → seluruh request yang sedang berjalan ikut memigrasi.
+ *      Inilah yang mengikat insiden ke lonjakan traffic, bukan ke jadwal.
+ *   3. Tidak ada mutex. Karena flag baru di-set di akhir, setiap request yang masuk selama
+ *      migrasi berjalan melihat guard kosong dan ikut mengantre `ALTER TABLE` yang sama.
+ *
+ * Ujungnya adalah metadata-lock pileup: `ALTER TABLE` butuh exclusive MDL, `INSERT` log
+ * dari setiap pengunjung antre di belakangnya, dan `lock_wait_timeout` MySQL default satu
+ * TAHUN — jadi tidak ada yang menyerah sampai php-fpm membunuhnya di
+ * `request_terminate_timeout`. Worker habis, origin berhenti melayani, dan pulih persis
+ * setelah timeout itu lewat.
+ *
+ * Gerbang di sini karena itu: option permanen + autoload (nol query saat sudah mutakhir),
+ * ditambah kunci yang atomik di tingkat database. Naikkan VERSION hanya saat skema benar
+ * benar berubah.
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+class TigerROI_Schema {
+
+    /**
+     * Versi skema. NAIKKAN saat definisi tabel di kelas ini berubah — itulah satu-satunya
+     * pemicu migrasi dijalankan ulang pada instalasi yang sudah ada.
+     */
+    const VERSION = 1;
+
+    /** Option permanen (autoload) penyimpan versi skema yang sudah terpasang. */
+    const VERSION_OPTION = 'tigerroi_schema_version';
+
+    /** Option kunci antar-request. Bukan autoload — hanya dibaca lewat SQL langsung. */
+    const LOCK_OPTION = 'tigerroi_schema_lock';
+
+    /**
+     * Umur kunci sebelum boleh diambil alih. Harus lebih lama dari migrasi terlama yang
+     * masuk akal, tapi cukup pendek agar request yang mati (fatal/OOM/kill) tidak memblokir
+     * migrasi selamanya.
+     */
+    const LOCK_TTL = 900;
+
+    /**
+     * Gerbang runtime. Terpasang di `init`, jadi ini berjalan di SETIAP request —
+     * front-end, admin-ajax, REST, cron. Karena itu jalur cepatnya wajib nol query:
+     * VERSION_OPTION di-autoload, sehingga pembacaan ini dilayani dari `alloptions`
+     * yang sudah ada di memori.
+     */
+    public static function maybe_upgrade(): void {
+        if ((int) get_option(self::VERSION_OPTION, 0) >= self::VERSION) {
+            return;
+        }
+
+        // Kalah rebutan kunci berarti request lain sedang mengerjakannya. Pulang saja —
+        // JANGAN menunggu. Menunggu di sini persis mengulang pileup yang kita hindari.
+        if (!self::acquire_lock()) {
+            return;
+        }
+
+        try {
+            self::install();
+        } finally {
+            self::release_lock();
+        }
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    /**
+     * Pasang/selaraskan seluruh skema, lalu cap versinya. Idempoten.
+     *
+     * Dipanggil dua tempat: activator (instalasi baru — sekali, tanpa traffic) dan
+     * maybe_upgrade() (instalasi lama yang belum pernah dicap).
+     *
+     * ⚠ Cap versi ditulis PALING AKHIR. Kalau ada yang gagal di tengah jalan, versi tidak
+     * tercap dan kunci kedaluwarsa sendiri lewat LOCK_TTL, sehingga request berikutnya
+     * mencoba lagi alih-alih diam-diam menganggap skema sudah beres.
+     */
+    public static function install(): void {
+        require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+
+        $logs = self::table('logs');
+
+        // Dicatat SEBELUM dbDelta: setelah dbDelta jalan, kolomnya pasti ada dan kita
+        // kehilangan informasi apakah barusan ditambahkan atau memang sudah lama ada.
+        // Backfill hanya boleh jalan pada kasus pertama.
+        $logs_existed     = self::table_exists($logs);
+        $logs_had_tampil  = $logs_existed && self::column_exists($logs, 'tampil_lp');
+
+        self::create_tables();
+        self::repair_logs_defaults();
+
+        if ($logs_existed && !$logs_had_tampil) {
+            self::backfill_tampil_lp();
+        }
+
+        self::migrate_legacy_tables();
+
+        update_option(self::VERSION_OPTION, self::VERSION, true);
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    // ---------------------------------------------------------------------
+    // Definisi tabel
+    // ---------------------------------------------------------------------
+
+    /**
+     * ⚠ dbDelta menambahkan kolom dan indeks yang hilang, dan menyelaraskan DEFAULT lewat
+     * `ALTER TABLE … ALTER COLUMN … SET DEFAULT` (metadata-only, tidak menyalin tabel).
+     * Yang TIDAK bisa dilakukannya cuma dua: mengisi data (lihat backfill_tampil_lp) dan
+     * menghapus kolom/indeks usang. Selain itu, cukup ubah CREATE TABLE di bawah lalu
+     * naikkan VERSION.
+     */
+    private static function create_tables(): void {
+        global $wpdb;
+
+        $charset_collate = $wpdb->get_charset_collate();
+
+        $logs = self::table('logs');
+        dbDelta("CREATE TABLE {$logs} (
+            id int NOT NULL AUTO_INCREMENT,
+            slug varchar(225) DEFAULT NULL,
+            date_time datetime NOT NULL,
+            status varchar(500) NOT NULL,
+            ip_address varchar(225) NOT NULL,
+            country_code varchar(255) NOT NULL,
+            isp varchar(250) NOT NULL,
+            asn varchar(225) NOT NULL,
+            os_name varchar(500) NOT NULL,
+            device varchar(500) NOT NULL,
+            brand varchar(500) NOT NULL,
+            model varchar(500) NOT NULL,
+            browser_name varchar(500) NOT NULL,
+            request_uri text,
+            destination longtext NOT NULL,
+            referrer varchar(500) NOT NULL,
+            user_agent longtext NOT NULL,
+            is_blacklist tinyint(1) NOT NULL DEFAULT '0',
+            show_ads int NOT NULL DEFAULT '0',
+            visit_duration int NOT NULL DEFAULT '0',
+            tampil_lp tinyint(1) NOT NULL DEFAULT '0',
+            ad_clicks int NOT NULL DEFAULT '0',
+            PRIMARY KEY  (id),
+            KEY idx_ip (ip_address),
+            KEY idx_date (date_time),
+            KEY idx_status (status(50)),
+            KEY idx_tampil_lp (tampil_lp),
+            KEY idx_bhv (ip_address, slug, date_time)
+        ) {$charset_collate};");
+
+        $ads = self::table('ads_settings');
+        dbDelta("CREATE TABLE {$ads} (
+            id int NOT NULL AUTO_INCREMENT,
+            id_publisher varchar(255) DEFAULT NULL,
+            opacity int DEFAULT '100',
+            jumlah_iklan int DEFAULT '5',
+            mode_tampilan varchar(50) DEFAULT 'Berurutan',
+            posisi varchar(50) DEFAULT 'Fixed',
+            margin_top int DEFAULT '5',
+            margin_bottom int DEFAULT '5',
+            kode_iklan_1 longtext,
+            kode_iklan_2 longtext,
+            kode_iklan_3 longtext,
+            kode_iklan_4 longtext,
+            kode_iklan_5 longtext,
+            refresh_blank int DEFAULT '0',
+            sembunyikan_vinyet tinyint(1) DEFAULT '0',
+            sembunyikan_anchor tinyint(1) DEFAULT '0',
+            sembunyikan_elemen_blank tinyint(1) DEFAULT '0',
+            tampilkan_close_ads tinyint(1) DEFAULT '0',
+            auto_scroll tinyint(1) DEFAULT '0',
+            jenis_pengalihan varchar(50) DEFAULT '302 Temporary - PHP',
+            akses_lokasi_mode varchar(50) DEFAULT 'off',
+            akses_lokasi_countries text,
+            blokir_ip_address text,
+            akses_asn_mode varchar(50) DEFAULT 'off',
+            akses_asn_list text,
+            detektor_perangkat varchar(50) DEFAULT 'yes',
+            simpan_log varchar(50) DEFAULT 'Aktifkan',
+            simpan_durasi varchar(50) DEFAULT 'Ya',
+            interval_durasi int DEFAULT '5',
+            cmp_code longtext,
+            PRIMARY KEY  (id)
+        ) {$charset_collate};");
+
+        $landings = self::table('landings');
+        dbDelta("CREATE TABLE {$landings} (
+            id int NOT NULL AUTO_INCREMENT,
+            slug varchar(250) NOT NULL,
+            status int NOT NULL DEFAULT '1',
+            title varchar(255) NOT NULL,
+            title_option varchar(10) NOT NULL,
+            description longtext NOT NULL,
+            inject_keywords longtext NOT NULL,
+            description_option varchar(10) NOT NULL,
+            template_file varchar(255) NOT NULL,
+            template_name varchar(225) NOT NULL,
+            random_template_method varchar(255) NOT NULL DEFAULT 'random',
+            random_template_file longtext NOT NULL,
+            random_template_file_afs longtext NOT NULL,
+            post_urls longtext NOT NULL,
+            redirect_post_option varchar(24) NOT NULL,
+            timer_auto_refresh varchar(50) NOT NULL DEFAULT '0-0',
+            auto_refresh_option varchar(100) NOT NULL,
+            protect_elementor varchar(255) NOT NULL DEFAULT 'off',
+            referrer_option varchar(100) NOT NULL,
+            device_view varchar(100) NOT NULL,
+            videos_floating_option varchar(100) NOT NULL,
+            timer_auto_pause_video varchar(50) NOT NULL DEFAULT '0-0',
+            video_urls longtext NOT NULL,
+            universal_image_urls longtext NOT NULL,
+            landing_image_urls longtext,
+            number_images_displayed int NOT NULL DEFAULT '10',
+            custom_html longtext NOT NULL,
+            parameter_key varchar(225) DEFAULT NULL,
+            parameter_value varchar(250) DEFAULT NULL,
+            cloaking_url longtext,
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            update_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            custom_template_builder varchar(250) DEFAULT '[]',
+            max_refresh int NOT NULL DEFAULT '3',
+            is_skeleton_preserved TINYINT(1) NOT NULL DEFAULT 0,
+            PRIMARY KEY  (id)
+        ) {$charset_collate};");
+
+        $builder = self::table('template_builder');
+        dbDelta("CREATE TABLE {$builder} (
+            id int NOT NULL AUTO_INCREMENT,
+            name varchar(500) NOT NULL,
+            icon_url varchar(500) DEFAULT NULL,
+            status varchar(25) DEFAULT 'draft',
+            bootstrap_version varchar(5) NOT NULL,
+            html longtext,
+            floating_video varchar(25) DEFAULT 'no',
+            jquery varchar(25) DEFAULT 'no',
+            font_awesome varchar(25) DEFAULT 'no',
+            custom_css longtext,
+            custom_js longtext,
+            created_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            update_at datetime NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id)
+        ) {$charset_collate};");
+
+        // Behaviour: state per IP+slug. Long-lived + per-IP wajib di MySQL, bukan transient
+        // — lihat catatan di CLAUDE.md soal Redis membengkak.
+        $behaviour = self::table('behaviour');
+        dbDelta("CREATE TABLE {$behaviour} (
+            id bigint NOT NULL AUTO_INCREMENT,
+            bhv_key char(32) NOT NULL,
+            ip_address varchar(64) DEFAULT NULL,
+            slug varchar(225) DEFAULT NULL,
+            delay_count int NOT NULL DEFAULT '0',
+            banned tinyint(1) NOT NULL DEFAULT '0',
+            expires_at int NOT NULL DEFAULT '0',
+            updated_at datetime DEFAULT NULL,
+            PRIMARY KEY  (id),
+            UNIQUE KEY uq_key (bhv_key),
+            KEY idx_expires (expires_at)
+        ) {$charset_collate};");
+
+        // ⚠ Tanpa prefix TIGERROI_DB_PREFIX — nama historis tabel ini memang
+        // `{prefix}tigerroi_blacklist`, bukan `{prefix}tgrroi_blacklist`.
+        $blacklist = $wpdb->prefix . 'tigerroi_blacklist';
+        dbDelta("CREATE TABLE {$blacklist} (
+            id int NOT NULL AUTO_INCREMENT,
+            ip_address varchar(45) NOT NULL,
+            reason varchar(255) DEFAULT NULL,
+            status varchar(20) DEFAULT 'active',
+            date_added datetime NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY  (id),
+            UNIQUE KEY unique_ip (ip_address)
+        ) {$charset_collate};");
+
+        // Tabel job Auto Post memiliki definisinya sendiri di job-store.php karena file itu
+        // juga dipakai endpoint standalone di api/autoPost/ yang tidak memuat kelas ini.
+        require_once TIGERROI_PLUGIN_DIR . 'api/autoPost/includes/job-store.php';
+        TigerROI_AutoPost_Jobs::ensure_table();
+    }
+
+    // ---------------------------------------------------------------------
+    // Perbaikan untuk instalasi lama
+    // ---------------------------------------------------------------------
+
+    /**
+     * Kembalikan DEFAULT `visit_duration` ke 0 pada instalasi yang masih menyimpan 5.
+     * (Pengunjung yang di-redirect tidak pernah memperbarui durasi lewat JS, jadi DEFAULT 5
+     * membuat mereka tampak menetap 5 detik.)
+     *
+     * ⛔ VERSI LAMA MENJALANKAN INI TANPA SYARAT, dan itu bentuk yang salah dua kali:
+     *
+     *     ALTER TABLE `…logs` MODIFY COLUMN `visit_duration` int NOT NULL DEFAULT '0'
+     *
+     *   1. Tanpa syarat — dijalankan ulang tiap kali guard transient-nya kedaluwarsa,
+     *      meski DEFAULT-nya sudah 0 sejak lama.
+     *   2. `MODIFY COLUMN` menyatakan ulang SELURUH definisi kolom, sehingga MySQL/MariaDB
+     *      memperlakukannya sebagai perubahan kolom dan membangun ulang tabel (COPY/INPLACE)
+     *      — pada tabel `logs` yang permanen dan besar, itu operasi menit sampai jam yang
+     *      memegang metadata lock dan memblokir setiap INSERT log.
+     *
+     * Bentuk di bawah memperbaiki keduanya: dibaca dulu dari information_schema sehingga
+     * tabel yang sudah benar tidak disentuh sama sekali, dan `ALTER COLUMN … SET DEFAULT`
+     * hanya menyentuh metadata tabel — tidak ada baris yang disalin, berapa pun besarnya.
+     */
+    private static function repair_logs_defaults(): void {
+        global $wpdb;
+
+        $table = self::table('logs');
+
+        $default = $wpdb->get_var($wpdb->prepare(
+            "SELECT COLUMN_DEFAULT FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = %s
+                AND COLUMN_NAME = 'visit_duration'",
+            $table
+        ));
+
+        // NULL = kolomnya belum ada (dbDelta baru saja membuatnya dengan DEFAULT 0) atau
+        // memang tanpa default. Dua-duanya tidak perlu disentuh.
+        if ($default === null || (int) $default === 0) {
+            return;
+        }
+
+        $wpdb->query("ALTER TABLE `{$table}` ALTER COLUMN `visit_duration` SET DEFAULT 0");
+    }
+
+    /**
+     * Isi `tampil_lp` untuk baris yang ditulis sebelum kolomnya ada.
+     *
+     * ⚠ DIPOTONG PER BATCH DENGAN SENGAJA. Satu `UPDATE` atas seluruh tabel `logs` menahan
+     * row lock sepanjang transaksi; pada tabel berjuta baris itu memblokir INSERT log dari
+     * pengunjung persis seperti ALTER yang kita hindari di atas. Per 50.000 baris, tiap
+     * batch commit sendiri dan melepaskan locknya.
+     *
+     * ⚠ Hanya dipanggil saat kolomnya BARU ditambahkan (lihat install()), jadi pada armada
+     * yang sudah lama berjalan ini tidak pernah jalan sama sekali.
+     */
+    private static function backfill_tampil_lp(): void {
+        global $wpdb;
+
+        $table = self::table('logs');
+
+        $batch = 50000;
+
+        // Batas iterasi adalah rem darurat, bukan target: 200 × 50.000 = 10 juta baris.
+        // Sisanya (kalau ada) terisi saat VERSION dinaikkan berikutnya.
+        for ($i = 0; $i < 200; $i++) {
+            $wpdb->query(
+                "UPDATE `{$table}`
+                    SET tampil_lp = 1
+                  WHERE tampil_lp = 0
+                    AND status IN ('valid', 'is_test_mode')
+                  LIMIT {$batch}"
+            );
+
+            // Batch yang tidak penuh berarti baris yang cocok sudah habis — berhenti di sini
+            // alih-alih membayar satu UPDATE lagi hanya untuk mendapat nol.
+            if ((int) $wpdb->rows_affected < $batch) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Salin data dari tabel era `ntbk_` bila ada dan tabel `tgrroi_` masih kosong.
+     * Tidak berlaku untuk `logs` — riwayat traffic lama tidak ikut dipindahkan.
+     */
+    private static function migrate_legacy_tables(): void {
+        global $wpdb;
+
+        foreach (['ads_settings', 'landings', 'template_builder'] as $suffix) {
+            $new = self::table($suffix);
+            $old = $wpdb->prefix . 'ntbk_' . $suffix;
+
+            if (!self::table_exists($old)) {
+                continue;
+            }
+
+            if ((int) $wpdb->get_var("SELECT COUNT(*) FROM `{$new}`") !== 0) {
+                continue;
+            }
+
+            $wpdb->query("INSERT INTO `{$new}` SELECT * FROM `{$old}`");
+        }
+    }
+
+    // ---------------------------------------------------------------------
+    // Kunci antar-request
+    // ---------------------------------------------------------------------
+
+    /**
+     * Ambil kunci migrasi. TRUE berarti request ini yang berhak memigrasi.
+     *
+     * ⛔ HARUS SQL LANGSUNG, BUKAN add_option()/set_transient(). add_option() membaca dulu
+     * lewat get_option() sebelum menulis, jadi ada celah antara "cek" dan "tulis" yang
+     * dilewati banyak request sekaligus — dan dengan object cache celah itu justru melebar.
+     * `option_name` punya indeks UNIQUE, sehingga INSERT IGNORE di bawah diputuskan oleh
+     * database: tepat satu request memperoleh rows_affected 1, sisanya 0. Itulah properti
+     * yang tidak dimiliki guard lama, dan ketiadaannyalah yang membuat ratusan request
+     * mengantre ALTER TABLE yang sama.
+     */
+    private static function acquire_lock(): bool {
+        global $wpdb;
+
+        $now = time();
+
+        $wpdb->query($wpdb->prepare(
+            "INSERT IGNORE INTO `{$wpdb->options}` (option_name, option_value, autoload)
+             VALUES (%s, %s, 'no')",
+            self::LOCK_OPTION,
+            (string) $now
+        ));
+
+        if ((int) $wpdb->rows_affected === 1) {
+            return true;
+        }
+
+        // Kunci sudah dipegang. Ambil alih HANYA jika pemegangnya sudah mati — WHERE-nya
+        // memeriksa ulang timestamp di dalam UPDATE yang sama, jadi dari sekian penunggu
+        // tetap hanya satu yang mendapat rows_affected 1.
+        $wpdb->query($wpdb->prepare(
+            "UPDATE `{$wpdb->options}`
+                SET option_value = %s
+              WHERE option_name = %s
+                AND CAST(option_value AS UNSIGNED) < %d",
+            (string) $now,
+            self::LOCK_OPTION,
+            $now - self::LOCK_TTL
+        ));
+
+        return (int) $wpdb->rows_affected === 1;
+    }
+
+    private static function release_lock(): void {
+        global $wpdb;
+
+        $wpdb->delete($wpdb->options, ['option_name' => self::LOCK_OPTION], ['%s']);
+
+        // Baris di atas ditulis lewat SQL langsung, jadi lapisan cache option tidak tahu
+        // apa-apa tentangnya. Dibuang manual agar get_option() mana pun tidak membaca sisa.
+        wp_cache_delete(self::LOCK_OPTION, 'options');
+    }
+
+    // ---------------------------------------------------------------------
+    // Utilitas
+    // ---------------------------------------------------------------------
+
+    private static function table(string $suffix): string {
+        global $wpdb;
+        return $wpdb->prefix . TIGERROI_DB_PREFIX . $suffix;
+    }
+
+    private static function table_exists(string $table): bool {
+        global $wpdb;
+
+        return (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT 1 FROM information_schema.TABLES
+              WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s",
+            $table
+        ));
+    }
+
+    private static function column_exists(string $table, string $column): bool {
+        global $wpdb;
+
+        return (bool) $wpdb->get_var($wpdb->prepare(
+            "SELECT 1 FROM information_schema.COLUMNS
+              WHERE TABLE_SCHEMA = DATABASE()
+                AND TABLE_NAME = %s
+                AND COLUMN_NAME = %s",
+            $table,
+            $column
+        ));
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

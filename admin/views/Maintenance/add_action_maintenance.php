@@ -1,19 +1,115 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// =========================================================================
+// FILE: tigerroi/admin/views/Maintenance/add_action_maintenance.php
+// FUNGSI: Menangani logika backend, aset, dan persiapan variabel untuk halaman maintenance.
+// =========================================================================
+
+add_action("admin_footer", function () {
+    $screen = get_current_screen();
+    if ("tigerroi_page_tigerroi-maintenance" !== $screen->id) {
+        return;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+    ?>
+ 
+    <!-- DataTables CSS & JS -->
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+    <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+    <!-- <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.33.0/min/vs/loader.min.js"></script> -->
+
+    <script>
+    jQuery(document).ready(function($) {
+        // Nonce for AJAX security
+        var maintNonce = '<?php echo wp_create_nonce(
+            "tigerroi_maintenance_nonce",
+        ); ?>';
+          
+
+        // Initialize DataTable for Pemeliharaan Tabel (Maintenance Tables list)
+        var maintTable = $('#ntb-maintenance-table').DataTable({
+            ajax: {
+                url: ajaxurl,
+                type: 'POST',
+                data: function() {
+                  return { action: 'tigerroi_maint_tables', security: maintNonce };
+                },
+                dataSrc: function(json) {
+                  if (!json.success || !json.data) return [];
+                  return json.data.tables || [];
+                }
+            },
+            columns: [
+                { data: 'name' },
+                { data: 'engine' },
+                { data: 'size' },
+                { data: 'overhead' },
+                {
+                    data: 'rows',
+                    render: function(data, type, row) {
+                        if (type === 'display') {
+                            return row.rows_approx
+                                ? '<span title="Estimasi (InnoDB, tabel besar)">~' + data.toLocaleString() + '</span>'
+                                : data.toLocaleString();
+                        }
+                        return data;
+                    }
+                }
+            ],
+            pageLength: 20,
+            searching: false,
+            info: false,
+            lengthChange: false
+        });
+
+        function showLoadingIndicator(button) {
+            $(button).prop('disabled', true).css('cursor', 'not-allowed').text('Loading...');
+        }
+
+        function hideLoadingIndicator(button, originalText) {
+            $(button).prop('disabled', false).css('cursor', 'pointer').text(originalText);
+        }
+
+        function handleAjaxRequest(action, button, confirmMessage) { // Hapus parameter pesan statis
+            if (!confirm(confirmMessage)) return;
+
+            // Simpan teks asli tombol sebelum loading
+            var originalText = $(button).text();
+            showLoadingIndicator(button);
+
+            $.post(ajaxurl, { action: action, security: maintNonce }, function(resp) {
+                hideLoadingIndicator(button, originalText); // Gunakan variabel yang disimpan
+
+                if (resp.success) {
+                    // Gunakan pesan dari server jika ada, jika tidak, gunakan pesan default
+                    alert(resp.data.message || 'Operasi berhasil diselesaikan.');
+                    maintTable.ajax.reload();
+                } else {
+                    // Gunakan pesan error dari server jika ada
+                    alert(resp.data.message || 'Operasi gagal.');
+                }
+            }).fail(function() {
+                hideLoadingIndicator(button, originalText);
+                alert('Terjadi kesalahan koneksi ke server.');
+            });
+        }
+
+        // Button: Atur Ulang Log Trafik
+        $('#ntb-log-trafik').on('click', function(e) {
+            e.preventDefault();
+            handleAjaxRequest('tigerroi_maint_reset_traffic', this, 'Yakin ingin mereset log trafik?');
+        });
+
+        // Button: Hapus Revisi Artikel
+        $('#ntb-article-revision').on('click', function(e) {
+            e.preventDefault();
+            handleAjaxRequest('tigerroi_maint_del_revisions', this, 'Yakin ingin menghapus semua revisi artikel?');
+        });
+
+        // Button: Optimalkan Database
+        $('#ntb-optimize-database').on('click', function(e) {
+            e.preventDefault();
+            handleAjaxRequest('tigerroi_maint_optimize', this, 'Yakin ingin mengoptimalkan database?');
+        });
+    });
+    </script>
+<?php
+});

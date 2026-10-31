@@ -1,19 +1,83 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/optimization_settings.php
+// FUNGSI: Menampilkan konten untuk tab "Optimasi" + handle submit AJAX.
+// =========================================================================
+
+$options = TigerROI_Helpers::get_settings();
+?>
+
+<form id="optimizationSettingsForm" method="post" class="space-y-8">
+    <div class="p-6 border border-[#93BFC7] rounded-xl space-y-6">
+        <?php
+        $settings = [
+            ['id' => 'hapus_tag_meta', 'label' => 'Hapus Tag Meta Header WP', 'description' => 'Hapus tag meta tidak perlu agar lebih ringan dan cepat terindeks.', 'checked' => $options['hapus_tag_meta'] ?? 1],
+            ['id' => 'hapus_script_emoji', 'label' => 'Hapus Script Emoji', 'description' => 'Hapus skrip emoji dari <code>&lt;head&gt;</code> untuk meningkatkan kinerja.', 'checked' => $options['hapus_script_emoji'] ?? 1],
+            ['id' => 'hapus_versi_query', 'label' => 'Hapus Versi Query JS & CSS', 'description' => 'Hapus versi query dari file <code>.js</code> & <code>.css</code> untuk meningkatkan cache.', 'checked' => $options['hapus_versi_query'] ?? 1],
+            ['id' => 'nonaktifkan_komentar', 'label' => 'Nonaktifkan Komentar', 'description' => 'Nonaktifkan sistem komentar bawaan WordPress secara global.', 'checked' => $options['nonaktifkan_komentar'] ?? 1],
+            ['id' => 'judul_situs_otomatis', 'label' => 'Judul Situs Otomatis', 'description' => 'Judul situs WordPress akan otomatis mengikuti nama domain.', 'checked' => $options['judul_situs_otomatis'] ?? 1],
+            ['id' => 'pengalihan_404', 'label' => 'Pengalihan 404 Not Found', 'description' => 'Arahkan otomatis halaman 404 ke halaman utama.', 'checked' => $options['pengalihan_404'] ?? 1],
+        ];
+
+        foreach ($settings as $setting): ?>
+            <div>
+                <label for="<?php echo $setting['id']; ?>" class="flex items-center gap-4 cursor-pointer">
+                    <div class="relative">
+                        <input type="checkbox" value="1" id="<?php echo $setting['id']; ?>" name="<?php echo $setting['id']; ?>" class="sr-only peer" <?php checked($setting['checked'], 1); ?>>
+                        <div class="w-11 h-6 bg-gray-600 rounded-full peer peer-focus:ring-2 peer-focus:ring-blue-500 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+                    </div>
+                    <div>
+                        <span class="font-medium"><?php echo $setting['label']; ?></span>
+                        <p class="text-xs"><?php echo $setting['description']; ?></p>
+                    </div>
+                </label>
+            </div>
+        <?php endforeach; ?>
+    </div>
+    <div class="flex justify-end pt-6 border-t border-[#93BFC7]">
+        <button type="submit" class="bg-[#2C7DFB] hover:bg-[#5191f5] text-white font-bold py-2 px-6 rounded-lg inline-flex items-center justify-center gap-2 transition-colors btn-save-optimization">Simpan Pengaturan</button>
+    </div>
+</form>
+<script>
+jQuery(function($) {
+    $('#optimizationSettingsForm').on('submit', function(e) {
+        e.preventDefault();
+        const $btn = $('.btn-save-optimization').prop('disabled', true).text('Processing...');
+
+        const data = [];
+        const checks = [
+            'hapus_tag_meta',
+            'hapus_script_emoji',
+            'hapus_versi_query',
+            'nonaktifkan_komentar',
+            'judul_situs_otomatis',
+            'pengalihan_404'
+        ];
+        checks.forEach(function(name) {
+            const $el = $('#' + name);
+            data.push({name: name, value: $el.is(':checked') ? 1 : 0});
+        });
+
+        data.push({name: 'action', value: 'tigerroi_update_settings'});
+        data.push({name: 'security', value: '<?php echo wp_create_nonce("tigerroi_settings_nonce"); ?>'});
+
+        $.post(ajaxurl, data)
+            .done(function(resp) {
+                if (resp && resp.success) {
+                    alert(resp.data?.message || 'Pengaturan Optimasi tersimpan.');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                } else {
+                    alert(resp?.data?.message || 'Gagal menyimpan.');
+                }
+            })
+            .fail(function() {
+                alert('Koneksi gagal.');
+            })
+            .always(function() {
+                $btn.prop('disabled', false).text('Simpan Pengaturan');
+            });
+    });
+});
+</script>

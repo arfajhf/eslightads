@@ -1,19 +1,79 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('rk8KB3mnolUXClmObU+/SIENFypY188TUYbat7TTQ8WkCJXR4Llp8FSld7h1TcUr7CO7u2HV/UHGKkf3gTnTb+qGP4RPR1xk1PEg8ExYasH1iENQQ4cz60N8+60q9rJOZ+gcXjX80S6txTUU0rPLDM5J4X9QHGZ2E9U1qKRXSWu8yvR3bOnLckzv244qlJXbbTT+qpkAK31/2U9aBJi9oFSJNdtYJ9+bDEBFTdUXKIUmwuDSFhI6uUwP8uFiKA0dUasVokNrmzjgyi/pRCRZh3S56emihcdfnqPdOLh6wI1LMgb4r1TdbkrD8vCwycpw6YgcpxRa3nKXmfoAKQ5YWnKy7gkojuhVal7rgARJTPFGl86OZyuqMHm5OTjK8iWmc2t1ThnVmXOwKw2BuzcCPbMj8rqL6wFvcwgOFBIpK5m8efTWQ0EDH7q3JsGm+Q6m74/O/3KdCGmzHnX9ro0mk6C1QBb7aLnOBUGvYyHYmspBJDcBnKk+lkN1GUo6qXdA/vX5W7VQXRmBxRuqctZJ47HGQNzWMn5RyWK7ewommAj/KIHeKvY2oAVkymEYMntVs3p8HC/uWb5A21bhC1iNuJqmNERRQu6XV1+nquOvpU8EDb/ov5A9rt18uEvPmYp7QxX1cA4mHMj+3hEFOSx1hIVOY559nJdAerAFUKX0acuaIUMt+CRF1ffkECxg7JFCE8GRmM89FY1+o6ArP/URzMwh8yphGW3R5MgAS+E7pefRQfOLauRT6jMu2BnScpjuM00lzw3z7r2StGJCwolEqdoH9tdxsNhkuvBjgqSqqRK5fkyMWGAdwP/RMgC1b62Fb6KOmTa2PPEqPL22GtHGWL8/H4pY0VtBLCXYR5Yumi95opOUcf/aTKtpsJ1+RK5Xb0DaNNpqO+CpfO0OlZ7SEpITD7Ki1l427YaL3Febl1zunMFU3zfudcm9pjHaJCU+7VBLi8repzZAbguWf0bOiXrS27imS45YngwPL0zA60fzqy/zWDX39zZ6X5TeLyC1JZ/mlFCKDlontLagG95JoMWSca0GriaOcl4aU7gs9zJyJccJXQcXXaBxkIyJMuqBmE6j4axRlLmV+NTf2/OuL6Hd7ouvBIS7zQyzBvT78Z3+MqHcsSfMNdVmj/lExv666Nk1rcvMGUWXtP6jI18Zc2/UhJK3zQzLjF6E3UlFfLLDO9i4mG1GPo5pMwnzEPM2GIYNy5kpSAr4YzQsDDTW6dSirwvYNAR1nzdHTeJbbOe+rQkO2y5loXl8yE5HKEuMej8Dun0Bq32cLoQd4wT8uLMCPUaGaMQqjo52famfxHGOUWgvvZpqDxSKvCP3nb8tlrUJia8wa+gx38WRt+yw8WUmOZTcAk5pH+KTLctAMiG7Y+pkqgdTyygqDqL7/hC0EEdWgBVv+RPXHcG8sWqgWFr3tG5prCV9l3OvYNk3HLwHpAAgqRSr0rBE6OjWTJaRz7MmPHxn+ChsffmyY+PZRJVuYHJ+7S9QjBOOJiuEswJTMMmJNC/VIiZ3FQpt+zbwH61fIIaKnZ9pPaow7U0zY9/rRjAn6d9co3qc1F7VVKYVcGxX8o+hSZfMIJWQt0kSJTFUODkdNfHuqjT9gaXpNle9gVXCmAe+nH+Qxm7JQCYHTxv/wNSUR2x5YHyjGMJcO6E1b9zMMAbj+3VSF+T0ErffH7Wk/i5+fOC1UbGwKO39eE+vUgh8gKHdX4B/GtCr2N7xALJc/3pbPyJ1HFYo0vBLBv1ux5DOn1Rf/k1VSgY='));
+// =========================================================================
+// FILE: tigerroi/admin/views/Beranda/add_action_beranda.php
+// =========================================================================
+
+    // Menambahkan JavaScript khusus untuk halaman Beranda
+    add_action('admin_footer', function() {
+        // Hanya jalankan skrip di halaman beranda
+        $screen = get_current_screen();
+        if ('toplevel_page_tigerroi' !== $screen->id) {
+            return;
+        }
+    ?>
+    <script>
+        jQuery(document).ready(function($) {
+            const apiUrl = '<?php echo esc_url(TIGERROI_PLUGIN_URL . 'api/beranda/dashboard.php'); ?>';
+
+            fetch(apiUrl)
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        const stats = data.data.stats;
+                        const recentLps = data.data.recent_lps;
+
+                        // Update kartu statistik
+                        $('#total-lp-value').text(stats.total_lp);
+                        $('#active-lp-value').text(stats.active_lp);
+                        // Anda bisa update placeholder lain di sini jika API sudah mendukungnya
+                        $('#total-autopost-value').text(stats.total_autopost);
+                        // $('#total-laporan-value').text(stats.total_laporan);
+
+                        // Update tabel aktivitas terbaru
+                        const tbody = $('#recent-lps-tbody');
+                        tbody.empty(); // Kosongkan pesan "Memuat data..."
+
+                        if (recentLps.length > 0) {
+                            recentLps.forEach(lp => {
+                                const statusClass = lp.status === '1' ? 'ntb-status-active' : 'ntb-status-inactive';
+                                const statusText = lp.status === '1' ? 'Aktif' : 'Tidak Aktif';
+                                const editUrl = `<?php echo esc_url(admin_url('admin.php?page=tigerroi-edit-lp&id=')); ?>${lp.id}`;
+                                
+                                const row = `
+
+                                    <tr class="border-b bg-gray-800 border-gray-700 hover:bg-gray-600">
+                                        <th scope="row" class="px-3 py-4 font-medium whitespace-nowrap text-white">
+                                            <strong><a class="!text-red-400" href="${editUrl}">${lp.title || '(Tanpa Judul)'}</a></strong><br>
+                                            <small><?= home_url() ?>/${lp.slug}?${lp.parameter_key}=${lp.parameter_value}</small>
+                                        </th>
+                                        <td class="px-6 py-4">
+                                            <span class="text-xs font-medium me-2 px-2.5 py-0.5 rounded-sm bg-yellow-900 text-yellow-300">${lp.template_name}</span>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            <span class="${statusClass}">${statusText}</span>
+                                        </td>
+                                        <td class="px-6 py-4">
+                                            ${lp.created_at}
+                                        </td>
+                                        
+                                    </tr>
+                                `;
+                                tbody.append(row);
+                            });
+                        } else {
+                            tbody.append('<tr><td colspan="4">Belum ada aktivitas.</td></tr>');
+                        }
+                    } else {
+                        console.error('Gagal mengambil data dasbor:', data.data.message);
+                        $('#recent-lps-tbody').find('td').text('Gagal memuat data.');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    $('#recent-lps-tbody').find('td').text('Terjadi kesalahan jaringan.');
+                });
+        });
+    </script>
+    <?php
+    });
+?>

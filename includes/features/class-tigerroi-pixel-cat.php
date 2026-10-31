@@ -1,19 +1,1037 @@
 <?php
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Handles Facebook Hybrid Tracking: Browser Pixel + Server-Side Conversions API (CAPI).
+ *
+ * Supports multiple Pixel configurations (each with Pixel ID, API Token, Test Code)
+ * AND multiple independent Event Rules (each with its own event name + trigger).
+ *
+ * Deduplication strategy (Meta best practices):
+ *   1. Browser and CAPI send the SAME number of events wherever the server can be sure
+ *      the browser event will fire (PageView + page_visit / matching exact_url rules).
+ *   2. Every event carries an event_id. The SAME event_id is used on the browser
+ *      (fbq eventID) and the server (CAPI event_id) — this is the primary dedup key.
+ *   3. One external_id on BOTH browser (advanced matching) and server: sha256 of the gate's
+ *      visitor id (`_tgr_vx`, TigerROI_Identity), the same value VisitValue sends. fbevents.js
+ *      passes a 64-hex value through unhashed and CAPI sends it as is, so both sides match.
+ *      Without it the browser falls back to `_tgr_eid`, which fbevents.js HASHES; CAPI therefore
+ *      sends sha256(eid) too, plus the raw eid it sent before 0.4.72 so Meta links old to new.
+ *   4. CAPI responses are logged when a Test Code is configured or TIGERROI_DEBUG is on,
+ *      so silent delivery failures (the usual cause of a 0% dedup rate) become visible.
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+class TigerROI_Pixel_Cat {
+
+    /** Meta standard events selectable per rule. */
+    const ALLOWED_EVENTS = [
+        'PageView', 'ViewContent', 'Lead', 'Purchase',
+        'AddToCart', 'CompleteRegistration', 'Contact', 'Search',
+        'InitiateCheckout', 'AddPaymentInfo', 'Subscribe',
+    ];
+
+    const EXTERNAL_ID_COOKIE = '_tgr_eid';
+
+    private $settings;
+    private $pixels;
+    private $rules;               // normalised array of ['event','trigger','trigger_value']
+    private $external_id;         // stable per-visitor raw id (shared browser + server)
+    private $vx;                  // sha256(gate vid), 64 hex, or null (TigerROI_Identity::vx)
+    private $event_id_pageview;   // dedicated event_id for the base PageView
+    private $pv_gate_ts;          // when this page was rendered; signed with the event_id
+    private $pv_gate_pid = 0;     // the post the page rendered; signed too, so the gate pass can rebuild content_*
+    private $rule_event_ids = []; // rule index => dedicated event_id
+    private $custom_data = [];    // content_* params derived from the current post (shared browser + server)
+    private $pixel_printed = false; // inject_browser_pixel() ran for this response (wp_head OR tigerroi_lp_head)
+    private $source_url = '';     // page the event belongs to; '' means "the current request url"
+
+    public function __construct() {
+        $this->settings = $this->load_settings();
+
+        if (empty($this->settings['is_active'])) {
+            return;
+        }
+
+        $this->pixels = $this->resolve_pixels();
+        $this->rules  = $this->resolve_rules();
+
+        if (empty($this->pixels)) {
+            return;
+        }
+
+        // ⛔⛔⛔ TWO MORE HOOKS, FOR THE PAGE THE PAID VISITOR ACTUALLY SEES. Found 2026-09-21 after
+        // three gate releases: the PAID landing never had this pixel at all. The landing manager
+        // renders the display template at template_redirect priority 1 and exit()s; init_tracking
+        // at the default 10 never ran there, and the display templates print their own <head>
+        // without wp_head(), so inject_browser_pixel never ran there either. Every browser event,
+        // every render-time CAPI event and every gate release only ever reached the theme's
+        // article pages -- the paid landing sent NOTHING, and Meta's landing page view for our
+        // clicks was being derived from the worker's VisitValue CAPI event two hours later.
+        // Measured: LPV per click did not move through any gate change, and the pixel's PageView
+        // never exceeded ~20 % of VisitValue. So the landing manager announces the render it is
+        // about to do, before any output (tigerroi_lp_before_render: ids minted, after-response
+        // hook registered), and the display templates print the pixel through tigerroi_lp_head
+        // from header-script.php, which every one of them includes. ⛔ NOT template_redirect at
+        // priority 0: that would also run on the pass route's 302 hop and, with the gate off,
+        // send a CAPI PageView for a response no visitor ever saw.
+        // ⛔ Both landing hooks run only when the gate is on for THIS visit (stored or `_rc`): with the
+        // gate off the paid landing stays exactly as 0.4.74 served it, no pixel and no CAPI.
+        add_action('template_redirect', array($this, 'init_tracking'));
+        add_action('tigerroi_lp_before_render', array($this, 'init_tracking_landing'));
+        add_action('wp_head', array($this, 'inject_browser_pixel'), 1);
+        add_action('tigerroi_lp_head', array($this, 'inject_browser_pixel_landing'), 1);
+        // The gate's CAPI recovery is answered by THIS object: it already holds the resolved
+        // pixels and their tokens, and re-resolving them in the API class would be a second
+        // copy of that logic with its own way of going stale.
+        add_action('rest_api_init', array($this, 'register_pv_gate_route'));
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    /** The paid landing's init: only behind the gate. */
+    public function init_tracking_landing() {
+        if ($this->pv_gate() === 'off') {
+            return;
+        }
+        $this->init_tracking();
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    /** The paid landing's pixel: only behind the gate. */
+    public function inject_browser_pixel_landing() {
+        if ($this->pv_gate() === 'off') {
+            return;
+        }
+        $this->inject_browser_pixel();
+    }
+
+    /** Whether this host has an active pixel, without constructing the tracker. */
+    public static function configured(): bool {
+        $s = get_option('tigerroi_pixel_cat_settings', null);
+        if ($s === null) {
+            $s = get_option('ntb_pixel_cat_settings', []);
+        }
+        if (!is_array($s) || empty($s['is_active'])) {
+            return false;
+        }
+        if (!empty($s['pixels']) && is_array($s['pixels'])) {
+            foreach ($s['pixels'] as $p) {
+                if (!empty($p['pixel_id'])) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return !empty($s['pixel_id']);
+    }
+
+    /**
+     * Loads settings, migrating from old ntb_pixel_cat_settings key if needed.
+     */
+    private function load_settings(): array {
+        $settings = get_option('tigerroi_pixel_cat_settings', null);
+
+        if ($settings === null) {
+            $old = get_option('ntb_pixel_cat_settings', []);
+            if (!empty($old)) {
+                update_option('tigerroi_pixel_cat_settings', $old);
+                delete_option('ntb_pixel_cat_settings');
+            }
+            return is_array($old) ? $old : [];
+        }
+
+        return is_array($settings) ? $settings : [];
+    }
+
+    /**
+     * Returns a normalised array of pixel configs.
+     * Handles the new multi-pixel format and the old single-pixel format.
+     */
+    private function resolve_pixels() {
+        if (!empty($this->settings['pixels']) && is_array($this->settings['pixels'])) {
+            return array_values(array_filter($this->settings['pixels'], function($p) {
+                return !empty($p['pixel_id']);
+            }));
+        }
+
+        if (!empty($this->settings['pixel_id'])) {
+            return [[
+                'pixel_id'  => $this->settings['pixel_id'],
+                'api_token' => $this->settings['api_token'] ?? '',
+                'test_code' => $this->settings['test_code'] ?? '',
+            ]];
+        }
+
+        return [];
+    }
+
+    /**
+     * Returns a normalised array of event rules.
+     *
+     * New format: settings['rules'] = [ ['event','trigger','trigger_value'], ... ].
+     * Legacy fallback: a single rule synthesised from settings['event'/'trigger'/'trigger_value'].
+     * Rules whose event is not a known Meta standard event are dropped.
+     */
+    private function resolve_rules(): array {
+        $raw = [];
+
+        if (!empty($this->settings['rules']) && is_array($this->settings['rules'])) {
+            $raw = $this->settings['rules'];
+        } elseif (!empty($this->settings['event'])) {
+            $raw = [[
+                'event'         => $this->settings['event'],
+                'trigger'       => $this->settings['trigger'] ?? 'page_visit',
+                'trigger_value' => $this->settings['trigger_value'] ?? '',
+            ]];
+        }
+
+        $rules = [];
+        foreach ($raw as $r) {
+            $event = $r['event'] ?? '';
+            if (!in_array($event, self::ALLOWED_EVENTS, true)) {
+                continue;
+            }
+            $rules[] = [
+                'event'         => $event,
+                'trigger'       => $r['trigger'] ?? 'page_visit',
+                'trigger_value' => $r['trigger_value'] ?? '',
+            ];
+        }
+
+        return $rules;
+    }
+
+    /**
+     * Generate event IDs and fire CAPI events.
+     *
+     * The base PageView is always mirrored (browser auto-fires it; server sends the twin).
+     * For each configured rule, CAPI mirrors the event ONLY when the server can be certain
+     * the browser event will fire (page_visit, or exact_url that matches the current URL).
+     * Delay / scroll / click / hover triggers are browser-only — firing them server-side
+     * speculatively would over-report when visitors bounce before the trigger condition.
+     */
+    public function init_tracking() {
+        if (!$this->should_load_pixel()) {
+            return;
+        }
+        // Reached from template_redirect on theme pages and from tigerroi_lp_before_render on
+        // the paid landing; the ids are minted once per response whichever fires first.
+        if (!empty($this->event_id_pageview)) {
+            return;
+        }
+
+        // The ids stay HERE, before any output: eid() may set a cookie, and the browser snippet
+        // printed later in wp_head reads the same event_ids. Only the sending moves.
+        $this->external_id       = $this->get_external_id();
+        $this->vx                = TigerROI_Identity::vx();
+        $this->custom_data       = $this->build_custom_data();
+        $this->event_id_pageview = $this->generate_event_id('pv');
+        $this->pv_gate_ts        = time();
+        $this->pv_gate_pid       = is_singular() ? (int) get_queried_object_id() : 0;
+
+        foreach ($this->rules as $i => $rule) {
+            // ⛔ Behind the gate every rule id is DERIVED from the PageView id, not drawn fresh:
+            // the gate pass carries one signed id, and the server must be able to name the twin of
+            // every browser event from it alone. Random ids would have to travel in the beacon and
+            // be signed one by one. See pv_gate_rule_eid().
+            $this->rule_event_ids[$i] = $this->pv_gate() === 'off'
+                ? $this->generate_event_id('ev')
+                : self::pv_gate_rule_eid($this->event_id_pageview, $i);
+        }
+
+        // ⛔ CAPI GOES OUT AFTER THE RESPONSE, NOT HERE. wp_remote_post 'blocking' => false is not
+        // fire-and-forget: WordPress's curl transport waits for Meta's answer up to the timeout. Sent
+        // here it sat in front of the first byte of every page on a Pixel Cat host, once per event
+        // per pixel. Measured from the same datacenter 2026-09-20, article pages vs a host without
+        // Pixel Cat on the same server: +282/+314 ms (one pixel, two events), +845 ms (two pixels).
+        // Nothing to send (no pixel has a token): no hook, so the response is left alone.
+        foreach ($this->pixels as $pixel) {
+            if (!empty($pixel['api_token'])) {
+                // Last, after wp_ob_end_flush_all (priority 1) and every other shutdown callback
+                // that may still print: output after the request is finished is discarded.
+                add_action('shutdown', array($this, 'send_capi_after_response'), PHP_INT_MAX);
+                break;
+            }
+        }
+    }
+
+    /**
+     * @internal shutdown callback registered by init_tracking().
+     *
+     * FPM / LiteSpeed finish the visitor's response first. Without either (mod_php) the page is
+     * pushed out with flush(), so CAPI no longer holds the first byte; the connection itself stays
+     * open until CAPI returns there. Same payloads, same event_ids, same timeout as before.
+     */
+    public function send_capi_after_response(): void {
+        if (function_exists('fastcgi_finish_request')) {
+            @fastcgi_finish_request();
+        } elseif (function_exists('litespeed_finish_request')) {
+            @litespeed_finish_request();
+        } else {
+            while (ob_get_level() > 0 && @ob_end_flush()) {
+            }
+            @flush();
+        }
+        $this->send_capi_all();
+    }
+
+    private function send_capi_all(): void {
+        foreach ($this->pixels as $pixel) {
+            if (empty($pixel['api_token'])) {
+                continue;
+            }
+
+            // ⛔⛔⛔ WITH THE GATE ON, THE SERVER SENDS NOTHING AT RENDER TIME. NOTHING.
+            //
+            // The first gate held only PageView here and let the rule events (ViewContent on this
+            // fleet) go out as before. Measured 2026-09-21: Meta's landing-page-view count did not
+            // move at all when the gate cut PageView by 77 % -- LPV per click 0.647 -> 0.645 --
+            // because Meta credits the landing from ANY pixel event on the destination (PageView,
+            // PixelInitialized or ViewContent; that rule is Meta's). A ViewContent sent from here
+            // for every bounce IS the landing page view, just under another name. So a gate that
+            // holds one event and releases the rest is not a gate; it is a delay on one column of
+            // a report. Every event this request would have sent now waits for the gate pass and
+            // goes out from handle_pv_gate_passed(), with the same ids, so Meta still deduplicates.
+            // The value events (VisitValue, Purchase) never came from here; they come from the
+            // worker with full identity and are untouched.
+            if ($this->pv_gate() !== 'off') {
+                return;
+            }
+            $this->send_capi_event($pixel, 'PageView', $this->event_id_pageview);
+
+            foreach ($this->rules as $i => $rule) {
+                // 'PageView' rules are already covered by the base PageView above.
+                if ($rule['event'] === 'PageView') {
+                    continue;
+                }
+                if ($this->server_can_confirm($rule)) {
+                    $this->send_capi_event($pixel, $rule['event'], $this->rule_event_ids[$i], $this->custom_data);
+                }
+            }
+        }
+    }
+
+    /**
+     * The landing-view gate: which engagement condition PageView waits for.
+     *
+     * ⛔ WHY THIS EXISTS AND WHY IT IS ON *PageView* SPECIFICALLY -- 2026-09-21.
+     *
+     * Meta's "Landing Page View" is not an event we send. It is a metric Meta DERIVES from the
+     * PageView that fires on the destination after an ad click, and the rule is Meta's -- it is not
+     * editable. The only thing we control is when PageView exists at all. So gating PageView is
+     * the only way to change what LANDING_PAGE_VIEWS optimisation actually chases.
+     *
+     * Measured over 539,928 ad visits in 12 hours before this was built (dwell from request_loads,
+     * renders from request_ad_renders, value from vv_event):
+     *
+     *   gate              fires on   avg value   share of ALL value captured
+     *   (none, today)       100%        39.4              100%
+     *   stay >= 3s          70.6%       53.0               95.0%
+     *   stay >= 10s         65.7%       54.5               90.9%
+     *   stay >= 30s         45.5%       52.6               60.7%   <- WORSE on both axes
+     *   >= 1 ad rendered    64.0%       58.4               94.8%   <- best
+     *
+     * Two things that table settles. A rendered ad is the strongest gate we can observe from the
+     * page, and pushing dwell harder BACKFIRES: past ~10s the surviving visits are not worth more,
+     * they are merely fewer, and 30s throws away 39% of the value to buy nothing.
+     *
+     * @return string 'off'|'render'|'dwell3'|'dwell10'
+     */
+    private function pv_gate(): string {
+        $g = $this->gate_setting('pv_gate') ?? 'off';
+        return in_array($g, self::pv_gate_modes(), true) ? $g : 'off';
+    }
+
+    /** A gate setting for this visit: the `_rc` override (layer 'p') over the stored option. */
+    private function gate_setting(string $key) {
+        $o = class_exists('TigerROI_Overrides') ? TigerROI_Overrides::pixel_overrides() : [];
+        return array_key_exists($key, $o) ? $o[$key] : ($this->settings[$key] ?? null);
+    }
+
+    /**
+     * Milliseconds of VISIBLE dwell after which PageView fires anyway.
+     *
+     * ⛔ In 'render' mode this is a FALLBACK, not the gate, and it is not optional: about one page
+     * load in six carries no gpt.js at all (ASN-dependent). Without a fallback those visitors could
+     * never produce a PageView, the arm's landing-page-view count would collapse toward zero, and
+     * Meta would read that as an ad that does not work rather than a page that never reported.
+     * A silent blackout is a worse failure than a slightly loose gate.
+     */
+    private function pv_gate_ms(): int {
+        switch ($this->pv_gate()) {
+            case 'dwell3':
+            case 'render_dwell3':
+                return 3000;
+            case 'dwell10':
+                return 10000;
+            default:
+                $s = (int) ($this->gate_setting('pv_gate_fallback') ?? 15);
+                return max(3, min(120, $s)) * 1000;
+        }
+    }
+
+    /**
+     * Visible dwell after which a REQUIRED render stops being required.
+     *
+     * ⛔ A required signal that can never arrive is a signal that loses the visit forever. About
+     * one load in six never receives gpt.js at all (blocked, or the ASN never reaches Google), so
+     * a visitor who genuinely read the page would be dropped for a reason that has nothing to do
+     * with engagement -- the opposite of what this gate is for. After this much visible dwell the
+     * render requirement is released and the gate opens on dwell alone.
+     */
+    private function pv_gate_cap_ms(): int {
+        // ⛔⛔ NO RELEASE IN render_dwell3 (beta.10). Measured 2026-09-21 on brands, first 2,012 gated
+        // fires on the paid landing: 316 fired on the cap ('c'), and 265 of those (84 %) had rendered
+        // NO in-page impression by the worker's count and were worth 1 IDR on average -- half of them
+        // stayed 2+ minutes on a page that never showed an ad. The "one load in six" the cap was
+        // written for is exactly that population: no gpt.js, no ad, no revenue. Releasing the render
+        // requirement told Meta those were landing page views, 13.6 % of everything the browser
+        // pixel said, all of it worthless, and it is the signal OPT-LPV2 learns from. The worker's
+        // VisitValue gate never releases (n_imps_inpage >= 1 AND active_s >= 3), so the two halves
+        // now say the same thing. A rendered-but-unreported visit is not lost: the worker still sends
+        // its VisitValue event with event_time = the click, and Meta books the view from that.
+        if ($this->pv_gate() === 'render_dwell3') {
+            return 0;
+        }
+        $s = (int) ($this->gate_setting('pv_gate_fallback') ?? 15);
+        $cap = max(3, min(120, $s)) * 1000;
+        // Never at or below the dwell the mode already demands, or it would release the render
+        // requirement in the same tick the dwell passes and the AND would mean nothing.
+        return max($cap, $this->pv_gate_ms() + 1000);
+    }
+
+    /**
+     * Signature proving this site issued $eid for a gated PageView on this page render.
+     *
+     * ⛔ WITHOUT THIS the recovery endpoint books a landing page view for any event_id anyone
+     * posts. The id is uniqid() at render time so the server cannot re-derive it later -- it is
+     * signed instead, with the site's own salts, and only an id this site issued verifies.
+     */
+    /**
+     * Every gate mode this build can actually serve.
+     *
+     * ⛔ THIS LIST IS THE ONE. It used to be written out separately in pv_gate(), in the admin view
+     * and TWICE in the management API, and on 2026-09-21 that drift turned the gate OFF on a live
+     * host: the API did not know `render_dwell3`, and its whitelist falls back to 'off', so asking
+     * for a mode the host could not serve silently disarmed a running experiment. Anything that
+     * validates a mode reads it from here.
+     */
+    public static function pv_gate_modes(): array {
+        return array('render', 'dwell3', 'dwell10', 'render_dwell3');
+    }
+
+    // The mode is signed too: a gate switched on by `_rc` is not in the stored settings, and the
+    // pass arrives on a second request that carries no `_rc`. '' = a pass printed before 0.4.75.
+    public static function pv_gate_sig(string $eid, int $ts, int $pid = 0, string $mode = ''): string {
+        return wp_hash('tgr_pv_gate|' . $eid . '|' . $ts . '|' . $pid . ($mode === '' ? '' : '|' . $mode));
+    }
+
+    /**
+     * The event_id of rule $i on the page whose PageView id is $eid. Deterministic on purpose: the
+     * browser prints it into fbq() and the gate-pass handler recomputes it for the CAPI twin, so
+     * the two agree without the id ever travelling. Not a secret -- an event_id is a dedup key,
+     * and the pass itself is what the signature protects.
+     */
+    public static function pv_gate_rule_eid(string $eid, int $i): string {
+        return 'ev_' . substr(hash('sha256', 'tgr_pv_gate_rule|' . $eid . '|' . $i), 0, 24);
+    }
+
+    /**
+     * How long a signed gate pass stays acceptable.
+     *
+     * ⛔ THE SIGNATURE ALONE DOES NOT STOP REPLAY. It proves the id is ours; it does not stop the
+     * visitor who holds one valid (eid, sig) from posting it a thousand times, and each post costs
+     * us a PHP worker and a blocking call to Meta. Meta deduplicates on event_id so no data is
+     * corrupted, but the work is real and this origin is already known to shed pages under load.
+     * Binding the signature to a timestamp bounds that to one short window, statelessly -- a
+     * single-use check would need a write per gate pass, which on a host whose object-cache drop-in
+     * can be missing means a DATABASE write per landing, and the cure would cost more than the
+     * disease. The gate opens seconds to a minute after load, so ten minutes is generous.
+     */
+    const PV_GATE_TTL = 600;
+
+    /** @internal rest_api_init callback registered by the constructor. */
+    public function register_pv_gate_route() {
+        register_rest_route('tigerroi/v1', '/pv-gate-passed', array(
+            'methods'             => 'POST',
+            'callback'            => array($this, 'handle_pv_gate_passed'),
+            // Visitors call this, not operators: the signature is the authorisation.
+            'permission_callback' => '__return_true',
+        ));
+    }
+
+    /**
+     * The browser reporting that the landing view gate opened.
+     *
+     * ⭐ WHY THIS EXISTS. With the gate on, the server cannot send PageView while rendering the
+     * page -- at that moment it does not know whether the visitor will engage -- so the CAPI twin
+     * was simply dropped, and a gated PageView became browser-only. That is a real loss: no
+     * recovery for blocked or restricted browsers, and a weaker match than the server can manage.
+     * The browser knows the instant the gate opens, so it tells us, and we send the twin with full
+     * identity. Same event_id as the browser's, so Meta deduplicates rather than double-counts.
+     */
+    public function handle_pv_gate_passed(WP_REST_Request $request) {
+        $mode = (string) $request->get_param('m');
+        if ($mode === '' && $this->pv_gate() === 'off') {
+            // Gate off means the browser and CAPI already fired PageView unconditionally.
+            return new WP_REST_Response(array('success' => true, 'sent' => 0), 200);
+        }
+        if ($mode !== '' && !in_array($mode, self::pv_gate_modes(), true)) {
+            return new WP_REST_Response(array('success' => false), 403);
+        }
+        $eid = (string) $request->get_param('eid');
+        $sig = (string) $request->get_param('sig');
+        $ts  = (int) $request->get_param('ts');
+        $pid = (int) $request->get_param('pid');
+        $age = time() - $ts;
+        // ⛔ Check freshness BEFORE the hash so a flood of stale replays is refused on an integer
+        // compare rather than a hash, and never reaches the call to Meta.
+        if ($ts <= 0 || $age > self::PV_GATE_TTL || $age < -60) {
+            return new WP_REST_Response(array('success' => false, 'error' => 'stale'), 403);
+        }
+        if ($eid === '' || $sig === '' || !hash_equals(self::pv_gate_sig($eid, $ts, $pid, $mode), $sig)) {
+            return new WP_REST_Response(array('success' => false), 403);
+        }
+        // Identity comes from the visitor's cookies, which this request carries exactly as the
+        // page render did -- so the twin matches on the same person. The content_* params come
+        // from the signed post id: this request has no queried object of its own.
+        $this->external_id = $this->get_external_id();
+        $this->vx          = TigerROI_Identity::vx();
+        $this->custom_data = $pid > 0 ? $this->custom_data_for_post($pid) : [];
+        // The permalink comes from the SIGNED post id, so a caller cannot point our events at a
+        // url it chose. Empty permalink (post gone) falls back to the current url, as before.
+        $this->source_url  = $pid > 0 ? (string) get_permalink($pid) : '';
+        $sent = 0;
+        foreach ($this->pixels as $pixel) {
+            if (empty($pixel['api_token'])) {
+                continue;
+            }
+            $this->send_capi_event($pixel, 'PageView', $eid);
+            $sent++;
+            // Every rule the render would have mirrored, now that the visit has earned it. Only
+            // 'page_visit' can be confirmed from here: server_can_confirm() compares exact_url
+            // against the CURRENT url, and the current url is this endpoint. Those stay
+            // browser-only behind the gate, as every non-page_visit trigger already was.
+            foreach ($this->rules as $i => $rule) {
+                if ($rule['event'] === 'PageView' || $rule['trigger'] !== 'page_visit') {
+                    continue;
+                }
+                $this->send_capi_event($pixel, $rule['event'], self::pv_gate_rule_eid($eid, $i), $this->custom_data);
+                $sent++;
+            }
+        }
+        return new WP_REST_Response(array('success' => true, 'sent' => $sent), 200);
+    }
+
+    /**
+     * Whether the server can be certain a rule's browser event will fire on this request.
+     */
+    private function server_can_confirm(array $rule): bool {
+        switch ($rule['trigger']) {
+            case 'page_visit':
+                return true;
+            case 'exact_url':
+                $target  = rtrim($rule['trigger_value'] ?? '', '/');
+                $current = rtrim(home_url(add_query_arg(null, null)), '/');
+                return ($target !== '' && $current === $target);
+            default:
+                return false;
+        }
+    }
+
+    /**
+     * Builds the content_* custom_data derived from the current post/page, mirroring what
+     * catalog-aware pixel plugins send for ViewContent (content_ids, content_type,
+     * content_name, content_category). Returns [] on non-singular views.
+     * The same array is sent to the browser (fbq params) and the server (CAPI custom_data).
+     */
+    private function build_custom_data(): array {
+        if (!is_singular()) {
+            return [];
+        }
+
+        $post_id = get_queried_object_id();
+        if (!$post_id) {
+            return [];
+        }
+        return $this->custom_data_for_post((int) $post_id);
+    }
+
+    /** The content_* params for a given post; the gate-pass handler has no queried object. */
+    private function custom_data_for_post(int $post_id): array {
+        if ($post_id <= 0 || !get_post($post_id)) {
+            return [];
+        }
+
+        $data = [
+            'content_ids'  => [(string) $post_id],
+            'content_type' => 'product',
+            'content_name' => html_entity_decode(wp_strip_all_tags(get_the_title($post_id)), ENT_QUOTES, 'UTF-8'),
+        ];
+
+        // Categories (posts only) → comma-separated names
+        $cats = get_the_category($post_id);
+        if (!empty($cats) && !is_wp_error($cats)) {
+            $names = array_filter(wp_list_pluck($cats, 'name'));
+            if (!empty($names)) {
+                $data['content_category'] = implode(', ', $names);
+            }
+        }
+
+        /**
+         * Filter the content parameters before they are sent to the browser + CAPI.
+         * Use this to inject a real product ID, value, currency, etc.
+         *
+         * @param array $data    The content_* parameters.
+         * @param int   $post_id The current post/page ID.
+         */
+        return (array) apply_filters('tigerroi_pixel_custom_data', $data, $post_id);
+    }
+
+    /**
+     * uniqid()-based event_id, shared between the browser fbq eventID and the CAPI event_id.
+     * Generated once per request in init_tracking() and read again in inject_browser_pixel()
+     * on the same object instance, guaranteeing both sides use an identical value.
+     */
+    private function generate_event_id(string $prefix): string {
+        return uniqid($prefix . '_', true);
+    }
+
+    /**
+     * Returns a stable per-visitor external_id, persisted in a first-party cookie.
+     * The same raw value is emitted to the browser (advanced matching) and the server
+     * (user_data.external_id) so Meta can match them as a secondary dedup key.
+     */
+    private function get_external_id(): string {
+        return TigerROI_Identity::eid();
+    }
+
+    /**
+     * Determines if Pixel/CAPI should run on the current page
+     */
+    private function should_load_pixel() {
+        $target_type    = $this->settings['pages'] ?? 'all';
+        $target_ids_raw = $this->settings['target_ids'] ?? '';
+
+        $ids = [];
+        if (!empty($target_ids_raw)) {
+            $ids = array_map('intval', array_map('trim', explode(',', $target_ids_raw)));
+        }
+
+        switch ($target_type) {
+            case 'front_page':        return is_front_page() || is_home();
+            case 'blog_page':         return is_home();
+            case 'specific_posts':    return is_single($ids);
+            case 'specific_pages':    return is_page($ids);
+            case 'specific_category': return is_category($ids) || (is_single() && has_category($ids));
+            case 'specific_tag':      return is_tag($ids) || (is_single() && has_tag($ids));
+            case 'all': default:      return true;
+        }
+    }
+
+    /**
+     * Sends a single Server-Side Conversions API event.
+     * Graph API v26.0 — latest version (released 29 Jul 2026).
+     * client_ip_address, client_user_agent, fbp and fbc are sent raw (not hashed) per Meta spec.
+     * external_id is sent as sha256 (Meta does not hash CAPI values; fbevents.js does hash the browser's).
+     */
+    private function send_capi_event(array $pixel, string $event_name, string $event_id, array $custom_data = []) {
+        $pixel_id  = $pixel['pixel_id'];
+        $token     = $pixel['api_token'];
+        $test_code = $pixel['test_code'] ?? '';
+
+        // Use centralised IP detection (handles CF, X-Forwarded-For, etc.)
+        $ip = TigerROI_Helpers::getRealIpAddr();
+
+        $user_data = [
+            'client_user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
+        ];
+
+        // Only send client_ip_address when it is a real PUBLIC IP. A private/reserved/shared
+        // proxy IP (or the 0.0.0.0 fallback) is what triggers Meta's "IP associated with
+        // multiple users" error, so we omit it rather than poison attribution — external_id,
+        // fbp and fbc still carry the match.
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE)) {
+            $user_data['client_ip_address'] = $ip;
+        }
+
+        // external_id: the unified id first, then eid as the browser hashes it, then the raw eid
+        // earlier releases sent (transition, so Meta links the old id to the new one).
+        $ext = [];
+        if (!empty($this->vx)) {
+            $ext[] = $this->vx;
+        }
+        if (!empty($this->external_id)) {
+            $eid   = strtolower(trim($this->external_id));
+            $ext[] = hash('sha256', $eid);
+            $ext[] = $eid;
+        }
+        if (!empty($ext)) {
+            $user_data['external_id'] = $ext;
+        }
+
+        // fbp — raw cookie value, never hashed
+        if (!empty($_COOKIE['_fbp'])) {
+            $user_data['fbp'] = sanitize_text_field($_COOKIE['_fbp']);
+        }
+
+        // fbc — a fbclid on THIS request is the click that brought the visitor and wins over a
+        // cookie left by an earlier one (fbevents.js applies the same precedence).
+        if (!empty($_GET['fbclid'])) {
+            // Format: fb.{subdomainIndex}.{creationTimeMs}.{fbclid}
+            $user_data['fbc'] = 'fb.1.' . round(microtime(true) * 1000) . '.' . sanitize_text_field($_GET['fbclid']);
+        } elseif (!empty($_COOKIE['_fbc'])) {
+            $user_data['fbc'] = sanitize_text_field($_COOKIE['_fbc']);
+        }
+
+        $event = [
+            'event_name'       => $event_name,
+            'event_time'       => time(),
+            'event_id'         => $event_id,
+            // ⭐ THE GATE PASS ARRIVES ON A REST ROUTE, AND THE ROUTE IS NOT THE PAGE.
+            //    handle_pv_gate_passed() is a second request to /wp-json/tigerroi/v1/pv-gate-passed,
+            //    so the current url is that endpoint — and the server twin of a deduplicated pair was
+            //    reporting the endpoint while the browser twin reported the article. Meta's 24-hour
+            //    activity sample on 2026-09-21 showed 86 of 100 PageViews sourced at the route.
+            //    The signed post id carries the real page, so the twins agree again.
+            'event_source_url' => $this->source_url !== '' ? $this->source_url : home_url(add_query_arg(null, null)),
+            'action_source'    => 'website',
+            'user_data'        => $user_data,
+        ];
+
+        // content_* params (ViewContent etc.) — matches the browser fbq params for this event
+        if (!empty($custom_data)) {
+            $event['custom_data'] = $custom_data;
+        }
+
+        $payload = ['data' => [$event]];
+
+        if (!empty($test_code)) {
+            $payload['test_event_code'] = $test_code;
+        }
+
+        $url = "https://graph.facebook.com/v26.0/{$pixel_id}/events?access_token={$token}";
+
+        // Block and log the response only when debug mode is explicitly on.
+        //
+        // ⛔ A configured Test Code MUST NOT imply blocking. It is a payload field, and one left
+        // behind after QA is invisible — but it pinned a php-fpm worker for the whole Facebook
+        // round-trip on every render. Measured 2026-09-01: 4 of 9 hosts had a test code set,
+        // 67.487 blocking round-trips at ~40 ms RTT. That burns almost no CPU, which is exactly
+        // why it hid: it inflates the worker pool and turns overload into queueing.
+        $debug = (defined('TIGERROI_DEBUG') && TIGERROI_DEBUG);
+
+        $response = wp_remote_post($url, [
+            'body'     => json_encode($payload),
+            'headers'  => ['Content-Type' => 'application/json'],
+            'blocking' => $debug,
+            'timeout'  => $debug ? 10 : 1,
+        ]);
+
+        if ($debug) {
+            $this->log_capi_response($pixel_id, $event_name, $event_id, $response);
+        }
+    }
+
+    /**
+     * Logs a CAPI response (or transport error) to the PHP error log for diagnosis.
+     */
+    private function log_capi_response($pixel_id, $event_name, $event_id, $response) {
+        if (is_wp_error($response)) {
+            error_log(sprintf(
+                '[TigerROI Pixel] CAPI %s (pixel %s, id %s) transport error: %s',
+                $event_name, $pixel_id, $event_id, $response->get_error_message()
+            ));
+            return;
+        }
+
+        $code = wp_remote_retrieve_response_code($response);
+        $body = wp_remote_retrieve_body($response);
+        error_log(sprintf(
+            '[TigerROI Pixel] CAPI %s (pixel %s, id %s) HTTP %s: %s',
+            $event_name, $pixel_id, $event_id, $code, $body
+        ));
+    }
+
+    /**
+     * Outputs the Browser-Side JavaScript for all configured pixels and rules.
+     *
+     * Every fbq() call includes its dedicated eventID so Facebook can match and
+     * deduplicate against the corresponding CAPI event. external_id is passed at init
+     * for advanced matching. fbq('track') fires to all initialised pixels.
+     */
+    public function inject_browser_pixel() {
+        if (!$this->should_load_pixel()) {
+            return;
+        }
+        // Two hooks can reach here (wp_head on theme pages, tigerroi_lp_head on the display
+        // templates); the pixel is printed once per response whichever fires first.
+        // Gate off: exactly 0.4.74 -- printed on every wp_head, with or without ids (a skeleton
+        // landing calls wp_head before init_tracking and still got its ungated pixel).
+        $gated = $this->pv_gate() !== 'off';
+        if ($gated && $this->pixel_printed) {
+            return;
+        }
+        // ⛔ NO IDS, NO PIXEL, AND SAY SO. A pixel printed with an empty event id would sign an
+        // empty gate pass that the route refuses -- a visit silently lost. init_tracking runs
+        // before any template (template_redirect, or tigerroi_lp_before_render on the paid
+        // landing); if it did not, an HTML comment is the trace that the pixel was skipped.
+        if ($gated && empty($this->event_id_pageview)) {
+            echo "<!-- tgr-pixel: no ids (init_tracking did not run) -->\n";
+            return;
+        }
+        $this->pixel_printed = true;
+
+        $event_id_pageview = esc_js($this->event_id_pageview ?? '');
+        // The unified id when present (64 hex: fbevents.js sends it unhashed, equal to CAPI's
+        // first external_id); else the eid, which fbevents.js hashes to CAPI's second one.
+        $external_id_js    = esc_js($this->vx ?: ($this->external_id ?? ''));
+
+        $pixel_ids_js  = [];
+        $noscript_tags = '';
+        foreach ($this->pixels as $pixel) {
+            $pid            = esc_js($pixel['pixel_id']);
+            $pixel_ids_js[] = "'" . $pid . "'";
+            // ⛔ The <noscript> beacon is an UNGATED PageView. A visitor without JS would walk
+            // straight past the gate through it, so it goes away entirely when the gate is on --
+            // a no-JS visitor cannot produce an engagement signal we are able to observe anyway.
+            if ($this->pv_gate() === 'off') {
+                $noscript_tags .= '<noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=' . esc_attr($pixel['pixel_id']) . '&ev=PageView&noscript=1" /></noscript>' . "\n";
+            }
+        }
+        $pixel_ids_array = '[' . implode(', ', $pixel_ids_js) . ']';
+
+        ?>
+        <script>
+        !function(f,b,e,v,n,t,s)
+        {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+        n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+        if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+        n.queue=[];t=b.createElement(e);t.async=!0;
+        t.src=v;s=b.getElementsByTagName(e)[0];
+        s.parentNode.insertBefore(t,s)}(window, document,'script',
+        'https://connect.facebook.net/en_US/fbevents.js');
+
+        var tigerPixelIDs = <?php echo $pixel_ids_array; ?>;
+        var tigerExternalId = '<?php echo $external_id_js; ?>';
+<?php if ($this->pv_gate() === 'off'): ?>
+        tigerPixelIDs.forEach(function(pid) {
+            // external_id via advanced matching; see $external_id_js for which id and why.
+            fbq('init', pid, tigerExternalId ? { external_id: tigerExternalId } : {});
+        });
+
+        // PageView uses its own dedicated event ID — matches CAPI's PageView event.
+        // fbq('track') fires to all initialized pixels (fbq('trackAll') is undocumented).
+        fbq('track', 'PageView', {}, { eventID: '<?php echo $event_id_pageview; ?>' });
+
+        document.addEventListener("DOMContentLoaded", function() {
+            <?php foreach ($this->rules as $i => $rule): ?>
+                <?php $this->render_rule_js($rule, $this->rule_event_ids[$i] ?? ''); ?>
+            <?php endforeach; ?>
+        });
+<?php else: ?>
+        // ⛔⛔⛔ GATED: THE PIXEL IS SILENT UNTIL THE VISITOR ENGAGES. Not "PageView is silent" --
+        // the pixel. It is not initialised, no event is tracked, no rule listener is armed,
+        // until fire(). Meta derives its landing page view from ANY pixel event on the destination
+        // (PageView, PixelInitialized or ViewContent -- Meta's rule, not ours), so a gate that
+        // holds one event while the others speak is no gate at all. Measured 2026-09-21: with only
+        // PageView held, LPV per click stayed 0.647 -> 0.645 through a 77 % cut in PageView.
+        // Everything the pixel says about this visit is said from inside fire(), or never.
+        (function () {
+            var NEED = <?php echo (int) $this->pv_gate_ms(); ?>;
+            var CAP  = <?php echo (int) $this->pv_gate_cap_ms(); ?>;
+            var EID  = '<?php echo $event_id_pageview; ?>';
+            var TS   = <?php echo (int) $this->pv_gate_ts; ?>;
+            var PID  = <?php echo (int) $this->pv_gate_pid; ?>;
+            var MODE = '<?php echo esc_js($this->pv_gate()); ?>';
+            var SIG  = '<?php echo esc_js(self::pv_gate_sig($this->event_id_pageview, $this->pv_gate_ts, $this->pv_gate_pid, $this->pv_gate())); ?>';
+            var EP   = '<?php echo esc_js(rest_url('tigerroi/v1/pv-gate-passed')); ?>';
+            var fired = false, acc = 0, last = document.hidden ? 0 : Date.now(), timer = null;
+            // beta.8 -- THE SECOND CLOCK, and the record of both. Measured 2026-09-20/21 on brands:
+            // under every dwell mode the pixel reported 13-22 % of VisitValue while the beacon put
+            // 97,7 % of the same visits at >= 3 s visible -- and under `render` alone, which never
+            // consults the timer, the pixel reported ~100 %. Same page, same visitors, same
+            // document.hidden. The only piece that differs is this accumulator, so its clock is
+            // not trusted alone any more: a frame callback is credited too, capped at 100 ms per
+            // frame so a resumed page cannot bank the hidden stretch, and it stops delivering when
+            // nothing is painted, which is the host-independent reading of "visible". The dwell
+            // signal is met when EITHER clock reaches NEED. Which one did, and how far each got,
+            // is written to window.__tgrPG so the beacon (lp.js pgRead) can carry it out of every
+            // visit -- fired or not -- and the 13-22 % has a per-visit explanation instead of a theory.
+            var accF = 0, lastF = 0, ticks = 0, why = '', T0 = Date.now();
+            window.__tgrPG = { f: 0, b: '', a: 0, r: 0, n: 0, h: document.hidden ? 1 : 0, w: null };
+            function pg() {
+                var g = window.__tgrPG;
+                g.a = acc; g.r = accF; g.n = ticks; g.h = document.hidden ? 1 : 0;
+            }
+            // A signal this mode requires starts UNMET; one it does not require starts met. So the
+            // same fire() serves every mode and the mode is expressed once, here, not in branches.
+            var okDwell  = <?php echo $this->pv_gate() === 'render' ? 'true' : 'false'; ?>;
+            var okRender = <?php echo in_array($this->pv_gate(), array('render', 'render_dwell3'), true) ? 'false' : 'true'; ?>;
+
+            function fire() {
+                if (fired || !okDwell || !okRender) { return; }
+                fired = true;
+                if (timer) { clearInterval(timer); timer = null; }
+                pg();
+                window.__tgrPG.f = 1;
+                window.__tgrPG.b = why;
+                window.__tgrPG.w = Date.now() - T0;
+                tigerPixelIDs.forEach(function(pid) {
+                    // external_id via advanced matching; see $external_id_js for which id and why.
+                    fbq('init', pid, tigerExternalId ? { external_id: tigerExternalId } : {});
+                });
+                fbq('track', 'PageView', {}, { eventID: EID });
+                // The rules, armed only now. A delayed or scroll trigger counts from the gate
+                // pass, not from load: it is derived from an engaged visit or it is nothing.
+                <?php foreach ($this->rules as $i => $rule): ?>
+                    <?php $this->render_rule_js($rule, $this->rule_event_ids[$i] ?? ''); ?>
+                <?php endforeach; ?>
+                // ⭐ CAPI RECOVERY -- see handle_pv_gate_passed(). The server sent NOTHING while
+                // rendering the page because it did not yet know the visitor would engage. Now it
+                // does, and sends every twin with the same ids, so Meta deduplicates.
+                try {
+                    var body = JSON.stringify({ eid: EID, sig: SIG, ts: TS, pid: PID, m: MODE });
+                    if (navigator.sendBeacon) {
+                        navigator.sendBeacon(EP, new Blob([body], { type: 'application/json' }));
+                    } else {
+                        fetch(EP, {
+                            method: 'POST',
+                            headers: { 'Content-Type': 'application/json' },
+                            body: body,
+                            keepalive: true,
+                            credentials: 'same-origin'
+                        });
+                    }
+                } catch (err) {}
+            }
+
+            // ⛔ VISIBLE dwell only. Wall-clock would pass the gate for a background tab the
+            // visitor never looked at, which is the exact visit the gate exists to exclude.
+            //
+            // ⛔ THE ACCUMULATOR READS `last`, NOT `document.hidden`. `last` is non-zero exactly
+            // while the page has been visible since the previous tick, so it already carries the
+            // state the elapsed time belongs to. Testing document.hidden instead drops the final
+            // stretch on every hide -- visibilitychange fires when the page is ALREADY hidden, so
+            // the up-to-1s of real visible time before it is thrown away, every single time.
+            function tick() {
+                var now = Date.now();
+                ticks++;
+                if (last) { acc += now - last; }
+                last = document.hidden ? 0 : now;
+                if (acc >= NEED) { okDwell = true; }
+                // See pv_gate_cap_ms(): CAP is 0 in render_dwell3 -- a visit that never renders an ad
+                // never fires from the browser; the worker's VisitValue still speaks for it if it did.
+                if (CAP && acc >= CAP) { okRender = true; why = 'c'; } else { why = 't'; }
+                pg();
+                fire();
+            }
+            document.addEventListener('visibilitychange', tick);
+            timer = setInterval(tick, 1000);
+            // The frame clock. Delivered only while the page paints; a delta over 100 ms is a gap
+            // in delivery (hidden, throttled, or a stalled main thread), not visible time.
+            function frame() {
+                if (fired) { return; }
+                var now = Date.now();
+                if (lastF) { accF += Math.min(now - lastF, 100); }
+                lastF = now;
+                if (accF >= NEED) { okDwell = true; }
+                if (CAP && accF >= CAP) { okRender = true; why = 'c'; } else { why = 'r'; }
+                pg();
+                fire();
+                if (!fired) { window.requestAnimationFrame(frame); }
+            }
+            try { if (window.requestAnimationFrame) { window.requestAnimationFrame(frame); } } catch (err) {}
+
+<?php if (in_array($this->pv_gate(), array('render', 'render_dwell3'), true)): ?>
+            // First NON-EMPTY render. An empty slot is a slot that asked and got nothing --
+            // the visitor saw no ad, so it is not the signal we are gating on.
+            window.googletag = window.googletag || { cmd: [] };
+            window.googletag.cmd.push(function () {
+                try {
+                    window.googletag.pubads().addEventListener('slotRenderEnded', function (e) {
+                        if (!e.isEmpty) { okRender = true; why = 'g'; pg(); fire(); }
+                    });
+                } catch (err) {}
+            });
+<?php endif; ?>
+        })();
+<?php endif; ?>
+        </script>
+        <?php echo $noscript_tags; ?>
+        <?php
+    }
+
+    /**
+     * Emits the browser-side fbq('track') snippet for one rule, wired to its trigger.
+     * Each rule fires with its own eventID (the twin of the CAPI event_id when mirrored).
+     */
+    private function render_rule_js(array $rule, string $event_id) {
+        $event       = esc_js($rule['event']);
+        $trigger     = $rule['trigger'];
+        $trigger_val = esc_js($rule['trigger_value'] ?? '');
+        $eid         = esc_js($event_id);
+
+        // 'PageView' rules are already fired above as the base PageView.
+        if ($rule['event'] === 'PageView') {
+            return;
+        }
+
+        // content_* params — identical to the CAPI custom_data for this event.
+        // wp_json_encode escapes slashes + unicode, so it is safe to embed inside <script>.
+        $params_js = !empty($this->custom_data) ? wp_json_encode($this->custom_data) : '{}';
+
+        $fire = "fbq('track', '{$event}', {$params_js}, { eventID: '{$eid}' });";
+        ?>
+        (function() {
+            var eventName  = '<?php echo $event; ?>';
+            var triggerVal = '<?php echo $trigger_val; ?>';
+            <?php switch ($trigger):
+                case 'page_visit': ?>
+                    <?php echo $fire; ?>
+                    <?php break;
+
+                case 'delay_3s': ?>
+                    setTimeout(function() { <?php echo $fire; ?> }, 3000);
+                    <?php break;
+
+                case 'delay_10s': ?>
+                    setTimeout(function() { <?php echo $fire; ?> }, 10000);
+                    <?php break;
+
+                case 'scroll_50': ?>
+                    var fired = false;
+                    window.addEventListener('scroll', function() {
+                        if (fired) return;
+                        var scrollPercent = (window.scrollY + window.innerHeight) / document.body.scrollHeight * 100;
+                        if (scrollPercent > 50) { <?php echo $fire; ?> fired = true; }
+                    });
+                    <?php break;
+
+                case 'exact_url': ?>
+                    if (window.location.href === triggerVal || window.location.href === triggerVal + '/') {
+                        <?php echo $fire; ?>
+                    }
+                    <?php break;
+
+                case 'click_element': ?>
+                    document.querySelectorAll(triggerVal).forEach(function(el) {
+                        el.addEventListener('click', function() { <?php echo $fire; ?> });
+                    });
+                    <?php break;
+
+                case 'hover_element': ?>
+                    document.querySelectorAll(triggerVal).forEach(function(el) {
+                        el.addEventListener('mouseover', function() {
+                            if (!el.dataset.pixelFired) { <?php echo $fire; ?> el.dataset.pixelFired = 'true'; }
+                        });
+                    });
+                    <?php break;
+
+                case 'url_click': ?>
+                    Array.from(document.getElementsByTagName('a')).forEach(function(link) {
+                        if (link.href.indexOf(triggerVal) !== -1) {
+                            link.addEventListener('click', function() { <?php echo $fire; ?> });
+                        }
+                    });
+                    <?php break;
+            endswitch; ?>
+        })();
+        <?php
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

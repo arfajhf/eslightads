@@ -1,19 +1,123 @@
 <?php
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * The Meta ids a visitor carries, made to exist from the first landing response.
+ *
+ * The landing template exits before Pixel Cat runs, so a first visit used to leave the landing
+ * with no `_fbp` and no `_tgr_eid`: the ids appeared only after a later plain WordPress page.
+ * Setting them here puts them on the pageview beacon, on lp.js, and on every later Pixel Cat event.
+ *
+ *   _tgr_vx   sha256 of the gate's visitor id, verified from `_vx` (TigerROI_Overrides::verify_vx).
+ *             The external_id VisitValue sends, so all three surfaces name one person.
+ *   _tgr_eid  Pixel Cat's own id, minted here instead of on the first plain page.
+ *   _fbp      Meta's browser id in its documented format fb.1.<ms>.<random>; fbevents.js adopts an
+ *             existing _fbp instead of writing its own.
+ *   _fbc      Meta's click id fb.1.<ms>.<fbclid>, verified from the gate's `_fc`
+ *             (TigerROI_Overrides::verify_fc): the landing url never carries the fbclid. Equal to the
+ *             fbc VisitValue sends for the same click.
+ *
+ * Only on hosts with Pixel Cat configured: the ids exist for Meta and nothing else reads them.
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+class TigerROI_Identity {
+
+    const VX_COOKIE  = '_tgr_vx';
+    const EID_COOKIE = '_tgr_eid';
+    const FBP_COOKIE = '_fbp';
+    const FBC_COOKIE = '_fbc';
+
+    const VX_TTL  = 400 * DAY_IN_SECONDS;  // the gate's own vid cookie lifetime
+    const EID_TTL = 2 * YEAR_IN_SECONDS;   // unchanged from Pixel Cat
+    const FBP_TTL = 90 * DAY_IN_SECONDS;   // fbevents.js default
+    const FBC_TTL = 90 * DAY_IN_SECONDS;   // fbevents.js default
+
+    /** Set the missing ids on this response. Must run before any output. */
+    public static function ensure(?string $vx, ?string $fbc = null): void {
+        if (!TigerROI_Pixel_Cat::configured()) {
+            return;
+        }
+        if ($vx !== null && preg_match('/^[a-f0-9]{64}$/', $vx) && ($_COOKIE[self::VX_COOKIE] ?? '') !== $vx) {
+            self::set(self::VX_COOKIE, $vx, self::VX_TTL);
+        }
+        self::eid();
+        if (!self::valid_fbp($_COOKIE[self::FBP_COOKIE] ?? '')) {
+            self::set(self::FBP_COOKIE, self::mint_fbp(), self::FBP_TTL);
+        }
+        if ($fbc !== null && self::fbclid_of($fbc) !== null
+            && self::fbclid_of($_COOKIE[self::FBC_COOKIE] ?? '') !== self::fbclid_of($fbc)) {
+            // Kept when it already names this click (keeps the first hit's time, as VisitValue
+            // does); replaced when it names another one, as fbevents.js does on a new fbclid.
+            self::set(self::FBC_COOKIE, $fbc, self::FBC_TTL, self::registrable_domain());
+        }
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    /** The fbclid an fbc value carries, or null when it is not one. */
+    public static function fbclid_of($fbc): ?string {
+        return (is_string($fbc) && preg_match('/^fb\.[0-9]\.[0-9]{10,16}\.([A-Za-z0-9_-]{1,500})(?:\.|$)/D', $fbc, $m)) ? $m[1] : null;
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    /**
+     * The domain fbevents.js keeps _fbc on (the registrable one, hence "fb.1"), so ours replaces its
+     * copy instead of sitting beside it: with two, the older is sent first and wins. '' = host-only.
+     */
+    public static function registrable_domain(?string $host = null): string {
+        $h = strtolower(trim((string) ($host ?? wp_parse_url(home_url(), PHP_URL_HOST))));
+        if ($h === '' || strpos($h, '.') === false || filter_var($h, FILTER_VALIDATE_IP)) {
+            return '';
+        }
+        $l = explode('.', $h);
+        $n = count($l);
+        // two-letter ccTLDs sold under a generic second level (co.uk, com.au, com.pk ...)
+        $keep = ($n >= 3 && strlen($l[$n - 1]) === 2 && in_array($l[$n - 2], ['co', 'com', 'net', 'org', 'gov', 'edu', 'ac'], true)) ? 3 : 2;
+        return $n >= $keep ? implode('.', array_slice($l, -$keep)) : '';
+    }
+
+    /** The gate's hashed visitor id, or null when this browser never brought one. */
+    public static function vx(): ?string {
+        $v = $_COOKIE[self::VX_COOKIE] ?? '';
+        return (is_string($v) && preg_match('/^[a-f0-9]{64}$/', $v)) ? $v : null;
+    }
+
+    /** Pixel Cat's id: the cookie when valid, else a fresh one set on this response. */
+    public static function eid(): string {
+        $v = $_COOKIE[self::EID_COOKIE] ?? '';
+        if (is_string($v) && preg_match('/^[a-f0-9]{16,64}$/', $v)) {
+            return $v;
+        }
+        try {
+            $v = bin2hex(random_bytes(16));
+        } catch (Exception $e) {
+            $v = md5(uniqid('rbt', true));
+        }
+        self::set(self::EID_COOKIE, $v, self::EID_TTL);
+        return $v;
+    }
+
+    public static function mint_fbp(): string {
+        try {
+            $r = random_int(1000000000, 2147483647);
+        } catch (Exception $e) {
+            $r = mt_rand(1000000000, 2147483647);
+        }
+        return 'fb.1.' . (int) round(microtime(true) * 1000) . '.' . $r;
+    }
+
+    public static function valid_fbp($v): bool {
+        return is_string($v) && (bool) preg_match('/^fb\.[0-9]\.[0-9]{10,16}\.[0-9A-Za-z_-]{1,64}$/', $v);
+    }
+
+    /** Readable by page scripts on purpose: fbevents.js and lp.js read these from document.cookie. */
+    private static function set(string $name, string $value, int $ttl, ?string $domain = null): void {
+        $_COOKIE[$name] = $value;
+        if (headers_sent()) {
+            return;
+        }
+        setcookie($name, $value, [
+            'expires'  => time() + $ttl,
+            'path'     => defined('COOKIEPATH') && COOKIEPATH ? COOKIEPATH : '/',
+            'domain'   => $domain ?? (defined('COOKIE_DOMAIN') ? (string) COOKIE_DOMAIN : ''),
+            'secure'   => is_ssl(),
+            'httponly' => false,
+            'samesite' => 'Lax',
+        ]);
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

@@ -1,19 +1,226 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// Prevent direct access to this file
+if (!defined('ABSPATH')) {
+    exit;
+}
+@set_time_limit(600);
+class TigerROI_Maintenance {
+    public function __construct() {
+        $this->register_ajax_hooks();
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    private function register_ajax_hooks() {
+        add_action('wp_ajax_tigerroi_maint_tables', [$this, 'ajax_get_database_tables']);
+        add_action('wp_ajax_tigerroi_maint_optimize', [$this, 'ajax_optimize_database']);
+        add_action('wp_ajax_tigerroi_maint_del_revisions', [$this, 'ajax_delete_post_revisions']);
+        add_action('wp_ajax_tigerroi_maint_reset_traffic', [$this, 'ajax_reset_traffic_log']);
+        /* add_action('wp_ajax_tigerroi_geoip_lookup', [$this, 'ajax_geoip_lookup']); */
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    public function ajax_get_database_tables() {
+        $this->check_permissions_and_nonce();
+        
+        $raw_tables = $this->get_raw_table_status();
+        $formatted_tables = $this->format_table_status_data($raw_tables);
+
+        wp_send_json_success(['tables' => $formatted_tables]);
+    }
+
+    public function ajax_optimize_database() {
+        @set_time_limit(600);
+        $this->check_permissions_and_nonce();
+
+        global $wpdb;
+        $tables = $wpdb->get_col($wpdb->prepare("SHOW TABLES LIKE %s", $wpdb->esc_like($wpdb->prefix) . '%'));
+
+        error_log('[DEBUG] START OPTIMIZE DATABASE'); 
+        error_log('[DEBUG] OPTIMIZE DATABASE TABLES:'. json_encode($tables));
+        $success_count = 0;
+        $fail_count = 0;
+        $details = [];
+
+        foreach ($tables as $table) {
+            error_log('[DEBUG] OPTIMIZE DATABASE START QUERY OPTIMIZE TABLES:'. json_encode($table));
+            if ($wpdb->query("OPTIMIZE TABLE `$table`")) {
+                error_log('[DEBUG] OPTIMIZE DATABASE QUERY OPTIMIZE TABLES:'. json_encode($table). ' : SUCCESS');
+                $success_count++;
+            } else {
+                error_log('[DEBUG] OPTIMIZE DATABASE QUERY OPTIMIZE TABLES:'. json_encode($table). ' : FAILED');
+                $fail_count++;
+                $details[] = "OPTIMIZE $table gagal.";
+            }
+        }
+
+        error_log('[DEBUG] END OPTIMIZE DATABASE DONE');
+
+        wp_send_json_success([
+            'message' => "Proses optimasi selesai: {$success_count} berhasil, {$fail_count} gagal.",
+            'detail'  => $details
+        ]);
+    }
+
+    public function ajax_delete_post_revisions() {
+        // 1. Cek izin dan keamanan (saya asumsikan fungsi ini sudah benar)
+        $this->check_permissions_and_nonce();
+        
+        error_log('Nonce check passed'); 
+        global $wpdb;
+
+        // 2. Langsung jalankan query DELETE untuk revisi
+        // $wpdb->query mengembalikan jumlah baris yang terpengaruh (dihapus)
+        $deleted_revisions = $wpdb->query("DELETE FROM {$wpdb->posts} WHERE post_type = 'revision'");
+
+        if ($deleted_revisions === false) {
+            // Jika query gagal, kirim pesan error
+            wp_send_json_error(['message' => 'Gagal menjalankan query database.']);
+        }
+
+        // 3. (Opsional tapi direkomendasikan) Membersihkan relasi taksonomi yang yatim piatu
+        $wpdb->query("
+            DELETE tr FROM {$wpdb->term_relationships} tr
+            LEFT JOIN {$wpdb->posts} p ON p.ID = tr.object_id
+            WHERE p.ID IS NULL
+        ");
+
+        // 4. (Opsional tapi direkomendasikan) Membersihkan post meta yang yatim piatu
+        $wpdb->query("
+            DELETE pm FROM {$wpdb->postmeta} pm
+            LEFT JOIN {$wpdb->posts} p ON p.ID = pm.post_id
+            WHERE p.ID IS NULL
+        ");
+
+        // 5. Kirim pesan sukses berdasarkan jumlah baris yang benar-benar dihapus
+        if ($deleted_revisions > 0) {
+            $message = sprintf('%d revisi artikel berhasil dihapus.', $deleted_revisions);
+            error_log('Jumlah revisi dihapus: ' . $deleted_revisions);
+            wp_send_json_success(['message' => $message]);
+        } else {
+            wp_send_json_success(['message' => 'Tidak ada revisi artikel yang ditemukan untuk dihapus.']);
+        }
+    }
+    public function ajax_reset_traffic_log() {
+        $this->check_permissions_and_nonce();
+
+        global $wpdb;
+        $log_table = $wpdb->prefix . TIGERROI_DB_PREFIX . 'logs';
+        
+        if (!$wpdb->get_var($wpdb->prepare("SHOW TABLES LIKE %s", $log_table))) {
+            wp_send_json_error(['message' => "Tabel log tidak ditemukan: $log_table"], 404);
+        }
+
+        $wpdb->query("TRUNCATE TABLE `$log_table`");
+        wp_send_json_success(['message' => "Log trafik berhasil direset."]);
+    }
+
+    /* public function ajax_geoip_lookup() { */
+    /*     $this->check_permissions_and_nonce(); */
+    /**/
+    /*     $ip = isset($_POST['ip']) ? sanitize_text_field($_POST['ip']) : ''; */
+    /*     if (!filter_var($ip, FILTER_VALIDATE_IP)) { */
+    /*         wp_send_json_error(['message' => 'Alamat IP tidak valid.'], 400); */
+    /*     } */
+    /**/
+    /*     $response = wp_remote_get("http://ip-api.com/json/" . rawurlencode($ip) . "?fields=status,message,country,countryCode,regionName,city,isp,org", [ */
+    /*         'timeout' => 10, */
+    /*     ]); */
+    /**/
+    /*     if (is_wp_error($response)) { */
+    /*         wp_send_json_error(['message' => $response->get_error_message()], 500); */
+    /*     } */
+    /**/
+    /*     $body = json_decode(wp_remote_retrieve_body($response), true); */
+    /*     if (($body['status'] ?? 'fail') !== 'success') { */
+    /*         wp_send_json_error(['message' => $body['message'] ?? 'Lookup gagal.'], 400); */
+    /*     } */
+    /**/
+    /*     wp_send_json_success(['geo' => $body]); */
+    /* } */
+
+    private function check_permissions_and_nonce() {
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => 'Unauthorized'], 403);
+        }
+        check_ajax_referer('tigerroi_maintenance_nonce', 'security');
+    }
+
+    private function get_raw_table_status() {
+        global $wpdb;
+        $tables = $wpdb->get_results('SHOW TABLE STATUS', ARRAY_A);
+        
+        // Fallback jika 'SHOW TABLE STATUS' tidak diizinkan
+        if ($tables === null) {
+            $db_name = $wpdb->get_var('SELECT DATABASE()');
+            $tables = $wpdb->get_results($wpdb->prepare(
+                "SELECT TABLE_NAME as Name, ENGINE as Engine, DATA_LENGTH, INDEX_LENGTH, TABLE_ROWS as `Rows`
+                 FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s", $db_name
+            ), ARRAY_A);
+        }
+        return $tables;
+    }
+
+    private function format_table_status_data($raw_tables) {
+        if (empty($raw_tables)) return [];
+
+        global $wpdb;
+        $formatted_data = [];
+
+        foreach ($raw_tables as $table) {
+            $name = $table['Name'] ?? $table['TABLE_NAME'] ?? '';
+            if (!$name || strpos($name, $wpdb->prefix) !== 0) continue;
+
+            $data_size     = (float)($table['Data_length'] ?? $table['DATA_LENGTH'] ?? 0);
+            $index_size    = (float)($table['Index_length'] ?? $table['INDEX_LENGTH'] ?? 0);
+            $overhead_size = (float)($table['Data_free'] ?? 0);
+            $estimated     = (int)($table['Rows'] ?? $table['TABLE_ROWS'] ?? 0);
+
+            // InnoDB estimates are inaccurate. Use exact COUNT(*) only for tables < 10MB.
+            // Large tables (e.g. logs at 500MB) use the fast estimate to avoid timeout.
+            $is_large = $data_size > 10 * 1024 * 1024;
+            if ($is_large) {
+                $rows        = $estimated;
+                $rows_approx = true;
+            } else {
+                $rows        = (int)$wpdb->get_var("SELECT COUNT(*) FROM `{$name}`");
+                $rows_approx = false;
+            }
+
+            $formatted_data[] = [
+                'name'        => $name,
+                'rows'        => $rows,
+                'rows_approx' => $rows_approx,
+                'size'        => TigerROI_Helpers::format_bytes($data_size + $index_size),
+                'engine'      => $table['Engine'] ?? $table['ENGINE'] ?? '-',
+                'overhead'    => TigerROI_Helpers::format_bytes($overhead_size),
+            ];
+        }
+        return $formatted_data;
+    }
+
+    public function delete_revised_posts() {
+        $args = array(
+            'post_type' => 'post', 
+            'posts_per_page' => -1, 
+            'post_status' => 'any', 
+        );
+
+        $posts = get_posts($args);
+
+        foreach ($posts as $post) {
+            $revisions = wp_get_post_revisions($post->ID);
+            
+            if (!empty($revisions)) {
+                $latest_revision = array_shift($revisions);
+
+                wp_update_post(array(
+                    'ID' => $post->ID,
+                    'post_date' => $latest_revision->post_date,
+                    'post_title' => $latest_revision->post_title,
+                    'post_content' => $latest_revision->post_content,
+                    'post_excerpt' => $latest_revision->post_excerpt,
+                    'post_modified' => current_time('mysql'),
+                ));
+            }
+        }
+        return true;
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

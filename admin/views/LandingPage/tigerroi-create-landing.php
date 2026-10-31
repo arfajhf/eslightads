@@ -1,19 +1,914 @@
 <?php
+
+ini_set('display_errors', 1);
+error_reporting(E_ALL);
+
+// =========================================================================
+// FILE: tigerroi/admin/views/tigerroi-create-landing.php
+// =========================================================================
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Tampilan untuk halaman admin Buat LP Baru ( Create Landing Page )
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+
+add_action('admin_notices', function() {
+    $screen = get_current_screen();
+    echo '<div class="notice notice-warning is-dismissible"><p>ID Halaman ini adalah: <strong>' . esc_html($screen->id) . '</strong></p></div>';
+});
+
+// Menambahkan aset khusus untuk halaman ini
+add_action('admin_footer', function () {
+    $screen = get_current_screen();
+    if ('admin_page_tigerroi-create-landing' !== $screen->id) {
+        return;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+?>
+    <style>
+        .ntb-range-slider {
+            padding: 10px;
+            border: 1px solid #8c8f94;
+            border-radius: 4px;
+        }
+        .ntb-range-slider .slider-track {
+            margin: 10px 0;
+        }
+        .ntb-range-slider .ui-slider {
+            background: #e9e9e9;
+            border: none;
+            height: 6px;
+        }
+        .ntb-range-slider .ui-slider-range {
+            background: #007bff;
+        }
+        .ntb-range-slider .ui-slider-handle {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #007bff;
+            cursor: pointer;
+            top: -6px;
+        }
+        .ntb-range-slider .slider-inputs {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .ntb-range-slider .range-value-min, .ntb-range-slider .range-value-max {
+            width: 60px;
+            text-align: center;
+        }
+        .ntb-range-slider .range-separator {
+            font-weight: bold;
+        }
+        .ntb-form-row .ntb-form-group {
+                margin-bottom: 0; /* Hapus margin bawah default */
+        }
+
+        .ntb-form-group {
+            margin-bottom: 1rem;
+        }
+
+        .ntb-form-group label,
+        .form-label {
+            margin-bottom: 0.5rem;
+            display: block;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .select2-container {
+            width: 100% !important;
+        }
+    </style>
+    <script>
+        jQuery(document).ready(function($) {
+
+            // ===================================================================
+            // KODE UNTUK INTERAKSI UI (Slider, Repeater, Toggle, Modal, dll)
+            // ===================================================================
+
+            // Inisialisasi Range Sliders
+            $(".ntb-range-slider").each(function() {
+                const $sliderContainer = $(this);
+                const $slider = $sliderContainer.find(".slider-track");
+                const $minInput = $sliderContainer.find(".range-value-min");
+                const $maxInput = $sliderContainer.find(".range-value-max");
+                const minVal = parseInt($minInput.val(), 10);
+                const maxVal = parseInt($maxInput.val(), 10);
+                const dataMin = parseInt($slider.data('min'), 10);
+                const dataMax = parseInt($slider.data('max'), 10);
+
+                $slider.slider({
+                    range: true,
+                    min: dataMin,
+                    max: dataMax,
+                    values: [minVal, maxVal],
+                    slide: function(event, ui) {
+                        $minInput.val(ui.values[0]);
+                        $maxInput.val(ui.values[1]);
+                    }
+                });
+            });
+
+            // Sinkronisasi input angka dengan slider
+            $('.range-value-min, .range-value-max').on('change', function() {
+                const $input = $(this);
+                const $sliderContainer = $input.closest('.ntb-range-slider');
+                const $slider = $sliderContainer.find('.slider-track');
+                let minVal = parseInt($sliderContainer.find('.range-value-min').val(), 10);
+                let maxVal = parseInt($sliderContainer.find('.range-value-max').val(), 10);
+
+                if ($input.hasClass('range-value-min') && minVal > maxVal) {
+                    minVal = maxVal;
+                    $input.val(minVal);
+                }
+                if ($input.hasClass('range-value-max') && maxVal < minVal) {
+                    maxVal = minVal;
+                    $input.val(maxVal);
+                }
+
+                $slider.slider("values", [minVal, maxVal]);
+            });
+
+            // --- START: Logika Tambah/Hapus Input ---
+            function addRepeaterField(e) {
+                e.preventDefault();
+                const $link = $(this);
+                const containerId = $link.data('container');
+                const $container = $('#' + containerId);
+                const fieldName = $link.data('name');
+                const placeholder = $link.data('placeholder');
+                const acceptType = $link.data('accept');
+
+                const newField = `
+                    <div class="input-group flex mt-2">
+                        <input type="text" name="${fieldName}[]" class="form-control form-control block w-full p-2 text-gray-900 border rounded-lg bg-gray-50 text-xs focus:ring-blue-500 focus:border-blue-500" placeholder="${placeholder}">
+                        <input type="file" class="ntb-file-input" style="display: none;" accept="${acceptType}">
+                        <button class="text-white bg-blue-700 hover:bg-blue-800 focus:ring-1 focus:ring-blue-300 font-medium rounded-l-lg text-sm px-4 py-2 me-1 mb-0 ntb-media-btn" type="button">
+                            <span class="dashicons dashicons-cloud-upload"></span>
+                        </button>
+                        <button class="text-white bg-red-700 hover:bg-red-800 focus:ring-1 focus:ring-red-300 font-medium rounded-r-lg text-sm px-4 py-2 me-0 mb-0 ntb-remove-btn" type="button">
+                            <span class="dashicons dashicons-trash"></span>
+                        </button>
+                    </div>
+                `;
+                $container.append(newField);
+            }
+
+            function removeRepeaterField(e) {
+                e.preventDefault();
+                $(this).closest('.input-group').remove();
+            }
+
+            $('.ntb-add-repeater').on('click', addRepeaterField);
+            $(document).on('click', '.ntb-remove-btn', removeRepeaterField);
+
+            // --- END: Logika Tambah/Hapus Input ---
+
+            // --- START: Logika Toggle Advance ---
+            $('.ntb-advance-toggle input[type="checkbox"]').on('change', function() {
+                const $toggle = $(this);
+                const $formGroup = $toggle.closest('.ntb-form-group');
+                const $simpleView = $formGroup.find('.ntb-simple-view');
+                const $advanceView = $formGroup.find('.ntb-advance-view');
+
+                if ($toggle.is(':checked')) {
+                    $simpleView.hide();
+                    $advanceView.show();
+                } else {
+                    $simpleView.show();
+                    $advanceView.hide();
+                }
+            }).change();
+            // --- END: Logika Toggle Advance ---
+
+            // --- START: Logika Tombol Upload Media ---
+            // Memperbaiki selektor agar lebih spesifik dan berfungsi
+            $(document).on('click', '.ntb-media-btn', function(e) {
+                e.preventDefault();
+                $(this).closest('.input-group').find('.ntb-file-input').click();
+            });
+
+            $(document).on('change', '.ntb-file-input', function() {
+                const file = this.files[0];
+                if (file) {
+                    const $textInput = $(this).closest('.input-group').find('.form-control');
+                    $textInput.val(file.name);
+                }
+            });
+            // --- END: Logika Tombol Upload Media ---
+
+            // --- START: Logika Tombol Upload Media (BULK) ---
+            // Memperbaiki selektor agar lebih spesifik dan berfungsi
+            $(document).on('click', '.ntb-bulk-upload-btn', function(e) {
+                e.preventDefault();
+                $(this).siblings('.ntb-bulk-file-input').click();
+            });
+
+            $(document).on('change', '.ntb-bulk-file-input', function() {
+                const files = this.files;
+                if (files.length > 0) {
+                    let fileNames = [];
+                    for (let i = 0; i < files.length; i++) {
+                        fileNames.push(files[i].name);
+                    }
+                    const $textarea = $(this).siblings('textarea');
+                    $textarea.val(fileNames.join('\n'));
+                }
+            });
+            // --- END: Logika Tombol Upload Media (BULK) ---
+
+            // --- START: Logika Dapatkan URL Artikel dengan Modal ---
+                // Perbaikan untuk modal Bootstrap menjadi JS murni dan Tailwind
+                const modal = $('#getArticlesModal');
+                const getArticlesBtn = $('#ntb-get-articles-btn');
+                const submitArticlesBtn = $('#submit-get-articles');
+                const articleCountInput = $('#article_count');
+                const daftarArtikelTextarea = $('#daftar_artikel');
+
+                // Dapatkan elemen modal dan kontennya
+                const modalContent = $('#modal-content');
+
+                // Tambahkan event listener untuk menutup modal saat klik di luar
+                modal.on('click', function(event) {
+                    // Jika target klik adalah modal itu sendiri, bukan anak-anaknya
+                    if (!modalContent.is(event.target) && modalContent.has(event.target).length === 0) {
+                        modal.removeClass('flex').addClass('hidden');
+                    }
+                });
+
+                // Tambahkan event listener untuk tombol tutup
+                $('[data-bs-dismiss="modal"]').on('click', function() {
+                    modal.removeClass('flex').addClass('hidden');
+                });
+
+                // Tambahkan event listener untuk tombol buka modal
+                $('#ntb-get-articles-btn').on('click', function(e) {
+                    e.preventDefault();
+                    modal.removeClass('hidden').addClass('flex');
+                });
+
+                // 3. Kirim permintaan AJAX saat tombol di dalam modal diklik
+                submitArticlesBtn.on('click', function(e) {
+                    e.preventDefault();
+                    const originalText = getArticlesBtn.html();
+                    const articleCount = articleCountInput.val();
+
+                    // Tutup modal
+                    modal.removeClass('flex').addClass('hidden');
+
+                    // Tampilkan status loading
+                    getArticlesBtn.html('<span class="spinner is-active" style="float: left; margin-right: 5px;"></span> Memuat...');
+                    getArticlesBtn.prop('disabled', true);
+
+                    $.ajax({
+                        url: ajaxurl,
+                        type: 'POST',
+                        data: {
+                            action: 'tigerroi_get_published_posts',
+                            security: getArticlesBtn.data('nonce'),
+                            count: articleCount
+                        },
+                        success: function(response) {
+                            if (response.success) {
+                                const urls = response.data.join('\n');
+                                daftarArtikelTextarea.val(urls);
+                            } else {
+                                alert(response.data.message || 'Gagal mengambil data.');
+                            }
+                        },
+                        error: function() {
+                            alert('Terjadi kesalahan. Silakan coba lagi.');
+                        },
+                        complete: function() {
+                            // Kembalikan tombol ke keadaan semula
+                            getArticlesBtn.html(originalText);
+                            getArticlesBtn.prop('disabled', false);
+                        }
+                    });
+                });
+            // --- END: Logika Dapatkan URL Artikel ---
+
+            // --- START: Logika Tombol NOS ---
+            $('#ntb-nos-btn').on('click', function(e) {
+                e.preventDefault();
+
+                // Set Rentang Waktu Refresh Otomatis to 16-20
+                $('input[name="ntb_waktu_refresh_max"]').val(20).trigger('change');
+                $('input[name="ntb_waktu_refresh_min"]').val(16).trigger('change');
+
+                // Set Rentang Waktu Jeda Video to 0-0
+                $('input[name="ntb_jeda_video_min"]').val(0).trigger('change');
+                $('input[name="ntb_jeda_video_max"]').val(0).trigger('change');
+
+                // Show visual feedback
+                const originalText = $(this).html();
+                $(this).html('<span class="dashicons dashicons-saved"></span> NOS Applied!');
+                setTimeout(() => {
+                    $(this).html(originalText);
+                }, 1500);
+            });
+            // --- END: Logika Tombol NOS ---
+
+            $('#custom-template-builder').select2({
+                placeholder: 'Pilih beberapa template',
+                allowClear: true
+            });
+
+            $('#template').change(function() {
+                let template = $(this).val();
+                if (template === 'CustomHTML') {
+                    $('#custom-template-builder-parent').removeClass('hidden')
+                } else {
+                    $('#custom-template-builder-parent').addClass('hidden')
+                    $('#custom-template-builder').val(null).trigger('change')
+                }
+            });
+
+            $('select[name="ntb_judul"]').change(function() {
+                let value = $(this).val()
+                if (value && value === 'auto') {
+                    $('#judul_manual').val('')
+                    $('#judul_manual').prop('disabled', true)
+                }
+                if (value && value === 'manual') {
+                    $('#judul_manual').val('Watch Now')
+                    $('#judul_manual').prop('disabled', false)
+                }
+            })
+
+            // --- LOGIKA SUBMIT FORM KE API ---
+            const $form = $('#ntb-create-lp-form');
+            $form.on('submit', function(e) {
+                e.preventDefault(); // Mencegah form submit cara lama (reload halaman)
+
+                const $submitButton = $('#ntb-submit-btn');
+                const originalButtonText = $submitButton.html();
+
+                let video_urls;
+                let universal_image_urls;
+                let isBulkVideo = $('#ntb_video_advance').is(':checked');
+                let isBulkImage = $('#ntb_gambar_advance').is(':checked');
+
+                if (isBulkVideo) {
+                    video_urls = $('textarea[name="ntb_url_video_bulk"]').val();
+                    video_urls = video_urls.split('\n').filter(url => url.trim() !== '');
+                } else {
+                    video_urls = $('input[name="ntb_url_video[]"]').map((_, el) => $(el).val()).get().filter(url => url);
+                }
+
+                if (isBulkImage) {
+                    universal_image_urls = $('textarea[name="ntb_url_gambar_bulk"]').val();
+                    universal_image_urls = universal_image_urls.split('\n').filter(url => url.trim() !== '');
+                } else {
+                    universal_image_urls = $('input[name="ntb_url_gambar[]"]').map((_, el) => $(el).val()).get().filter(url => url);
+                }
+                // Tampilkan status loading di tombol
+                $submitButton.html('<span class="spinner is-active" style="float: left; margin-top: 4px;"></span> Menyimpan...');
+                $submitButton.prop('disabled', true);
+
+
+                // 1. Kumpulkan semua data dari form
+                let custom_template_builder = JSON.stringify($('#custom-template-builder').val() || []);
+
+                const formData = {
+                    // Data Umum
+                    slug: $('#slug').val(),
+                    status: '1', // Default status saat dibuat
+                    title: $('#judul_manual').val(),
+                    title_option: $('#judul option:selected').val(),
+                    template_name: $('#template option:selected').text().trim(),
+                    template_file: $('#template').val(), // Mengambil dari atribut 'value' di <option>
+
+                    // Deskripsi & Keywords
+                    description_option: $('#deskripsi option:selected').val(),
+                    description: $('textarea[name="ntb_deskripsi_manual"]').val() || '',
+                    inject_keywords: $('textarea[name="ntb_inject_keywords"]').val(),
+
+                    // Konten & URL
+                    post_urls: $('textarea[name="ntb_daftar_artikel"]').val(),
+                    video_urls,
+                    universal_image_urls,
+                    landing_image_urls: '', // Default kosong, bisa diisi jika ada inputnya
+                    number_images_displayed: parseInt($('input[name="ntb_jumlah_gambar"]').val(), 10) || 0,
+
+                    // Pengaturan Redirect & Tampilan
+                    redirect_post_option: $('#url_pengalihan option:selected').val(),
+                    timer_auto_refresh: `${$('input[name="ntb_waktu_refresh_min"]').val()}-${$('input[name="ntb_waktu_refresh_max"]').val()}`,
+                    auto_refresh_option: $('#auto_refresh option:selected').val(),
+                    protect_elementor: $('#proteksi_fitur option:selected').val(),
+                    referrer_option: $('#kontrol_penujuk option:selected').val(),
+                    device_view: $('#tampilan_perangkat option:selected').val(),
+                    videos_floating_option: $('#video_melayang option:selected').val(),
+                    timer_auto_pause_video: `${$('input[name="ntb_jeda_video_min"]').val()}-${$('input[name="ntb_jeda_video_max"]').val()}`,
+
+                    // Lainnya
+                    parameter_key: $('input[name="ntb_param_key"]').val(),
+                    parameter_value: $('input[name="ntb_param_value"]').val(),
+                    cloaking_url: $('input[name="ntb_cloaking_url"]').val(),
+                    custom_html: '', // Default kosong, bisa diisi jika ada inputnya
+                    custom_template_builder, // Default '[]'
+
+                    // Field Randomizer (biasanya di-set default)
+                    random_template_method: 'random',
+                    random_template_file: '[]',
+                    random_template_file_afs: '[]',
+                    max_refresh: $('input[name="ntb_max_refresh"]').val(),
+                };
+
+                console.log('Data yang akan dikirim:', formData);
+
+                // 2. Kirim data ke API menggunakan Fetch
+                const apiUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/create.landing.php')); ?>';
+
+                fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(formData)
+                    })
+                    .then(response => {
+                        if (!response.ok) {
+                            return response.json().then(err => {
+                                throw new Error(err.message || 'Terjadi kesalahan jaringan.');
+                            });
+                        }
+                        return response.json();
+                    })
+                    .then(data => {
+                        alert('Sukses! ' + data.message);
+                        // Arahkan ke halaman utama Landing Page setelah sukses
+                        window.location.href = '<?php echo esc_url(admin_url('admin.php?page=tigerroi-landing-page')); ?>';
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Gagal! ' + error.message);
+                    })
+                    .finally(() => {
+                        // Kembalikan tombol ke keadaan semula
+                        $submitButton.html(originalButtonText);
+                        $submitButton.prop('disabled', false);
+                    });
+            });
+        });
+    </script>
+
+    <script>
+        jQuery(function($) {
+            const slugInput = $('#slug');
+
+            // Pastikan elemen input slug ada
+            if (slugInput.length === 0) {
+                return;
+            }
+
+            // Hanya generate otomatis jika input masih kosong (untuk halaman "Buat Baru")
+            if (slugInput.val().trim() !== '') {
+                return;
+            }
+
+            /**
+             * Fungsi baru untuk memeriksa keunikan slug via WordPress AJAX.
+             */
+            async function isSlugUnique(slug) {
+                try {
+                    // Siapkan data untuk dikirim
+                    const formData = new URLSearchParams();
+                    formData.append('action', 'tigerroi_check_slug');
+                    formData.append('security', '<?php echo wp_create_nonce("ntb_slug_check_nonce"); ?>');
+                    formData.append('slug', slug);
+
+                    // Kirim request ke 'ajaxurl' (variabel global WordPress)
+                    const response = await fetch(ajaxurl, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    if (!response.ok) {
+                        console.error("Network response was not ok for slug check.");
+                        return false;
+                    }
+
+                    const data = await response.json();
+
+                    // Cek jika AJAX call-nya sendiri sukses, LALU cek data 'unique'
+                    return data.success === true && data.data.unique === true;
+
+                } catch (error) {
+                    console.error('Error saat memeriksa slug:', error);
+                    return false; // Anggap tidak unik jika ada error
+                }
+            }
+
+            /**
+             * Fungsi utama untuk generate dan validasi (tidak berubah)
+             */
+            async function initializeUniqueSlug() {
+                let attempts = 0;
+                const maxAttempts = 50;
+
+                slugInput.attr("placeholder", "Membuat slug unik...");
+
+                while (attempts < maxAttempts) {
+                    let generatedSlug = Math.random().toString(36).substring(2, 10);
+
+                    let isUnique = await isSlugUnique(generatedSlug);
+                    if (isUnique) {
+                        console.log(`Slug unik berhasil dibuat: ${generatedSlug}`);
+                        slugInput.val(generatedSlug);
+                        slugInput.attr("placeholder", "mrSc0li"); // Kembalikan placeholder semula
+                        $('#parameter_key').val(getRandomAlphabetForParameter(6))
+                        $('#parameter_value').val(getRandomAlphabetForParameter(4))
+
+                        return; // Selesai
+                    }
+                    attempts++;
+                }
+
+                console.error('Gagal membuat slug unik secara otomatis.');
+                slugInput.val('gagal-otomatis-' + Date.now());
+            }
+            function getRandomAlphabetForParameter(length = 4) {
+                const letters = 'abcdefghijklmnopqrstuvwxyz';
+                let result = '';
+                for (let i = 0; i < length; i++) {
+                    const randomIndex = Math.floor(Math.random() * letters.length);
+                    result += letters[randomIndex];
+                }
+                return result;
+            }
+            // Langsung jalankan fungsi utama
+            initializeUniqueSlug();
+        });
+    </script>
+<?php
+});
+?>
+<div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
+
+    <!-- Navbar -->
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <!-- START: Breadcrumb Kustom -->
+    <nav class="flex my-4 mx-5 px-5 py-4 !text-slate-800 dark:!text-slate-300 border border-slate-200/80 dark:border-slate-800/80 rounded-2xl bg-white dark:bg-[#0f172a] shadow-sm transition-colors duration-300" aria-label="Breadcrumb">
+        <div class="inline-flex items-center space-x-1 md:space-x-2 rtl:space-x-reverse">
+            <div aria-current="page">
+                <div class="flex items-center">
+                    <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/icon.png';?>" alt="" class="w-5 invert dark:invert-0">
+                </div>
+            </div>
+            <div class="inline-flex items-center !text-slate-800 dark:!text-slate-300">
+                <svg class="rtl:rotate-180 block w-3 h-3 mx-1 font-bold" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 9 4-4-4-4"/>
+                </svg>
+                <a href="<?php echo esc_url(admin_url('admin.php?page=tigerroi-landing-page')); ?>" class="inline-flex items-center text-lg font-bold !text-slate-800 dark:!text-slate-200 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors">
+                    <svg class="w-6 h-6 mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M6 5a2 2 0 0 1 2-2h4.157a2 2 0 0 1 1.656.879L15.249 6H19a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2v-5a3 3 0 0 0-3-3h-3.22l-1.14-1.682A3 3 0 0 0 9.157 6H6V5Z" clip-rule="evenodd"/>
+                        <path fill-rule="evenodd" d="M3 9a2 2 0 0 1 2-2h4.157a2 2 0 0 1 1.656.879L12.249 10H3V9Zm0 3v7a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-7H3Z" clip-rule="evenodd"/>
+                    </svg>
+                    Manajemen
+                </a>
+            </div>
+            <div class="inline-flex items-center !text-slate-800 dark:!text-slate-300">
+                <svg class="rtl:rotate-180 block w-3 h-3 mx-1 font-bold" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 6 10">
+                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m1 9 4-4-4-4"/>
+                </svg>
+                <a href="#" class="inline-flex items-center text-lg font-bold !text-indigo-600 dark:!text-indigo-400">
+                    <svg class="w-6 h-6 mr-1" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path fill-rule="evenodd" d="M5 4a2 2 0 0 0-2 2v1h10.968l-1.9-2.28A2 2 0 0 0 10.532 4H5ZM3 19V9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Zm9-8.5a1 1 0 0 1 1 1V13h1.5a1 1 0 1 1 0 2H13v1.5a1 1 0 1 1-2 0V15H9.5a1 1 0 1 1 0-2H11v-1.5a1 1 0 0 1 1-1Z" clip-rule="evenodd"/>
+                    </svg>
+                    Buat LP Baru
+                </a>
+            </div>
+        </div>
+    </nav>
+    <!-- END: Breadcrumb Kustom -->
+
+    <!-- START: Form Buat LP Baru -->
+    <div class="bg-white border border-slate-200/80 rounded-2xl p-6 lg:p-8 mt-4 mx-5 shadow-sm dark:bg-[#0f172a] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300">
+        <h1 class="text-2xl font-black !text-slate-800 dark:!text-white tracking-tight mb-2">Buat LP Baru</h1>
+        <p class="text-sm !text-slate-500 dark:!text-slate-400 mb-6">
+            Halaman ini digunakan untuk merakit Landing Page baru beserta payload trafik. Pastikan Anda mengisi semua kolom.<br>
+            <span class="inline-block mt-2 bg-amber-100/50 text-amber-700 dark:bg-amber-500/10 dark:text-amber-400 text-xs font-bold px-2.5 py-1 rounded-md ring-1 ring-inset ring-amber-500/20">
+                Note : Tanda Bintang (*) wajib diisi.
+            </span>
+        </p>
+        <hr class="border-slate-100 dark:border-slate-800/80 mb-6">
+
+        <form method="post" action="" id="ntb-create-lp-form">
+            <?php wp_nonce_field('ntb_save_lp_action', 'ntb_save_lp_nonce'); ?>
+            <div class="grid grid-cols-1 gap-2 mb-2">
+                <div class="ntb-form-group hidden" id="custom-template-builder-parent">
+                    <?php
+                        global $wpdb;
+                        $table_name = $wpdb->prefix. TIGERROI_DB_PREFIX. 'template_builder';
+                        $templates = $wpdb->get_results("SELECT id, name FROM $table_name");
+                    ?>
+                    <label for="custom-template-builder" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Custom Template <span class="text-red-600">*</span></label>
+                    <select id="custom-template-builder" name="ntb_custom_template_builder" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 w-full block p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors select2-hidden-accessible" multiple="multiple" data-placeholder="Pilih beberapa template">
+                        <?php if ($templates): ?>
+                            <?php foreach ($templates as $template): ?>
+                                <option value="<?php echo esc_attr($template->id); ?>"><?php echo esc_html($template->name); ?></option>
+                            <?php endforeach; ?>
+                        <?php else: ?>
+                            <option value="">No templates available</option>
+                        <?php endif; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <!-- Template, URL Pengalihan, Cloaking URL, Kontrol Penujuk, Judul, Judul Manual, Deskripsi, Deskripsi Manual, Tampilan Perangkat, Slug, Parameter, Auto Refresh, Jumlah Gambar Ditampilkan, Video Melayang, Proteksi, Inject-->
+                    <div class="grid grid-flow-col grid-rows-8 gap-2">
+                        <div>
+                            <label for="template" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">
+                                Template <span class="text-red-600">*</span>
+                            </label>
+                            <select id="template" name="ntb_template" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                    <option value="UniversalLongScreenshot">Universal (Long screenshot)</option>
+                                    <option value="CustomHTML">Custom Template</option>
+                                    <option value="FakeHub">FakeHub</option>
+                                    <option value="LiveStream">Live Stream</option>
+                                    <option value="Netflix">Netflix Home</option>
+                                    <option value="NetflixPlayer">Netflix Player</option>
+                                    <option value="MoviesHub">MoviesHub</option>
+                                    <option value="Movie123">Movie123</option>
+                                    <option value="CornHub">CornHub</option>
+                                    <option value="Hubtiful">Hubtiful</option>
+                                    <option value="SimpleHub">SimpleHub</option>
+                                    <option value="YoutubeCloneBootstrap">Youtube Clone (Bootstrap)</option>
+                                    <option value="YoutubeCloneMaterialDesign">Youtube Clone (Material Design)</option>
+                                    <option value="FikFap">FikFap</option>
+                                    <option value="reelsmunkey">Reelsmunkey</option>
+                                    <option value="povr">povr</option>
+                                    <option value="xvideos">xvideos</option>
+                                    <option value="__random__">Random</option>
+                                    <option value="__afs__">AFS (AdSense for Search)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="url_pengalihan" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">URL Pengalihan <span class="text-red-600">*</span></label>
+                            <select id="url_pengalihan" name="ntb_url_pengalihan" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="custom">Gunakan URL dari Daftar Artikel (Acak)</option>
+                                <option value="cloaking_url">Gunakan URL Cloaking Utama</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="cloaking_url" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Cloaking URL <span class="text-red-600">*</span></label>
+                            <input type="text" id="cloaking_url" name="ntb_cloaking_url" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400" placeholder="https://www.google.com/" autofocus>
+                        </div>
+                        <div>
+                            <label for="kontrol_penujuk" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Kontrol Penujuk <span class="text-red-600">*</span></label>
+                            <select id="kontrol_penujuk" name="ntb_kontrol_penujuk" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="off">Izinkan Semua Trafik</option>
+                                <option value="notempty">Hanya Trafik Dengan refferer</option>
+                                <option value="fbads">Hanya Facebook Ads</option>
+                                <option value="googleads">Hanya Google Ads</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="judul" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Judul <span class="text-red-600">*</span></label>
+                            <select id="judul" name="ntb_judul" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="auto" selected>Judul Otomatis</option>
+                                <option value="manual">Isi Manual (rekomendasi)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="judul_manual" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Judul Manual</label>
+                            <input type="text" id="judul_manual" name="ntb_judul_manual" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800" placeholder="Watch Now Videos" value="Watch Now Videos">
+                        </div>
+                        <div>
+                            <label for="deskripsi" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Deskripsi <span class="text-red-600">*</span></label>
+                            <select id="deskripsi" name="ntb_deskripsi" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="auto">Deskripsi Otomatis</option>
+                                <option value="custom" selected>isi Manual (Rekomendasi)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="deskripsi_manual" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Deskripsi Manual</label>
+                            <textarea id="deskripsi_manual" name="ntb_deskripsi_manual" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-3 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400 disabled:opacity-50 disabled:bg-slate-100 dark:disabled:bg-slate-800" rows="2" placeholder="Tuliskan Deskripsi Manual Disini..."></textarea>
+                        </div>
+                        <div>
+                            <label for="tampilan_perangkat" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">
+                                Tampilan Perangkat <span class="text-red-600">*</span>
+                            </label>
+                            <select id="tampilan_perangkat" name="ntb_tampilan_perangkat" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="semua" >Semua Perangkat (kecuali Bot)</option>
+                                <option value="fb_browser">Hanya Browser FB/IG</option>
+                                <option value="ponsel" selected>Hanya Ponsel</option>
+                                <option value="desktop">Hanya Desktop</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="slug" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Slug <span class="text-red-600">*</span></label>
+                            <input type="text" id="slug" name="ntb_slug" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400" placeholder="Membuat slug unik..." required>
+                        </div>
+                        <div>
+                            <label for="parameter" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Parameter <span class="text-red-600">*</span></label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <input type="text" id="parameter_key" name="ntb_param_key" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400" placeholder="target" required>
+                                <input type="text" id="parameter_value" name="ntb_param_value" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400" placeholder="200">
+                            </div>
+                        </div>
+                        <div>
+                            <label for="auto_refresh" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Auto Refresh <span class="text-red-600">*</span></label>
+                            <select id="auto_refresh" name="ntb_auto_refresh" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="on_load">Ketika halaman dimuat</option>
+                                <option value="off">Jangan Refresh</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="jumlah_gambar" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Jumlah Gambar Ditampilkan <span class="text-red-600">*</span></label>
+                            <input type="number" id="jumlah_gambar" name="ntb_jumlah_gambar" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" placeholder="10" value="10" required>
+                        </div>
+                        <div>
+                            <label for="video_melayang" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Video Melayang <span class="text-red-600">*</span></label>
+                            <select id="video_melayang" name="ntb_video_melayang" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="on">On</option>
+                                <option value="off">Off</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="proteksi_fitur" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Proteksi inspeksi elemen  <small class="text-[60%] font-medium me-2 px-2.5 py-0.5 rounded-sm bg-red-100 text-red-500 dark:bg-red-500/10 dark:text-red-400"> { Margin of error 1.2% } </small></label>
+                            <select id="proteksi_fitur" name="ntb_proteksi_fitur" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors">
+                                <option value="on">Aktifkan (Pause Debugger)</option>
+                                <option value="off" selected>Nonaktifkan</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="inject_keywords" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Inject Keywords</label>
+                            <textarea id="inject_keywords" name="ntb_inject_keywords" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-3 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors placeholder:text-slate-400" rows="2" placeholder="Pisahkan dengan koma | keyword1,keyword"></textarea>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <!-- Jeda Video, Refresh Otomatis, URL Video, URL Gambar -->
+                    <div>
+                        <label class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Rentang Waktu Jeda Video (0-30 Detik)</label>
+                        <div class="ntb-range-slider my-2 ring-1 ring-inset ring-slate-200 dark:ring-slate-700/80 rounded-lg p-2 bg-slate-50/50 dark:bg-slate-800/50">
+                            <div class="slider-track" data-min="0" data-max="30"></div>
+                            <div class="slider-inputs">
+                                <input type="number" name="ntb_jeda_video_min" class="form-control range-value-min bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="10">
+                                <span class="range-separator text-slate-400 dark:text-slate-500 flex gap-1 mx-2">
+                                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12l4-4m-4 4 4 4"/>
+                                    </svg>
+                                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m14 0-4 4m4-4-4-4"/>
+                                    </svg>
+                                </span>
+                                <input type="number" name="ntb_jeda_video_max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="15">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Rentang Waktu Refresh Otomatis (0-30 Detik)</label>
+                        <div class="ntb-range-slider my-2 ring-1 ring-inset ring-slate-200 dark:ring-slate-700/80 rounded-lg p-2 bg-slate-50/50 dark:bg-slate-800/50">
+                            <div class="slider-track" data-min="0" data-max="30"></div>
+                            <div class="slider-inputs">
+                                <input type="number" name="ntb_waktu_refresh_min" class="form-control range-value-min bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="0">
+                                <span class="range-separator text-slate-400 dark:text-slate-500 flex gap-1 mx-2">
+                                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12l4-4m-4 4 4 4"/>
+                                    </svg>
+                                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                                    <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m14 0-4 4m4-4-4-4"/>
+                                    </svg>
+                                </span>
+                                <input type="number" name="ntb_waktu_refresh_max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3 mt-6">
+                        <button type="button" id="ntb-nos-btn" class="w-full text-white bg-emerald-500 hover:bg-emerald-600 focus:ring-4 focus:ring-emerald-500/30 font-bold rounded-xl text-sm px-5 py-3 focus:outline-none transition-all duration-300 shadow-sm shadow-emerald-500/20 active:translate-y-0.5">
+                            NOS KEUN 🚀
+                        </button>
+                    </div>
+                    <div class="mb-4">
+                        <label for="max_refresh" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Maksimal Refresh Otomatis<span class="text-red-600">*</span></label>
+                        <input type="number" id="max_refresh" name="ntb_max_refresh" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" placeholder="3" value="3" required>
+                    </div>
+                    <div class="ntb-form-group bg-slate-50/50 dark:bg-slate-800/20 p-4 rounded-xl border border-slate-200 dark:border-slate-700/80 mb-4">
+                        <label class="block mb-3 text-sm font-semibold !text-slate-800 dark:!text-slate-200">Konfigurasi URL Video</label>
+                        <div class="ntb-simple-view">
+                            <div id="ntb-video-urls-container" class="space-y-2">
+                                <div class="input-group flex rounded-xl shadow-sm">
+                                    <input type="text" name="ntb_url_video[]" class="form-control block w-full p-2.5 !text-slate-900 border border-slate-300 rounded-l-xl bg-white dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 text-sm focus:ring-indigo-500 focus:border-indigo-500 transition-colors" placeholder="https://example.com/video.mp4">
+                                    <input type="file" class="ntb-file-input" style="display: none;" accept="video/*">
+                                    <button class="text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/30 font-medium rounded-r-xl text-sm px-5 py-2.5 m-0 transition-colors ntb-media-btn" type="button">
+                                        <span class="dashicons dashicons-cloud-upload"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ntb-advance-view" style="display: none;">
+                            <button class="w-full text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 font-semibold rounded-xl text-sm px-5 py-3 focus:outline-none mb-3 transition-colors ntb-bulk-upload-btn border border-indigo-200 dark:border-indigo-500/20 dashed" type="button"><span class="dashicons dashicons-cloud-upload mr-2"></span> Upload Video Massal</button>
+                            <input type="file" class="ntb-bulk-file-input" style="display: none;" accept="video/*" multiple>
+                            <textarea name="ntb_url_video_bulk" class="form-control block w-full p-3 !text-slate-900 border border-slate-300 rounded-xl bg-white dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 text-sm focus:ring-indigo-500 focus:border-indigo-500 transition-colors" rows="4" placeholder="Contoh:&#10;https://example.com/video.mp4&#10;https://example.com/video2.mp4"></textarea>
+                        </div>
+
+                        <div class="ntb-field-footer mt-4 px-1 flex flex-wrap gap-3 justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-3">
+                            <a href="#" class="ntb-add-repeater text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium text-sm transition-colors flex items-center gap-1" data-container="ntb-video-urls-container" data-name="ntb_url_video" data-placeholder="https://example.com/video.mp4" data-accept="video/*">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg> 
+                                Tambah Video
+                            </a>
+                            <div class="ntb-advance-toggle flex items-center space-x-2 text-sm font-medium !text-slate-600 dark:!text-slate-400">
+                                <span class="">Mode Advance</span>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" value="" class="sr-only peer" name="ntb_video_advance" id="ntb_video_advance" checked>
+                                    <div class="relative w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="ntb-form-group bg-slate-50/50 dark:bg-slate-800/20 p-4 rounded-xl border border-slate-200 dark:border-slate-700/80">
+                        <label class="block mb-3 text-sm font-semibold !text-slate-800 dark:!text-slate-200">Konfigurasi URL Gambar <a href="#" class="sample-link ml-2 text-xs font-normal text-indigo-600 dark:text-indigo-400 underlne hover:underline">(Lihat Sample)</a></label>
+                        <div class="ntb-simple-view">
+                            <div id="ntb-image-urls-container" class="space-y-2">
+                                <div class="input-group flex rounded-xl shadow-sm">
+                                    <input type="text" name="ntb_url_gambar[]" class="form-control block w-full p-2.5 !text-slate-900 border border-slate-300 rounded-l-xl bg-white dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 text-sm focus:ring-indigo-500 focus:border-indigo-500 transition-colors" placeholder="https://example.com/image.jpg">
+                                    <input type="file" class="ntb-file-input" style="display: none;" accept="image/*">
+                                    <button class="text-white bg-indigo-600 hover:bg-indigo-700 focus:ring-4 focus:ring-indigo-500/30 font-medium rounded-r-xl text-sm px-5 py-2.5 m-0 transition-colors ntb-media-btn" type="button">
+                                        <span class="dashicons dashicons-cloud-upload"></span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="ntb-advance-view" style="display: none;">
+                            <button class="w-full text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 dark:bg-indigo-500/10 dark:text-indigo-400 dark:hover:bg-indigo-500/20 font-semibold rounded-xl text-sm px-5 py-3 focus:outline-none mb-3 transition-colors ntb-bulk-upload-btn border border-indigo-200 dark:border-indigo-500/20 dashed" type="button"><span class="dashicons dashicons-cloud-upload mr-2"></span> Upload Image Massal</button>
+                            <input type="file" class="ntb-bulk-file-input" style="display: none;" accept="image/*" multiple>
+                            <textarea name="ntb_url_gambar_bulk" class="form-control block w-full p-3 !text-slate-900 border border-slate-300 rounded-xl bg-white dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 text-sm focus:ring-indigo-500 focus:border-indigo-500 transition-colors" rows="4" placeholder="Contoh:&#10;https://example.com/image1.jpg&#10;https://example.com/image2.jpg"></textarea>
+                        </div>
+                        <div class="ntb-field-footer mt-4 px-1 flex flex-wrap gap-3 justify-between items-center border-t border-slate-200 dark:border-slate-700 pt-3">
+                            <a href="#" class="ntb-add-repeater text-indigo-600 dark:text-indigo-400 hover:text-indigo-800 dark:hover:text-indigo-300 font-medium text-sm transition-colors flex items-center gap-1" data-container="ntb-image-urls-container" data-name="ntb_url_gambar" data-placeholder="https://example.com/image.jpg" data-accept="image/*">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                                Tambah Gambar
+                            </a>
+                            <div class="ntb-advance-toggle flex items-center space-x-2 text-sm font-medium !text-slate-600 dark:!text-slate-400">
+                                <span>Mode Advance</span>
+                                <label class="inline-flex items-center cursor-pointer">
+                                    <input type="checkbox" value="" class="sr-only peer" name="ntb_gambar_advance" id="ntb_gambar_advance" checked>
+                                    <div class="relative w-11 h-6 bg-slate-300 peer-focus:outline-none rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-600"></div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 gap-2 mt-8 mb-4">
+                <div class="ntb-form-group bg-slate-50 border border-slate-200 dark:bg-slate-900 dark:border-slate-800 p-5 rounded-xl">
+                    <div class="ntb-field-header flex flex-col md:flex-row md:items-center justify-between gap-4 mb-4">
+                        <label for="daftar_artikel" class="text-sm font-semibold !text-slate-800 dark:!text-slate-200">Daftar URL Artikel <span class="text-red-600">*</span></label>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="ntb-get-articles-btn" class="inline-flex items-center font-bold focus:outline-none text-white bg-amber-500 hover:bg-amber-600 focus:ring-4 focus:ring-amber-500/30 rounded-lg text-sm px-4 py-2 transition-colors ntb-header-btn shadow-sm" type="button" data-nonce="<?php echo wp_create_nonce('ntb_get_articles_nonce'); ?>">
+                                <span class="dashicons dashicons-admin-links mr-1"></span> Dapatkan URL Artikel
+                            </button>
+                            <button class="inline-flex items-center font-bold focus:outline-none text-indigo-600 bg-indigo-50 hover:bg-indigo-100 dark:text-indigo-400 dark:bg-indigo-500/10 dark:hover:bg-indigo-500/20 focus:ring-4 focus:ring-indigo-500/20 rounded-lg text-sm px-4 py-2 transition-colors ntb-header-btn border border-indigo-200 dark:border-indigo-800/50" type="button">
+                                <span class="dashicons dashicons-search mr-1"></span> Dapatkan Link SEO
+                            </button>
+                        </div>
+                    </div>
+                    <textarea id="daftar_artikel" name="ntb_daftar_artikel" class="form-control block w-full p-4 !text-slate-900 border border-slate-300 rounded-xl bg-white dark:bg-[#0f172a] dark:border-slate-700 dark:!text-slate-300 text-sm focus:ring-indigo-500 focus:border-indigo-500 transition-colors shadow-inner" rows="6" placeholder="Klik tombol 'Dapatkan URL Artikel' untuk mengisi otomatis..."></textarea>
+                </div>
+            </div>
+            <hr class="border-slate-100 dark:border-slate-800/80 my-6">
+            <div class="ntb-form-footer mb-2 mt-6 flex justify-end gap-3">
+                <a href="<?php echo esc_url(admin_url('admin.php?page=tigerroi-landing-page')); ?>" class="bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600 font-bold py-2.5 px-5 rounded-xl flex items-center gap-2 transition-colors shadow-sm">
+                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none" viewBox="0 0 24 24">
+                        <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="m17 16-4-4 4-4m-6 8-4-4 4-4"/>
+                    </svg>
+                    Batal
+                </a>
+                <button type="submit" id="ntb-submit-btn" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform active:scale-95 shadow-md shadow-indigo-600/20">
+                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                        <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+                    </svg>
+                    Simpan Landing Page
+                </button>
+            </div>
+        </form>
+    </div>
+    <?php include "getArticlesModalLabel.php"; ?>
+</div>
+<?php
+    // Memuat file CSS kustom untuk halaman ini
+    include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php";
+?>
+
+<script> 
+document.addEventListener('DOMContentLoaded', () => {
+    const base_url = 'https://asset.adsgo.live'
+    const defaultVideos = document.querySelector('textarea[name="ntb_url_video_bulk"]');
+    const defaultImages = document.querySelector('textarea[name="ntb_url_gambar_bulk"]');
+
+    defaultVideos.value = Array.from({ length: 120 }, (_, index) => { const num = String(index + 1); return `${base_url}/m3u8/xx${num}/master.m3u8`; }).join('\n');
+    defaultImages.value = Array.from({ length: 30 }, (_, index) => `${base_url}/pictures/${index+1 <= 9 ? `0${index+1}` : index+1}.webp`).join('\n');
+});
+</script>

@@ -3,17 +3,84 @@
  * TigerROI Protected Module (AES-256)
  * Copyright (c) TigerROI
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+?>
+<footer class="bg-slate-100 border-t border-slate-200 text-slate-600 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400 p-4 mr-5 mb-5 rounded-2xl shadow-sm transition-colors duration-300">
+    <div class="flex items-center justify-center text-sm font-medium">
+        <img src="<?= TIGERROI_PLUGIN_URL . 'assets/images/TigerROINoBG.png?v=' . TIGERROI_VERSION; ?>" 
+             onerror="if(!this.dataset.failed){this.dataset.failed='1'; this.src='<?= TIGERROI_PLUGIN_URL . 'assets/images/TigerROI.png?v=' . TIGERROI_VERSION; ?>'; this.className='w-32 mx-2 drop-shadow-sm rounded';}" 
+             alt="TigerROI" 
+             class="w-32 mx-2 drop-shadow-sm invert dark:invert-0 dark:brightness-110">
+        ™. All Rights Reserved.
+    </div>
+</footer>
+
+<!-- Load Google Fonts explicitly -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300..800;1,300..800&display=swap" rel="stylesheet">
+
+<style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    
+    #ntb-lp-builder, 
+    #ntb-lp-builder * {
+        font-family: 'Plus Jakarta Sans', sans-serif !important;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+    
+    /* Utility to hide ugly WP borders */
+    #ntb-lp-builder .postbox {
+        border: none !important;
+        box-shadow: none !important;
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const rootElement = document.getElementById('ntb-lp-builder');
+    if (!rootElement) return;
+
+    const themeToggleBtn = document.getElementById('theme-toggle');
+    const darkIcon = document.getElementById('theme-toggle-dark-icon');
+    const lightIcon = document.getElementById('theme-toggle-light-icon');
+
+    // Cek preferensi user saat inisialisasi
+    const initTheme = () => {
+        if (localStorage.getItem('color-theme') === 'dark' || (!('color-theme' in localStorage) && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+            rootElement.classList.add('dark');
+            if (lightIcon) lightIcon.classList.remove('hidden');
+        } else {
+            rootElement.classList.remove('dark');
+            if (darkIcon) darkIcon.classList.remove('hidden');
+        }
+    };
+
+    initTheme();
+
+    if (themeToggleBtn) {
+        themeToggleBtn.addEventListener('click', () => {
+            // Toggle icons
+            darkIcon.classList.toggle('hidden');
+            lightIcon.classList.toggle('hidden');
+
+            // Set preferensi
+            if (localStorage.getItem('color-theme')) {
+                if (localStorage.getItem('color-theme') === 'light') {
+                    rootElement.classList.add('dark');
+                    localStorage.setItem('color-theme', 'dark');
+                } else {
+                    rootElement.classList.remove('dark');
+                    localStorage.setItem('color-theme', 'light');
+                }
+            } else {
+                if (rootElement.classList.contains('dark')) {
+                    rootElement.classList.remove('dark');
+                    localStorage.setItem('color-theme', 'light');
+                } else {
+                    rootElement.classList.add('dark');
+                    localStorage.setItem('color-theme', 'dark');
+                }
+            }
+        });
     }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('8GHmTFiEHY5riBCmNP/6qkDpMl+9Si0e9hFoFbBUQALA+4jovetdTFk4Tp49m5oM+DBJfNy8dQtUFgtX2ShszRPQ6YCWWBrCPwz8Fxk8DAhofAUKqlyXhI3eCKXABkjFcTiSj1TCaxzeuALHR8MvGOPI5V+uOp2biCDKgKpYar7Gv6KNE8VkZfV8EUQDmhvVU7Ujoy8RnQGiT5WoP4HXoAvKYeorpdl3TgVMqpgQkNZs296WvHEwGMilB4y8v0nQ2cWj52jv7FCVDJqsTCIZmD+NQ9Ib+kUaf3vj/B7w2mm51zAYsl2jdyu7cZB4Epy0xydmmZ6eMD5jtnO04raAWi8dW28ZdZU8OaCNaXdqgN0oF1yqMrpCobl1OYjGyvW6ZbRTFcOXXIJTKSC2nQg4qSdCoYaoQnfmUXf0PpFSxgA1iechqRd7KGlkIy9mc2EzuPhq7jWGJnftYdRQYDJkFWalwz7LUlH5qdHgn9toFsK86Sun2+5gyMmOSu2v5sLD/DJH0tqPdEailuQtGfQxa1WRCkm5LNE/4NebWO8jD6W+CCv4K3obpaP3rfWtHXEkX64te3DMLVUMuttFbgGMuooP6dN/YlmlcEFHpXLrMXPWcJmfzyQAkYt5zg+oGAuLTjovcaKIMCU9Azxt9VfMKKpcUEZsvd3eRNPBwa/OP9YRikR9/TgeNCQnVZkgzPx0+XUuPV4irDnTeUl6ElSEMZUQR6isUP5B3GihN2LvNZ74ZHfqXkMvQ8TWDx9foyQvjoLurosgDH8o/oLeoziBmzo19CUct4idQtzhCtEaOYVyW+eQEnxPyRmxrDqtgnmrFZBqJdIrgkcFqgwtIt2jvkf9kn+rbKR3i5bxoywzJo7UbAjXzn+hcF5fklTRY5Ix0YwMDIzt/kSY78p3P4mvcY5DfufxtOAyjBpO7YkfraAOxlb7budPfyvSfrZBHARlrQHlvc4aqPqsedSlRWfLcuEUMT8OiKoxYia/nVNtFmXRU1uOQhTFB+QA/UK4E1DaWWCtTquqHS1zDF0gLWfsAXLeUzOqCCSJ1cn6mE1VvkFOw1aP1pXxQHjNnsj7HOWXq3flJlVpWco7jNzxWLPMB4iwFTliul88rqS4rigyyYXJASMz3wddSclsiV68Ig2++vN8Yn1wKzBQiVXSV+Ja07zlCxRW3fCgG/B1e3l83vp7sbjnYvIP8cb4I/0nMBm2mLsmKnTJRICo5KYDg9zMYdcMAgtJsnUFk3YLaXB/aSwD1ArjI7UdnKydhK/HWqNm5zGAMWfYAVrKbBzN9h30sNSUB3nmx4db1fB2N87WEaPrPwtzOelzIWb7U1dnJsHwly2IPf8gHQ6+z+YmF7GG3IwHZoIQpxvQ+Wz8i461zXdUmWihG8ePm569gCDCrIDNXjv8/OUXEFOSgp1juwpvVPVVSOZvWrsyvlfTAvv9NUcf4bZE3zVlA2EDUKnLPEIkR6HYtRexFllmCn2eefNl18ZrsuEw6TnPpx3jQ0Qi9nxr+fWun+3qtxPcAdCxMz046BGw80Fv8yNmIADISd3HWsw9GbxUYCGvClbRjqvzebe+LUPlEloHs8+o/GaEGhsdycqlHYSt5TCLzDaqfrl4JEu1yEQ0ync8HyJjiFi2QkdTi6Mjbp98sctlmlNfZwzncfN8pLrxUeYrTybGqkcg6gNLMUEHDSV/BN6w0Fx03ZY='));
+});
+</script>

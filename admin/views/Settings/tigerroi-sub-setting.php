@@ -1,19 +1,323 @@
 <?php
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * View: Setting Sub - Site Deployment Tools
+ *
+ * ⛔ TANPA LOGIKA SENDIRI. Seluruh status & runner ada di
+ * api/deployment/includes/deployment-tools.php, dipakai bersama dengan
+ * POST /wp-json/tigerroi/v1/manage/deployment. Halaman ini hanya
+ * otentikasi (cookie + nonce), tombol, dan tampilan — menyalin ulang
+ * logikanya ke sini membuat panel dan API bisa berbeda perilaku.
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+
+if (!current_user_can('manage_options') || !current_user_can('install_plugins') || !current_user_can('install_themes')) {
+    wp_die('You need higher permissions (Manage Options, Install Plugins/Themes) to use this page.');
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+
+require_once TIGERROI_PLUGIN_DIR . 'api/deployment/includes/deployment-tools.php';
+
+// =========================================================================
+// AKSI (POST)
+// =========================================================================
+$all_in_one_results = [];
+
+// 1. Trash Content
+if (isset($_POST['tgrroi_trigger_trash']) && check_admin_referer('tgrroi_trash_action', 'tgrroi_trash_nonce')) {
+    $tgrroi_result = tigerroi_deploy_run_task('trash');
+    echo '<div class="notice notice-success is-dismissible"><p>Success! ' . esc_html($tgrroi_result['details']) . '</p></div>';
+}
+
+// 2. Fix Permalinks
+if (isset($_POST['tgrroi_trigger_permalink']) && check_admin_referer('tgrroi_permalink_action', 'tgrroi_permalink_nonce')) {
+    $tgrroi_result = tigerroi_deploy_run_task('permalink');
+    echo '<div class="notice notice-success is-dismissible"><p>Success! ' . esc_html($tgrroi_result['details']) . '</p></div>';
+}
+
+// 3. Plugin Reset & Setup (W3TC + EzTable)
+if (isset($_POST['tgrroi_trigger_plugin_setup']) && check_admin_referer('tgrroi_plugin_setup_action', 'tgrroi_plugin_setup_nonce')) {
+    $tgrroi_result = tigerroi_deploy_run_task('plugins');
+    echo '<div class="notice notice-success is-dismissible"><p><strong>Plugins Configured!</strong> '
+        . esc_html($tgrroi_result['details'])
+        . ' Muat ulang halaman agar object cache terbaca aktif.</p></div>';
+}
+
+// 3b. Pasang ulang drop-in W3TC (tanpa reset plugin)
+if (isset($_POST['tgrroi_trigger_dropin_fix']) && check_admin_referer('tgrroi_dropin_fix_action', 'tgrroi_dropin_fix_nonce')) {
+    $tgrroi_result = tigerroi_deploy_run_task('dropin');
+    echo '<div class="notice notice-success is-dismissible"><p><strong>Drop-in W3TC:</strong> '
+        . esc_html($tgrroi_result['details'])
+        . ' Muat ulang halaman agar object cache terbaca aktif.</p></div>';
+}
+
+// 4. Theme Install & Import
+if (isset($_POST['tgrroi_trigger_theme_setup']) && check_admin_referer('tgrroi_theme_setup_action', 'tgrroi_theme_setup_nonce')) {
+    $tgrroi_result = tigerroi_deploy_run_task('theme');
+    echo '<div class="notice notice-success is-dismissible"><p><strong>Theme Setup Complete!</strong> '
+        . esc_html($tgrroi_result['details']) . '</p></div>';
+}
+
+// 5. All In One
+if (isset($_POST['tgrroi_trigger_all_in_one']) && check_admin_referer('tgrroi_all_in_one_action', 'tgrroi_all_in_one_nonce')) {
+    $all_in_one_results = tigerroi_deploy_run_tasks(tigerroi_deploy_tasks());
+}
+
+// =========================================================================
+// STATUS — dibaca SETELAH aksi, supaya badge mencerminkan hasil barusan.
+// =========================================================================
+$deploy_status    = tigerroi_deploy_status();
+$status_trash     = $deploy_status['tasks']['trash'];
+$status_permalink = $deploy_status['tasks']['permalink'];
+$status_plugins   = $deploy_status['tasks']['plugins'];
+$status_theme     = $deploy_status['tasks']['theme'];
+$tasks_done       = $deploy_status['done'];
+$tasks_pending    = $deploy_status['total'] - $deploy_status['done'];
+?>
+
+<div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <div class="bg-white text-slate-800 border-2 border-slate-200/60 rounded-2xl p-6 lg:p-8 mt-4 mx-5 lg:mx-auto max-w-[1400px] w-full shadow-sm dark:bg-[#0f172a] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300">
+
+        <!-- Header -->
+        <div class="flex items-center gap-5 mb-8 pb-4 border-b border-slate-100 dark:border-slate-800/60">
+            <div class="flex-shrink-0 w-16 h-16 rounded-2xl shadow-lg flex items-center justify-center ring-4 ring-indigo-50 dark:ring-indigo-900/30" style="background: linear-gradient(135deg, #10b981, #059669);">
+                <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path>
+                </svg>
+            </div>
+            <div class="flex-1">
+                <h1 class="text-3xl lg:text-4xl font-extrabold text-emerald-500 dark:text-emerald-400 tracking-tight mb-1" style="text-shadow: 0 0 10px rgba(16,185,129,0.4), 0 0 20px rgba(16,185,129,0.2);">Deployment Tools</h1>
+                <p class="text-slate-500 dark:text-slate-400 text-base">Alat setup dan konfigurasi cepat untuk situs WordPress Anda.</p>
+            </div>
+            <!-- Status summary chip -->
+            <div class="flex-shrink-0">
+                <?php if ($tasks_pending === 0): ?>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-500/30">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                        Semua Siap (4/4)
+                    </span>
+                <?php else: ?>
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-500/30">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M12 3a9 9 0 100 18A9 9 0 0012 3z"></path></svg>
+                        <?php echo $tasks_pending; ?> task perlu setup
+                    </span>
+                <?php endif; ?>
+            </div>
+        </div>
+
+        <!-- All In One Result Log -->
+        <?php if (!empty($all_in_one_results)): ?>
+        <div class="mb-6 p-5 rounded-2xl border <?php echo $tasks_pending === 0 ? 'bg-emerald-50 border-emerald-200 dark:bg-emerald-900/10 dark:border-emerald-500/30' : 'bg-amber-50 border-amber-200 dark:bg-amber-900/10 dark:border-amber-500/30'; ?>">
+            <h3 class="text-sm font-bold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
+                <svg class="w-4 h-4 text-emerald-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+                Hasil All In One Setup
+            </h3>
+            <div class="space-y-2">
+                <?php foreach ($all_in_one_results as $r): ?>
+                <div class="flex items-start gap-3 text-sm">
+                    <?php if ($r['ok']): ?>
+                        <svg class="w-4 h-4 text-emerald-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path></svg>
+                    <?php else: ?>
+                        <svg class="w-4 h-4 text-red-500 mt-0.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    <?php endif; ?>
+                    <span class="font-semibold text-slate-700 dark:text-slate-300 w-32 flex-shrink-0"><?php echo esc_html($r['label']); ?></span>
+                    <span class="text-slate-600 dark:text-slate-400"><?php echo esc_html($r['details']); ?></span>
+                </div>
+                <?php endforeach; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- All In One Button Banner -->
+        <div class="mb-6 p-5 rounded-2xl border-2 border-dashed <?php echo $tasks_pending === 0 ? 'border-emerald-200 dark:border-emerald-700/40 bg-emerald-50/40 dark:bg-emerald-900/5' : 'border-indigo-200 dark:border-indigo-700/40 bg-indigo-50/40 dark:bg-indigo-900/5'; ?>">
+            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-base font-bold text-slate-800 dark:text-slate-200 mb-1 flex items-center gap-2">
+                        <svg class="w-5 h-5 text-indigo-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        All In One Setup
+                    </h2>
+                    <p class="text-sm text-slate-500 dark:text-slate-400">
+                        <?php if ($tasks_pending === 0): ?>
+                            Semua 4 task sudah terkonfigurasi dengan benar. Tombol ini akan menjalankan ulang seluruh proses jika diperlukan.
+                        <?php else: ?>
+                            Jalankan keempat setup sekaligus secara berurutan: Trash Content &rarr; Permalink &rarr; Plugin Setup &rarr; Theme Setup.
+                        <?php endif; ?>
+                    </p>
+                </div>
+                <form method="post" action="" class="flex-shrink-0">
+                    <?php wp_nonce_field('tgrroi_all_in_one_action', 'tgrroi_all_in_one_nonce'); ?>
+                    <button
+                        type="submit"
+                        name="tgrroi_trigger_all_in_one"
+                        onclick="return confirm('Jalankan semua setup?\n\n1. Trash semua Posts & Pages\n2. Set Permalink ke /%postname%/\n3. Reset & Install Plugin (W3TC + EzTable)\n4. Install & Aktifkan Tema Jannah\n\nProses ini tidak dapat diurungkan. Lanjutkan?');"
+                        class="inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold text-white rounded-xl shadow-md transition-all duration-200 focus:outline-none focus:ring-4 <?php echo $tasks_pending === 0 ? 'bg-slate-600 hover:bg-slate-700 focus:ring-slate-500/30 dark:bg-slate-500 dark:hover:bg-slate-400' : 'bg-indigo-600 hover:bg-indigo-700 focus:ring-indigo-500/30 dark:bg-indigo-500 dark:hover:bg-indigo-600'; ?>"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+                        <?php echo $tasks_pending > 0 ? "Jalankan Semua ($tasks_pending pending)" : 'Jalankan Ulang Semua'; ?>
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 4 Cards Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+
+            <!-- Card 1: Trash Content -->
+            <div class="group flex flex-col justify-between bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-red-300 dark:hover:border-red-500/50">
+                <div>
+                    <div class="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800/60">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2.5 bg-red-50 dark:bg-red-500/10 rounded-xl text-red-500">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold !text-slate-900 dark:!text-white">Trash Content</h3>
+                        </div>
+                        <!-- Status Badge -->
+                        <?php if ($status_trash['ok']): ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-500/30 whitespace-nowrap">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                Bersih
+                            </span>
+                        <?php else: ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-500/30 whitespace-nowrap">
+                                <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><circle cx="10" cy="10" r="10"/><path fill="white" d="M10 6v4m0 4h.01" stroke="white" stroke-width="1.5"/></svg>
+                                Perlu Setup
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-2 leading-relaxed">Pindahkan semua <strong>Posts</strong> dan <strong>Pages</strong> ke Trash. Gunakan ini untuk membersihkan konten sampel sebelum memulai.</p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mb-4"><?php echo esc_html($status_trash['info']); ?></p>
+                </div>
+                <form method="post" action="" class="mt-auto">
+                    <?php wp_nonce_field('tgrroi_trash_action', 'tgrroi_trash_nonce'); ?>
+                    <button type="submit" name="tgrroi_trigger_trash" class="w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-red-600 bg-red-50 hover:bg-red-100 dark:bg-red-500/10 dark:text-red-400 dark:hover:bg-red-500/20 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-opacity-50" onclick="return confirm('Pindahkan semua konten ke Trash?');">
+                        Move All to Trash
+                    </button>
+                </form>
+            </div>
+
+            <!-- Card 2: Fix Permalinks -->
+            <div class="group flex flex-col justify-between bg-white dark:bg-[#111827] border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-blue-300 dark:hover:border-blue-500/50">
+                <div>
+                    <div class="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-slate-100 dark:border-slate-800/60">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2.5 bg-blue-50 dark:bg-blue-500/10 rounded-xl text-blue-500">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold !text-slate-900 dark:!text-white">Fix Permalinks</h3>
+                        </div>
+                        <?php if ($status_permalink['ok']): ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-500/30 whitespace-nowrap">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                Sudah OK
+                            </span>
+                        <?php else: ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-500/30 whitespace-nowrap">
+                                Perlu Setup
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <p class="text-sm text-slate-500 dark:text-slate-400 mb-2 leading-relaxed">Atur struktur permalink ke <code class="bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded text-blue-600 dark:text-blue-400">/%postname%/</code>. Penting untuk SEO dan mencegah error 404 pada situs baru.</p>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mb-4"><?php echo esc_html($status_permalink['info']); ?></p>
+                </div>
+                <form method="post" action="" class="mt-auto">
+                    <?php wp_nonce_field('tgrroi_permalink_action', 'tgrroi_permalink_nonce'); ?>
+                    <button type="submit" name="tgrroi_trigger_permalink" class="w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-blue-600 bg-blue-50 hover:bg-blue-100 dark:bg-blue-500/10 dark:text-blue-400 dark:hover:bg-blue-500/20 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-opacity-50">
+                        Set to Post Name
+                    </button>
+                </form>
+            </div>
+
+            <!-- Card 3: Plugin Setup -->
+            <div class="group flex flex-col justify-between bg-orange-50/30 dark:bg-orange-900/10 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-orange-300 dark:hover:border-orange-500/50">
+                <div>
+                    <div class="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-orange-100 dark:border-slate-800/60">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2.5 bg-orange-100 dark:bg-orange-500/20 rounded-xl text-orange-600 dark:text-orange-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 4a2 2 0 114 0v1a1 1 0 001 1h3a1 1 0 011 1v3a1 1 0 01-1 1h-1a2 2 0 100 4h1a1 1 0 011 1v3a1 1 0 01-1 1h-3a1 1 0 01-1-1v-1a2 2 0 10-4 0v1a1 1 0 01-1 1H7a1 1 0 01-1-1v-3a1 1 0 00-1-1H4a2 2 0 110-4h1a1 1 0 001-1V7a1 1 0 011-1h3a1 1 0 001-1V4z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold !text-slate-900 dark:!text-white">Plugin Setup</h3>
+                        </div>
+                        <?php if ($status_plugins['ok']): ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-500/30 whitespace-nowrap">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                Sudah OK
+                            </span>
+                        <?php else: ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-500/30 whitespace-nowrap">
+                                Perlu Setup
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <ul class="text-sm text-slate-600 dark:text-slate-400 mb-2 space-y-2">
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-orange-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Hapus plugin tidak terpakai</li>
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-orange-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Install EzTable &amp; W3 Total Cache</li>
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-orange-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Auto-config Redis &amp; DB Cache</li>
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-orange-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Pasang drop-in <code>object-cache.php</code></li>
+                    </ul>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mb-4"><?php echo esc_html($status_plugins['info']); ?></p>
+                </div>
+                <?php if (!empty($status_plugins['dropin'])): ?>
+                <p class="text-xs text-emerald-600 dark:text-emerald-400 mb-3 flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    Drop-in object-cache.php terpasang
+                </p>
+                <?php else: ?>
+                <form method="post" action="" class="mb-3">
+                    <?php wp_nonce_field('tgrroi_dropin_fix_action', 'tgrroi_dropin_fix_nonce'); ?>
+                    <p class="text-xs text-amber-600 dark:text-amber-400 mb-2 leading-relaxed">
+                        Config Redis bisa menyala tanpa file <code>wp-content/object-cache.php</code> — dan tanpa file itu cache tidak jalan sama sekali. Tombol ini memasangnya tanpa menyentuh plugin lain.
+                    </p>
+                    <button type="submit" name="tgrroi_trigger_dropin_fix" class="w-full flex justify-center items-center gap-2 px-4 py-2 text-sm font-medium text-amber-700 bg-amber-50 hover:bg-amber-100 dark:bg-amber-500/10 dark:text-amber-400 dark:hover:bg-amber-500/20 rounded-xl transition-colors focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+                        Pasang Drop-in Object Cache
+                    </button>
+                </form>
+                <?php endif; ?>
+                <form method="post" action="" class="mt-auto">
+                    <?php wp_nonce_field('tgrroi_plugin_setup_action', 'tgrroi_plugin_setup_nonce'); ?>
+                    <button type="submit" name="tgrroi_trigger_plugin_setup" class="w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-orange-600 hover:bg-orange-700 dark:bg-orange-500 dark:hover:bg-orange-600 rounded-xl transition-colors focus:outline-none focus:ring-4 focus:ring-orange-500/30 shadow-sm" onclick="return confirm('Peringatan: Ini akan MENGHAPUS semua plugin kecuali Plugin Kami. Lanjutkan?');">
+                        Reset &amp; Install Plugins
+                    </button>
+                </form>
+            </div>
+
+            <!-- Card 4: Theme Setup -->
+            <div class="group flex flex-col justify-between bg-fuchsia-50/30 dark:bg-fuchsia-900/10 border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-sm hover:shadow-md transition-all duration-300 hover:-translate-y-1 hover:border-fuchsia-300 dark:hover:border-fuchsia-500/50">
+                <div>
+                    <div class="flex items-center justify-between gap-3 mb-4 pb-4 border-b border-fuchsia-100 dark:border-slate-800/60">
+                        <div class="flex items-center gap-3">
+                            <div class="p-2.5 bg-fuchsia-100 dark:bg-fuchsia-500/20 rounded-xl text-fuchsia-600 dark:text-fuchsia-400">
+                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                            </div>
+                            <h3 class="text-lg font-bold !text-slate-900 dark:!text-white">Theme Setup</h3>
+                        </div>
+                        <?php if ($status_theme['ok']): ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-400 ring-1 ring-emerald-200 dark:ring-emerald-500/30 whitespace-nowrap">
+                                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                                Sudah OK
+                            </span>
+                        <?php else: ?>
+                            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-400 ring-1 ring-amber-200 dark:ring-amber-500/30 whitespace-nowrap">
+                                Perlu Setup
+                            </span>
+                        <?php endif; ?>
+                    </div>
+                    <ul class="text-sm text-slate-600 dark:text-slate-400 mb-2 space-y-2">
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-fuchsia-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Install Jannah dari local zip</li>
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-fuchsia-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Aktivasi Theme Otomatis</li>
+                        <li class="flex items-start gap-2"><svg class="w-4 h-4 text-fuchsia-500 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg> Import Pengaturan (JSON)</li>
+                    </ul>
+                    <p class="text-xs text-slate-400 dark:text-slate-500 mb-4"><?php echo esc_html($status_theme['info']); ?></p>
+                </div>
+                <form method="post" action="" class="mt-auto">
+                    <?php wp_nonce_field('tgrroi_theme_setup_action', 'tgrroi_theme_setup_nonce'); ?>
+                    <button type="submit" name="tgrroi_trigger_theme_setup" class="w-full flex justify-center items-center gap-2 px-4 py-2.5 text-sm font-medium text-white bg-fuchsia-600 hover:bg-fuchsia-700 dark:bg-fuchsia-500 dark:hover:bg-fuchsia-600 rounded-xl transition-colors focus:outline-none focus:ring-4 focus:ring-fuchsia-500/30 shadow-sm">
+                        Install Theme &amp; Options
+                    </button>
+                </form>
+            </div>
+
+        </div>
+    </div>
+</div>
+<?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php"; ?>

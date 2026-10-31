@@ -1,19 +1,144 @@
 <?php
+// =========================================================================
+// FILE: tigerroi/includes/class-tigerroi-activator.php
+// =========================================================================
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Dijalankan selama aktivasi plugin
+ *
+ * @package    Ntbksense
+ * @subpackage Ntbksense/includes
+ * @author     Nama Anda <email@example.com>
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+class TigerROI_Activator {
+
+    /**
+     * Pasang skema penuh + data default. Dijalankan selama aktivasi plugin.
+     *
+     * @since    1.0.0
+     *
+     * ⛔ SKEMANYA TIDAK DITULIS DI SINI LAGI. Dulu file ini memuat salinan CREATE TABLE-nya
+     * sendiri, terpisah dari migrasi runtime di TigerROI_Main — dan salinan itu berhenti
+     * diperbarui. Instalasi BARU karena itu mendapat tabel `logs` tanpa `tampil_lp`,
+     * `ad_clicks`, `idx_tampil_lp`, dan `idx_bhv`, tanpa tabel `behaviour`, dan tanpa tabel
+     * job Auto Post; kekurangannya baru ditambal belakangan oleh migrasi runtime — migrasi
+     * yang justru menjadi sumber metadata-lock pileup yang menggantung php-fpm.
+     *
+     * TigerROI_Schema kini satu-satunya tempat skema didefinisikan, dan install() mencap
+     * versinya. Konsekuensinya persis yang kita mau: instalasi baru selesai skemanya di
+     * sini, lalu gerbang `init` melihat versi sudah mutakhir dan TIDAK PERNAH memigrasi
+     * apa pun di jalur traffic.
+     */
+    public static function activate() {
+        global $wpdb;
+
+        $table_prefix = $wpdb->prefix;
+
+        require_once TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-schema.php';
+        TigerROI_Schema::install();
+
+        // Insert Ads Settings Default
+        $ip_addresses = trim("173.252.83.6
+136.38.8.199
+64.31.16.85
+64.31.16.85");
+
+        $asn_accesses = trim("AS16509
+AS14618
+AS8987
+AS7224
+AS15169
+AS396982
+AS19527
+AS8075
+AS8068
+AS12076
+AS6939
+AS14061
+AS16276
+AS35540
+AS20473
+AS12876
+AS29447
+AS13335
+AS24940
+AS8560
+AS51167
+AS31898
+AS46475
+46475
+46475
+16591
+32934");
+
+        /* $coutries_access = wp_json_encode(['']) */
+
+        $data_ads_settings = array(
+            'akses_asn_list' => sanitize_textarea_field($asn_accesses),
+            'akses_asn_mode' => 'kecualikan',
+            'akses_lokasi_countries' => json_encode(["Cuba","Iran","North Korea","Syria","Ukraine"]),
+            'akses_lokasi_mode' => 'kecualikan',
+            'auto_scroll' => 0,
+            'blokir_ip_address' => sanitize_textarea_field($ip_addresses),
+            'detektor_perangkat' => 'yes',
+            'id_publisher' => '',
+            'interval_durasi' => 5,
+            'jenis_pengalihan' => '302 Temporary - PHP',
+            'jumlah_iklan' => 3,
+            'kode_iklan_1' => '',
+            'kode_iklan_2' => '',
+            'kode_iklan_3' => '',
+            'kode_iklan_4' => '',
+            'kode_iklan_5' => '',
+            'margin_bottom' => 5,
+            'margin_top' => 5,
+            'mode_tampilan' => 'Berurutan',
+            'opacity' => 0,
+            'posisi' => 'Fixed',
+            'refresh_blank' => 0,
+            'sembunyikan_anchor' => 0,
+            'sembunyikan_elemen_blank' => 0,
+            'sembunyikan_vinyet' => 0,
+            'simpan_durasi' => 'Ya',
+            'simpan_log' => 'Aktifkan',
+            'tampilkan_close_ads' => 0,
+        );
+        $wpdb->insert($table_prefix. TIGERROI_DB_PREFIX . 'ads_settings', $data_ads_settings);
+
+        // Menambahkan opsi versi plugin ke database.
+        add_option('tigerroi_version', TIGERROI_VERSION);
+
+        $option_name = 'tigerroi_settings';
+
+        // Delete the existing option if it exists
+        if (get_option($option_name) !== false) {
+            delete_option($option_name);
+        }
+
+        // Add default settings for the plugin
+        $default_webhook = defined('TIGERROI_DEFAULT_WEBHOOK') ? TIGERROI_DEFAULT_WEBHOOK : '';
+        $default_settings = array(
+            'license_key' => '',
+            'license_status' => 'inactive',
+            'license_data' => [],
+            'webhook_secret' => null,
+            'alert_webhook_url' => $default_webhook,
+            'alert_enabled' => !empty($default_webhook),
+            'autopost_enabled' => 0,
+            'autopost_interval' => 'daily',
+            'autopost_post_type'=> 'post',
+            'hapus_tag_meta' => '1',
+            'hapus_script_emoji' => '1',
+            'hapus_versi_query' => '1',
+            'nonaktifkan_komentar' => '1',
+            'judul_situs_otomatis' => '0',
+            'pengalihan_404' => '1',
+        );
+        add_option($option_name, $default_settings);
+
+        // Membersihkan aturan rewrite.
+        // Ini penting jika Anda mendaftarkan Custom Post Types atau taksonomi.
+        flush_rewrite_rules();
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+?>

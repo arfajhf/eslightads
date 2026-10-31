@@ -1,19 +1,222 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/LandingPage/tigerroi-landing-page.php
+// FUNGSI: Menampilkan halaman informasi Landing Page.
+// =========================================================================
+
+include "add_action_landingpage.php"; // Memastikan semua aksi yang diperlukan sudah ditambahkan
+?>
+<div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
+    <!-- Navbar -->
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <!-- Main Content Panel -->
+    <div class="mt-4 mx-5 lg:mx-auto max-w-[1400px] w-full flex flex-col gap-6">
+        
+        <!-- Header & Toolbar -->
+        <div class="bg-white text-slate-800 border border-slate-200/80 rounded-2xl p-6 shadow-sm dark:bg-[#0f172a] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6 pb-6 border-b border-slate-100 dark:border-slate-700/80">
+                <div class="flex items-center gap-4">
+                    <div class="flex-shrink-0 w-12 h-12 rounded-xl flex items-center justify-center bg-indigo-50 dark:bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h7"></path></svg>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-black !text-slate-800 dark:!text-white tracking-tight">Manajemen Landing Page</h1>
+                        <p class="text-sm !text-slate-500 dark:!text-slate-400 mt-1">Kelola seluruh halaman, parameter pelacak, dan sakelar perlindungan trafik.</p>
+                    </div>
+                </div>
+                
+                <!-- Internal Badge -->
+                <div class="hidden md:inline-flex items-center px-4 py-2 rounded-full bg-amber-100/80 text-amber-800 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-200 dark:border-amber-800/50 shadow-sm text-xs font-bold uppercase tracking-wider">
+                    <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                    Konsumsi Internal
+                </div>
+            </div>
+
+            <!-- Bulk Actions -->
+            <div class="flex flex-wrap items-center gap-3">
+                <a href="<?php echo esc_url(admin_url('admin.php?page=tigerroi-create-landing')); ?>"
+                    class="group inline-flex items-center font-bold rounded-xl text-sm px-5 py-2.5 transition-all duration-300 shadow-sm hover:shadow focus:ring-4 !text-emerald-700 dark:!text-emerald-300 !bg-emerald-50 dark:!bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 focus:ring-emerald-500/20 hover:-translate-y-0.5">
+                    <svg class="w-4 h-4 mr-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    Buat LP Baru
+                </a>
+                
+                <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
+                
+                <a href="#" class="group inline-flex items-center font-bold rounded-xl text-sm px-4 py-2.5 transition-all duration-300 shadow-sm hover:shadow focus:ring-4 !text-indigo-700 dark:!text-indigo-300 !bg-indigo-50 dark:!bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/30 focus:ring-indigo-500/20 hover:-translate-y-0.5" id="ntb-bulk-duplicate-btn">
+                    <svg class="w-4 h-4 mr-2 group-hover:scale-110 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                    Ganda
+                </a>
+
+                <a href="#" class="group inline-flex items-center font-bold rounded-xl text-sm px-4 py-2.5 transition-all duration-300 shadow-sm hover:shadow focus:ring-4 !text-sky-700 dark:!text-sky-300 !bg-sky-50 dark:!bg-sky-500/10 border border-sky-200 dark:border-sky-500/30 focus:ring-sky-500/20 hover:-translate-y-0.5" id="ntb-bulk-export-btn">
+                    <svg class="w-4 h-4 mr-2 group-hover:-translate-y-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                    Ekspor
+                </a>
+                
+                <a href="#" class="group inline-flex items-center font-bold rounded-xl text-sm px-4 py-2.5 transition-all duration-300 shadow-sm hover:shadow focus:ring-4 !text-slate-700 dark:!text-slate-300 !bg-white dark:!bg-[#1e293b] border border-slate-200 dark:border-slate-700 focus:ring-slate-500/20 hover:-translate-y-0.5 hover:!bg-slate-50 dark:hover:!bg-[#0f172a]" id="ntb-bulk-import-btn">
+                    <svg class="w-4 h-4 mr-2 group-hover:translate-y-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                    Impor
+                </a>
+                <input type="file" id="ntb-import-file-input" style="display: none;" accept=".json">
+                
+                <div class="h-6 w-px bg-slate-200 dark:bg-slate-700 mx-1 hidden sm:block"></div>
+
+                <a href="#" class="group inline-flex items-center font-bold rounded-xl text-sm px-4 py-2.5 transition-all duration-300 shadow-sm hover:shadow focus:ring-4 !text-red-700 dark:!text-red-400 !bg-red-50 dark:!bg-red-500/10 border border-red-200 dark:border-red-500/30 focus:ring-red-500/20 hover:-translate-y-0.5" id="ntb-bulk-delete-btn">
+                    <svg class="w-4 h-4 mr-2 group-hover:rotate-12 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                    Hapus
+                </a>
+            </div>
+        </div>
+
+        <!-- Tabel Data Server -->
+        <div class="bg-white text-slate-800 border border-slate-200/80 rounded-2xl shadow-sm dark:bg-[#1e293b] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300 overflow-hidden">
+            <!-- START: Elemen Notifikasi -->
+            <div id="toast-simple" class="hidden fixed object-center z-50 flex items-center w-full max-w-xs p-4 rounded-xl shadow-lg !text-green-800 dark:!text-green-400 bg-green-50 dark:bg-slate-800 border-2 border-green-200 dark:border-green-900/50 transition-all" role="alert" style="top: 20px; right: 20px;">
+                <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 bg-green-200 dark:bg-green-500/20 !text-green-600 dark:!text-green-500 rounded-lg">
+                    <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20" xmlns="http://www.w3.org/2000/svg">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 00-1.414 0L9 11.586 5.707 8.293a1 1 0 10-1.414 1.414l4 4a1 1 0 001.414 0l7-7a1 1 0 000-1.414z" clip-rule="evenodd"></path>
+                    </svg>
+                </div>
+                <div class="ml-3 text-sm font-bold" id="toast-message"></div>
+            </div>
+            <!-- END: Elemen Notifikasi -->
+
+            <div class="overflow-x-auto custom-scrollbar">
+                <table class="w-full text-sm text-left rtl:text-right !text-slate-600 dark:!text-slate-300 border-collapse" id="ntb-landing-page-table" style="width:100%">
+                    <thead class="text-xs uppercase bg-slate-50 border-b border-slate-200 dark:bg-slate-800/50 dark:border-slate-700/80">
+                        <tr>
+                            <th scope="col" class="px-6 py-5 !text-slate-500 dark:!text-slate-400">
+                               <input type="checkbox" id="select-all-lp" class="w-4 h-4 text-indigo-600 rounded bg-slate-100 border-slate-300 focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-600" />
+                            </th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Templat Basis</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Judul Pengenal</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Tautan (URL)</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Parameter Kunci</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300 text-center">Status (Aktif)</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300 text-center">Proteksi Bot 40%</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Target Layar</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Dibuat Pada</th>
+                        </tr>
+                    </thead>
+                    <tbody class="text-sm bg-white dark:bg-transparent divide-y divide-slate-100 dark:divide-slate-800/50">
+                        <?php include "logika_read.php"; // Memuat logika pengambilan data dari database
+                        if (!empty($data)) {
+                            foreach ($data as $row) {
+                        ?>
+                            <tr class="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors group">
+                                <td class="px-6 py-5">
+                                    <input type="checkbox" name="lp[]" value="<?= $row['id'] ?? '' ?>" class="w-4 h-4 text-indigo-600 rounded bg-slate-100 border-slate-300 focus:ring-indigo-500 dark:focus:ring-indigo-600 dark:ring-offset-slate-800 focus:ring-2 dark:bg-slate-900 dark:border-slate-600" />
+                                </td>
+                                
+                                <td class="px-6 py-5">
+                                    <div class="flex flex-col gap-1">
+                                        <div class="inline-flex max-w-max">
+                                            <span class="bg-amber-100/50 !text-amber-700 dark:bg-amber-500/10 dark:!text-amber-400 px-3 py-1 rounded-md font-mono text-[11px] font-bold ring-1 ring-inset ring-amber-500/20">
+                                                <?= $row['template_name'] ?? 'Tanpa Nama Template' ?>
+                                            </span>
+                                        </div>
+                                        <div class="row-actions flex gap-3 mt-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                                            <a href="<?php echo esc_url(admin_url('admin.php?page=tigerroi-edit-lp&id=' . ($row['id'] ?? ''))); ?>"
+                                                class="!text-blue-500 hover:!text-blue-600 flex items-center font-medium text-xs gap-1" title="Edit Pengaturan">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg> Edit
+                                            </a>
+                                            <a href="#" class="!text-slate-500 hover:!text-slate-700 dark:!text-slate-400 dark:hover:!text-white flex items-center font-medium text-xs gap-1 ntb-duplicate-btn"
+                                                data-id="<?php echo esc_attr($row['id'] ?? ''); ?>" title="Kloning Template ini">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg> Klon
+                                            </a>
+                                            <a href="<?php echo esc_url(wp_nonce_url(admin_url('admin.php?page=tigerroi-landing-page&action=delete&id=' . ($row['id'] ?? '')), 'ntb_delete_lp_nonce')); ?>"
+                                                class="!text-red-500 hover:!text-red-600 flex items-center font-medium text-xs gap-1 ntb-delete-btn"
+                                                data-id="<?php echo esc_attr($row['id'] ?? ''); ?>" title="Hapus Permanen">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg> Hapus
+                                            </a>
+                                        </div>
+                                    </div>
+                                </td>
+                                
+                                <td class="px-6 py-5">
+                                    <p class="font-bold !text-slate-900 dark:!text-white text-base max-w-[200px] truncate" title="<?php echo htmlspecialchars($row['title'] ?? 'Tanpa Judul'); ?>">
+                                        <?php echo htmlspecialchars($row['title'] ?? 'Tanpa Judul'); ?>
+                                    </p>
+                                </td>
+                                
+                                <td class="px-6 py-5">
+                                    <div class="url-lp-input-group flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden shadow-sm max-w-[250px]">
+                                        <input type="text" value="<?= home_url() ?>/<?= $row['slug'] ?>" data-ads-url="<?= home_url() ?>/<?= $row['slug'] ?>?test_mode=<?= TIGERROI_TEST_MODE_KEY ?>" disabled class="url-lp-input flex-1 bg-transparent border-0 text-[11px] font-mono !text-slate-600 dark:!text-slate-400 px-3 py-2 w-full truncate focus:ring-0">
+                                        <button class="url-lp-action-btn copy-btn w-9 h-full flex items-center justify-center border-l border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 transition-colors" title="Salin URL Public">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2v2" /></svg>
+                                        </button>
+                                        <button class="url-lp-action-btn copy-btn copydanger-btn w-9 h-full flex items-center justify-center border-l border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-orange-500 transition-colors" title="Salin URL Adsense (Dengan Bypass Mod)">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></svg>
+                                        </button>
+                                    </div>
+                                </td>
+
+                                <td class="px-6 py-5">
+                                    <div class="ntb-param-group flex items-center bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden shadow-sm max-w-[150px]">
+                                        <input type="text" value="<?= $row['parameter_key'] ?>=<?= $row['parameter_value'] ?>" disabled class="ntb-param-input flex-1 bg-transparent border-0 text-[11px] font-mono !text-slate-600 dark:!text-slate-400 px-3 py-2 w-full truncate focus:ring-0">
+                                        <button class="ntb-param-copy-btn w-9 h-full flex items-center justify-center border-l border-slate-200 dark:border-slate-700 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-500 transition-colors" title="Salin Parameter Traking">
+                                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2" /><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2v2" /></svg>
+                                        </button>
+                                    </div>
+                                </td>
+                                
+                                <td class="px-6 py-5 text-center">
+                                    <label class="ntb-switch inline-flex items-center cursor-pointer" data-id="<?php echo $row['id'] ?? ''; ?>" title="Matikan untuk mode non-aktif">
+                                        <input type="checkbox" class="ntb-status-toggle sr-only peer" <?php checked(($row['status'] ?? '0'), '1'); ?>>
+                                        <div class="relative w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-300 dark:peer-focus:ring-emerald-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-emerald-500"></div>
+                                    </label>
+                                </td>
+                                
+                                <td class="px-6 py-5 text-center">
+                                    <label class="ntb-switch inline-flex items-center cursor-pointer" data-id="<?php echo $row['id'] ?? ''; ?>" title="Aktifkan DOM skeleton load">
+                                        <input type="checkbox" class="ntb-is-skeleton-preserved-toggle sr-only peer" <?php checked(($row['is_skeleton_preserved'] ?? '0'), '1'); ?>>
+                                        <div class="relative w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 dark:peer-focus:ring-indigo-800 rounded-full peer dark:bg-slate-700 peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all dark:border-slate-600 peer-checked:bg-indigo-500"></div>
+                                    </label>
+                                </td>
+
+                                <td class="px-6 py-5">
+                                    <span class="inline-flex items-center bg-slate-100 !text-slate-700 dark:bg-slate-700 dark:!text-slate-300 px-2.5 py-1 rounded-md text-[11px] font-bold tracking-wide uppercase shadow-sm border border-slate-200 dark:border-slate-600">
+                                        <svg class="w-3.5 h-3.5 mr-1 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"></path></svg>
+                                        <?php echo htmlspecialchars($row['device_view'] ?? '-'); ?>
+                                    </span>
+                                </td>
+                                
+                                <td class="px-6 py-5">
+                                    <span class="text-xs font-mono !text-slate-500 dark:!text-slate-400"><?php echo htmlspecialchars($row['created_at'] ?? '-'); ?></span>
+                                </td>
+                            </tr>
+                        <?php
+                            }
+                        }
+                        ?>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.custom-scrollbar::-webkit-scrollbar {
+    height: 8px;
+    width: 6px;
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+.custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+}
+.dark .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #475569;
+}
+/* Menyembunyikan slider lama jika JS masih menambahkannya untuk switch (fallback) */
+.ntb-slider { display: none !important; }
+</style>
+
+<?php
+    // Memuat file CSS kustom untuk halaman ini
+    include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php";
+?>

@@ -1,19 +1,77 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/header_footer.php
+// FUNGSI: Menampilkan konten untuk tab "Header & Footer".
+// =========================================================================
+
+$plugin = TigerROI_Helpers::get_settings();
+$header_code  = $plugin['header_code'];
+$footer_code  = $plugin['footer_code'];
+?>
+<form id="headfootsettingsForm" method="post" class="space-y-6">
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <h5 class="text-lg font-bold !text-slate-800 dark:!text-slate-200 mb-4">Header</h5>
+        <div class="space-y-2">
+            <label for="header_code" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Kode Header</label>
+            <textarea id="header_code" name="header_code" class="w-full h-40 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-colors font-mono" rows="8"><?php echo esc_textarea($header_code); ?></textarea>
+            <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400">Masukkan kode HTML/JS yang ingin ditambahkan di bagian <code>&lt;head&gt;</code>.</small>
+        </div>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <h5 class="text-lg font-bold !text-slate-800 dark:!text-slate-200 mb-4">Footer</h5>
+        <div class="space-y-2">
+            <label for="footer_code" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Kode Footer</label>
+            <textarea id="footer_code" name="footer_code" class="w-full h-40 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-colors font-mono" rows="8"><?php echo esc_textarea($footer_code); ?></textarea>
+            <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400">Masukkan kode HTML/JS yang ingin ditambahkan sebelum tag <code>&lt;/body&gt;</code>.</small>
+        </div>
+    </div>
+
+    <div class="flex justify-end pt-4">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform active:scale-95 shadow-md shadow-indigo-600/20 btn-update-settings">
+            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+            </svg>
+            Simpan Pengaturan
+        </button>
+    </div>
+</form>
+
+<script>
+jQuery(function($){
+    $('#headfootsettingsForm').on('submit', function(e){
+        e.preventDefault();
+        const $btn = $('.btn-update-settings').prop('disabled', true).html('<span class="dashicons dashicons-update rotating mr-1"></span> Menyimpan...');
+
+        const data = [
+            {name:'header_code', value: $('#header_code').val() || ''},
+            {name:'footer_code', value: $('#footer_code').val() || ''},
+            {name:'action',      value: 'tigerroi_update_settings'},
+            {name:'security',    value: '<?php echo wp_create_nonce("tigerroi_settings_nonce"); ?>'}
+        ];
+
+        $.post(ajaxurl, data)
+            .done(function(resp){
+                if (resp && resp.success) {
+                    alert(resp.data?.message || 'Pengaturan disimpan.');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                } else {
+                    alert(resp?.data?.message || 'Gagal menyimpan.');
+                }
+            })
+            .fail(function(){ alert('Koneksi gagal.'); })
+            .always(function(){ 
+                $btn.prop('disabled', false).html(`
+                    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                        <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                        <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+                    </svg>
+                    Simpan Pengaturan
+                `); 
+            });
+    });
+});
+</script>

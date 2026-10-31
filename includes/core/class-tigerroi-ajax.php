@@ -1,19 +1,561 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+
+if (!defined('ABSPATH')) {
+    exit;
+}
+
+class TigerROI_Ajax
+{
+
+    private $wpdb = null;
+    private $logs_table_name;
+
+    public function __construct()
+    {
+        global $wpdb;
+        $this->wpdb = $wpdb;
+        $this->logs_table_name = $this->wpdb->prefix . TIGERROI_DB_PREFIX . 'logs';
+
+        // AJAX Hooks
+        add_action('wp_ajax_tigerroi_check_slug', [$this, 'ajax_check_slug_uniqueness']);
+        add_action('wp_ajax_tigerroi-log-duration', [$this, 'ajax_update_count_duration']);
+        add_action('wp_ajax_nopriv_tigerroi-log-duration', [$this, 'ajax_update_count_duration']);
+        add_action('wp_ajax_tigerroi-log-show-ads', [$this, 'ajax_update_show_ads']);
+        add_action('wp_ajax_nopriv_tigerroi-log-show-ads', [$this, 'ajax_update_show_ads']);
+        add_action('wp_ajax_tigerroi-log-ad-click', [$this, 'ajax_log_ad_click']);
+        add_action('wp_ajax_nopriv_tigerroi-log-ad-click', [$this, 'ajax_log_ad_click']);
+        add_action('wp_ajax_tigerroi-save-log-inspect', [$this, 'ajax_save_log_inspect']);
+        add_action('wp_ajax_tigerroi-vi-fingerprint', [$this, 'ajax_vi_fingerprint']);
+        add_action('wp_ajax_nopriv_tigerroi-vi-fingerprint', [$this, 'ajax_vi_fingerprint']);
+        add_action('wp_ajax_tigerroi-update-geo-db', [$this, 'ajax_update_geo_db']);
+        add_action('wp_ajax_tigerroi-test-geo-ip', [$this, 'ajax_test_geo_ip']);
+        add_action('wp_ajax_tigerroi-get-ip-duration', [$this, 'ajax_get_ip_visit_duration']);
+        add_action('wp_ajax_tigerroi_blacklist_datatable', [$this, 'ajax_blacklist_datatable']);
+        add_action('wp_ajax_tigerroi_toggle_blacklist_status', [$this, 'ajax_toggle_blacklist_status']);
+        add_action('wp_ajax_tigerroi_delete_blacklist_ip', [$this, 'ajax_delete_blacklist_ip']);
+        add_action('wp_ajax_tigerroi_sync_blacklist', [$this, 'ajax_sync_blacklist']);
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    public function ajax_check_slug_uniqueness()
+    {
+        check_ajax_referer('ntb_slug_check_nonce', 'security');
+
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error(['message' => 'Unauthorized'], 403);
+        }
+
+        $slug = isset($_POST['slug']) ? sanitize_title($_POST['slug']) : '';
+        if (empty($slug)) {
+            wp_send_json_error(['message' => 'Slug tidak boleh kosong.']);
+        }
+
+        global $wpdb;
+        $landings_table = $wpdb->prefix . TIGERROI_DB_PREFIX . 'landings';
+        $count = $wpdb->get_var($wpdb->prepare(
+            "SELECT COUNT(*) FROM `{$landings_table}` WHERE `slug` = %s",
+            $slug
+        ));
+
+        wp_send_json_success(['unique' => ((int) $count === 0)]);
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    public function ajax_update_count_duration()
+    {
+        $id = (int) ($_REQUEST['id'] ?? 0);
+        if ($id <= 0) {
+            return $this->send_error('Invalid ID.', 400);
+        }
+
+        $duration = (int) ($_REQUEST['duration'] ?? null);
+        if ($duration < 1) {
+            return $this->send_error('Invalid duration.', 400);
+        }
+
+        $updated = $this->wpdb->update(
+            $this->logs_table_name,
+            ['visit_duration' => $duration],
+            ['id' => $id],
+            ['%d'],
+            ['%d']
+        );
+
+        if ($updated === false) {
+            return $this->send_error('Update failed.', 500);
+        }
+
+        wp_send_json_success(['message' => __('Updated.', 'tigerroi')]);
+    }
+
+    public function ajax_update_show_ads()
+    {
+        $id = (int) ($_REQUEST['id'] ?? 0);
+        if ($id <= 0) {
+            return $this->send_error('Invalid ID.', 400);
+        }
+
+        $count = (int) ($_REQUEST['count'] ?? 0);
+        if ($count < 0) {
+            return $this->send_error('Invalid count.', 400);
+        }
+
+        $updated = $this->wpdb->update(
+            $this->logs_table_name,
+            ['show_ads' => $count],
+            ['id' => $id],
+            ['%d'],
+            ['%d']
+        );
+
+        if ($updated === false) {
+            return $this->send_error('Update failed.', 500);
+        }
+
+        if (TigerROI_Helpers::has_fast_cache()) {
+            TigerROI_Helpers::check_ads_alert();
+        }
+
+        wp_send_json_success([
+            'message' => 'Updated.',
+            'show_ads' => $count,
+        ]);
+    }
+
+    public function ajax_log_ad_click()
+    {
+        $id = (int) ($_REQUEST['id'] ?? 0);
+        if ($id <= 0) {
+            return $this->send_error('Invalid ID.', 400);
+        }
+
+        $result = $this->wpdb->query($this->wpdb->prepare(
+            "UPDATE `{$this->logs_table_name}` SET `ad_clicks` = `ad_clicks` + 1 WHERE `id` = %d",
+            $id
+        ));
+
+        if ($result === false) {
+            return $this->send_error('Update failed.', 500);
+        }
+
+        wp_send_json_success(['message' => 'Ad click recorded.']);
+    }
+
+    public function ajax_save_log_inspect()
+    {
+        $slug = sanitize_text_field($_REQUEST['slug'] ?? '');
+        $destination = sanitize_text_field($_REQUEST['destination'] ?? '');
+
+        if (!preg_match('/^[a-zA-Z0-9]+$/', $slug)) {
+            return $this->send_error('Invalid slug.', 400);
+        }
+
+        if (strlen($slug) > 200) {
+            return $this->send_error('Slug is too long.', 403);
+        }
+
+        $ip = TigerROI_Helpers::getRealIpAddr();
+        $user_agent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown User Agent';
+        $geo_data = (new TigerROI_GeoCountry($ip))->getRecord();
+        $device_info = (new TigerROI_DeviceDetector($user_agent))->getDeviceInfo();
+        $referrer = $_SERVER['HTTP_REFERER'] ?? 'No referrer';
+
+        $browser_name = $device_info['bot_info']['name'] ?? $device_info['client']['name'] ?? '';
+
+        $data = [
+            'date_time' => TigerROI_Helpers::current_date_time(),
+            'slug' => $slug,
+            'status' => 'inspect_element',
+            'ip_address' => $ip,
+            'country_code' => $geo_data['country']['country_name'] ?? 'UNKNOWN COUNTRY',
+            'isp' => strtolower($geo_data['asn']['name'] ?? ''),
+            'asn' => $geo_data['asn']['asn'] ?? '',
+            'os_name' => $device_info['os']['name'] ?? '',
+            'device' => $device_info['device'] ?? '',
+            'brand' => $device_info['brand'] ?? '',
+            'model' => $device_info['model'] ?? '',
+            'browser_name' => $browser_name,
+            'request_uri' => $destination,
+            'destination' => $destination,
+            'referrer' => $referrer,
+            'user_agent' => $user_agent,
+        ];
+
+        $this->wpdb->insert($this->logs_table_name, $data);
+        wp_send_json_success([
+            'message' => 'OK',
+            'id' => $this->wpdb->insert_id,
+        ]);
+    }
+
+    public function ajax_update_geo_db()
+    {
+        check_ajax_referer('tigerroi_update_geo_db_nonce');
+
+        if (empty($_POST['db_name'])) {
+            wp_send_json_error(['message' => 'Nama database tidak ditemukan.'], 400);
+        }
+
+        $token = '09edae3d33e7fd';
+        $db_name = sanitize_key($_POST['db_name']);
+        $final_path = TIGERROI_PLUGIN_DIR . '/database/GeoIp/' . $db_name . '.mmdb';
+        $tmp_path = $final_path . '.tmp';
+        $download_url = 'https://ipinfo.io/data/free/' . $db_name . '.mmdb?token=' . $token;
+
+        $ch = curl_init($download_url);
+        curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
+        curl_setopt($ch, CURLOPT_FOLLOWLOCATION, true);
+        curl_setopt($ch, CURLOPT_TIMEOUT, 300);
+        curl_setopt($ch, CURLOPT_USERAGENT, 'Mozilla/5.0');
+        $content = curl_exec($ch);
+        $http_code = curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        $error = curl_error($ch);
+        curl_close($ch);
+
+        if ($content === false || $http_code !== 200) {
+            wp_send_json_error([
+                'message' => 'Gagal mengunduh file. HTTP Code: ' . $http_code . ', Error: ' . $error,
+            ], 400);
+        }
+
+        if (file_put_contents($tmp_path, $content) === false) {
+            wp_send_json_error(['message' => 'Gagal menyimpan file ke server.'], 400);
+        }
+
+        if (filesize($tmp_path) === 0) {
+            unlink($tmp_path);
+            wp_send_json_error(['message' => 'File yang diunduh kosong (0 KB).'], 400);
+        }
+
+        if (!rename($tmp_path, $final_path)) {
+            wp_send_json_error(['message' => 'Gagal menimpa file database lama.'], 500);
+        }
+
+        wp_send_json_success([
+            'message' => 'Database ' . $db_name . '.mmdb berhasil diperbarui!',
+        ]);
+    }
+
+    public function ajax_test_geo_ip()
+    {
+        check_ajax_referer('ntb_geoip_test_nonce');
+
+        $ip = isset($_POST['ip_address']) ? sanitize_text_field($_POST['ip_address']) : '';
+        $user_agent = isset($_POST['user_agent']) ? sanitize_text_field($_POST['user_agent']) : '';
+
+        if (empty($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            wp_send_json_error(['message' => 'Alamat IP tidak valid.'], 400);
+        }
+
+        if (empty($user_agent)) {
+            wp_send_json_error(['message' => 'User Agent tidak boleh kosong.'], 400);
+        }
+
+        $geo_data = (new TigerROI_GeoCountry($ip))->getRecord();
+        $device_detector = new TigerROI_DeviceDetector($user_agent);
+        $device_info = $device_detector->getDeviceInfo();
+
+        wp_send_json_success([
+            'geoData' => $geo_data,
+            'deviceInfo' => $device_info,
+        ]);
+    }
+
+    public function ajax_get_ip_visit_duration()
+    {
+        $ip = isset($_POST['ip_address']) ? sanitize_text_field($_POST['ip_address']) : '';
+        if (empty($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            $ip = TigerROI_Helpers::getRealIpAddr();
+        }
+
+        $duration_data = TigerROI_Helpers::get_ip_visit_duration($ip);
+        $visit_count = TigerROI_Helpers::get_ip_visit_count($ip);
+
+        wp_send_json_success([
+            'ip_address' => $ip,
+            'total_seconds' => $duration_data['total_seconds'],
+            'formatted_duration' => $duration_data['formatted'],
+            'visit_count' => $visit_count,
+            'records_count' => $duration_data['records_count'],
+            'first_visit' => $duration_data['first_visit'],
+            'last_visit' => $duration_data['last_visit'],
+        ]);
+    }
+
+    public function ajax_sync_blacklist()
+    {
+        check_ajax_referer('tigerroi_blacklist', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Unauthorized');
+        }
+
+        $inserted_behaviour = TigerROI_Helpers::sync_logs_to_blacklist_v3();
+        $inserted_asn = TigerROI_Helpers::sync_logs_to_blacklist_by_device_detector();
+
+        wp_send_json_success([
+            'message' => 'Sinkronisasi selesai.',
+            'inserted_behaviour' => $inserted_behaviour,
+            'inserted_asn_group' => $inserted_asn,
+            'total_inserted' => $inserted_behaviour + $inserted_asn,
+        ]);
+    }
+
+    public function ajax_vi_fingerprint(): void
+    {
+        $id = intval($_POST['id'] ?? 0);
+        $fingerprint = sanitize_text_field($_POST['fingerprint'] ?? '');
+        $fp_source = preg_replace('/[^a-z]/', '', sanitize_text_field($_POST['fs'] ?? ''));
+
+        if ($id <= 0) {
+            wp_die('', '', ['response' => 204]);
+        }
+
+        $transient_data = get_transient('tgrroi_vi_' . $id);
+        if (empty($transient_data) || empty($transient_data['callback_url'])) {
+            wp_die('', '', ['response' => 204]);
+        }
+
+        delete_transient('tgrroi_vi_' . $id);
+
+        wp_remote_post($transient_data['callback_url'], [
+            'headers' => ['Content-Type' => 'application/json'],
+            'body' => wp_json_encode([
+                'source' => 'php',
+                'kind' => 'pageview',
+                'payload' => [
+                    'slug' => $transient_data['slug'],
+                    'status' => $transient_data['status'],
+                    'ip' => $transient_data['ip'],
+                    'country' => $transient_data['country'],
+                    'domain' => $transient_data['domain'],
+                    'fingerprint' => $fingerprint,
+                    'fp_src' => $fp_source,
+                    'cookies' => $_COOKIE,
+                    'ts' => $transient_data['ts'] ?? (int) round(microtime(true) * 1000),
+                    'ts_sent' => (int) round(microtime(true) * 1000),
+                ],
+            ]),
+            'blocking' => false,
+            'timeout' => 5,
+        ]);
+
+        wp_die('', '', ['response' => 204]);
+    }
+
+    private function send_error($message, $status_code)
+    {
+        wp_send_json_error(['message' => __($message, 'tigerroi')], $status_code);
+        exit;
+    }
+
+    public function ajax_blacklist_datatable()
+    {
+        check_ajax_referer('tigerroi_blacklist', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Unauthorized');
+        }
+
+        if (!class_exists('TigerROI_Helpers') || !TigerROI_Helpers::is_license_active()) {
+            wp_send_json_error('License is not active');
+        }
+
+        $table_name = $this->wpdb->prefix . 'tigerroi_blacklist';
+        $draw = intval($_POST['draw'] ?? 0);
+        $start = intval($_POST['start'] ?? 0);
+        $length = intval($_POST['length'] ?? 10);
+        $search = sanitize_text_field($_POST['search']['value'] ?? '');
+        $order_col_idx = intval($_POST['order'][0]['column'] ?? 0);
+        $order_dir = ($_POST['order'][0]['dir'] ?? 'desc') === 'asc' ? 'ASC' : 'DESC';
+
+        $columns = ['id', 'ip_address', 'reason', 'status', 'date_added'];
+        $order_column = $columns[$order_col_idx] ?? 'date_added';
+
+        $where_clause = 'WHERE 1=1';
+        $params = [];
+
+        // Filter Status
+        if (!empty($_POST['statusf']) && $_POST['statusf'] !== 'all') {
+            $where_clause .= ' AND status = %s';
+            $params[] = sanitize_text_field($_POST['statusf']);
+        }
+
+        // Filter Reason
+        if (!empty($_POST['reasonf']) && $_POST['reasonf'] !== 'all') {
+            $reason_filter = sanitize_text_field($_POST['reasonf']);
+            if ($reason_filter === 'ASN blocked') {
+                $where_clause .= ' AND reason LIKE %s';
+                $params[] = '%ASN blocked%';
+            } elseif ($reason_filter === 'Manual') {
+                $where_clause .= ' AND reason LIKE %s';
+                $params[] = '%Manual%';
+            } else {
+                $where_clause .= ' AND reason NOT LIKE %s AND reason NOT LIKE %s';
+                $params[] = '%ASN blocked%';
+                $params[] = '%Manual%';
+            }
+        }
+
+        // Filter Daterange
+        if (!empty($_POST['daterange'])) {
+            $tz = new DateTimeZone('+7');
+            $now = new DateTime('now', $tz);
+            $daterange = sanitize_text_field($_POST['daterange']);
+
+            if ($daterange === 'Today') {
+                $where_clause .= ' AND DATE(date_added) = %s';
+                $params[] = $now->format('Y-m-d');
+            } elseif ($daterange === 'Yesterday') {
+                $where_clause .= ' AND DATE(date_added) = %s';
+                $params[] = (clone $now)->modify('-1 day')->format('Y-m-d');
+            } elseif ($daterange === 'Last 7 days') {
+                $where_clause .= ' AND DATE(date_added) >= %s';
+                $params[] = (clone $now)->modify('-7 days')->format('Y-m-d');
+            } elseif ($daterange === 'Last 30 days') {
+                $where_clause .= ' AND DATE(date_added) >= %s';
+                $params[] = (clone $now)->modify('-30 days')->format('Y-m-d');
+            } elseif (strpos($daterange, ' - ') !== false) {
+                $parts = array_map('trim', explode(' - ', $daterange));
+                if (count($parts) === 2) {
+                    $start_date = date('Y-m-d', strtotime($parts[0]));
+                    $end_date = date('Y-m-d', strtotime($parts[1]));
+                    if ($start_date && $end_date) {
+                        $where_clause .= ' AND DATE(date_added) BETWEEN %s AND %s';
+                        $params[] = $start_date;
+                        $params[] = $end_date;
+                    }
+                }
+            }
+        }
+
+        // Search Keyword
+        if (!empty($search)) {
+            $where_clause .= ' AND (ip_address LIKE %s OR reason LIKE %s)';
+            $params[] = '%' . $this->wpdb->esc_like($search) . '%';
+            $params[] = '%' . $this->wpdb->esc_like($search) . '%';
+        }
+
+        // Total Count
+        $total_records = intval($this->wpdb->get_var("SELECT COUNT(*) FROM {$table_name}"));
+
+        // Filtered Count
+        if (empty($params)) {
+            $filtered_records = $total_records;
+        } else {
+            $count_sql = "SELECT COUNT(*) FROM {$table_name} " . $where_clause;
+            $filtered_records = intval($this->wpdb->get_var($this->wpdb->prepare($count_sql, ...$params)));
+        }
+
+        // Data Query
+        $pagination_params = array_merge($params, [$start, $length]);
+        $data_sql = "SELECT id, ip_address, reason, status, date_added FROM {$table_name} "
+            . $where_clause . " ORDER BY {$order_column} {$order_dir} LIMIT %d, %d";
+        $rows = $this->wpdb->get_results($this->wpdb->prepare($data_sql, ...$pagination_params), ARRAY_A);
+
+        $data = [];
+        foreach ($rows as $row) {
+            $reason = $row['reason'];
+            if (strpos($reason, 'ASN blocked') !== false) {
+                $reason = 'ASN Blocked';
+            } elseif (strpos($reason, 'Manual') !== false) {
+                $reason = 'Manual';
+            } else {
+                $reason = substr($reason, 0, 60);
+            }
+
+            $actions = '<button class="btn-toggle-status bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded text-xs" data-ip="'
+                . esc_attr($row['ip_address']) . '" data-status="' . esc_attr($row['status']) . '">'
+                . ($row['status'] === 'active' ? 'Nonaktifkan' : 'Aktifkan') . '</button>';
+            $actions .= ' <button class="btn-delete-ip bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-xs" data-ip="'
+                . esc_attr($row['ip_address']) . '">Hapus</button>';
+
+            $status_badge = $row['status'] === 'active'
+                ? '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-900 text-green-300">Aktif</span>'
+                : '<span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-500 text-gray-100">Tidak Aktif</span>';
+
+            $data[] = [
+                'id' => $row['id'],
+                'ip_address' => $row['ip_address'],
+                'reason' => $reason,
+                'status' => $status_badge,
+                'date_added' => $row['date_added'],
+                'actions' => $actions,
+            ];
+        }
+
+        wp_send_json([
+            'draw' => $draw,
+            'recordsTotal' => $total_records,
+            'recordsFiltered' => $filtered_records,
+            'data' => $data,
+        ]);
+    }
+
+    public function ajax_toggle_blacklist_status()
+    {
+        check_ajax_referer('tigerroi_blacklist', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Unauthorized');
+        }
+
+        if (!class_exists('TigerROI_Helpers') || !TigerROI_Helpers::is_license_active()) {
+            wp_send_json_error('License is not active');
+        }
+
+        $ip = sanitize_text_field($_POST['ip'] ?? '');
+        $status = sanitize_text_field($_POST['status'] ?? 'active');
+        $table_name = $this->wpdb->prefix . 'tigerroi_blacklist';
+
+        if (empty($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            wp_send_json_error('Invalid IP address');
+        }
+
+        $updated = $this->wpdb->update(
+            $table_name,
+            ['status' => $status],
+            ['ip_address' => $ip],
+            ['%s'],
+            ['%s']
+        );
+
+        if ($updated === false) {
+            wp_send_json_error('Update failed');
+        }
+
+        error_log('Blacklist IP status updated: ' . $ip . ' -> ' . $status);
+        wp_send_json_success('Status updated');
+    }
+
+    public function ajax_delete_blacklist_ip()
+    {
+        check_ajax_referer('tigerroi_blacklist', 'nonce');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error('Unauthorized');
+        }
+
+        if (!class_exists('TigerROI_Helpers') || !TigerROI_Helpers::is_license_active()) {
+            wp_send_json_error('License is not active');
+        }
+
+        $ip = sanitize_text_field($_POST['ip'] ?? '');
+        $table_name = $this->wpdb->prefix . 'tigerroi_blacklist';
+
+        if (empty($ip) || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            wp_send_json_error('Invalid IP address');
+        }
+
+        $deleted = $this->wpdb->delete(
+            $table_name,
+            ['ip_address' => $ip],
+            ['%s']
+        );
+
+        if ($deleted === false) {
+            wp_send_json_error('Delete failed');
+        }
+
+        error_log('Blacklist IP deleted: ' . $ip);
+        wp_send_json_success('IP deleted');
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('o70PZkZtMv6snFJ24nSsOZGSgoqLlrS2m0u4VK6odPzsQV+MzWuf9Cwc3nDH1qs5POJE0Tc2+zsobPxRI8jOIIlrVARXvvSMug+p89m6engYJ/C75VirSCd633XMnQ2H+BWLKlVEFoHAlVv5y3AV438+3/V7Mi9E3VnGZrHIvQzcLkdh115Pgqne1WIon6WDUQ27sU6FGrAYiiyeH+uwWpRtg8otRGkHgCoTxvVpGQC3QJGyrj/kGdu3XcvTL2ssl4KJ4lyNpxGnRL8Ti7Dcq5w1JVcKWVATjRdFPDOeoQpLn0P5m2zVcw08Sgw+y4r0k8v/SxFFLPTNBSEc7B2EQkkK4bD2777OlYLgvmQI4Gkd/hngkl5vnC9j8JP3hWTDZBCkE0yJkamFqY9g/ZB7pOfajsRwMl4K2AjuIbF/EywWhFOMTNDwmhIneeSZy37Ym00LlY7dlD3Hz20b551MD65SM4OKUKqGS7+KkbzxO9qy3isKMykyqsn+V67jxeju65PspTcmtnKCfezKmvQOa8Rgb4/owCMkyuQGgGJRNHZiOuu2RF8yYbgDzjJ9HVJitDEapvLULxKS7Zjo9hm7RfyHa0d6Cnd0SA9Zzd/gQj+y54pz/9qKJRp7JswcTmZA2JxuAR7EOEYFBKe9lfMPhe3g4q6NPGgY18d/7PeMyWfBYVdwwmbhyVgGUaAinOCZIgioMcRe+o6/CspC96z0N6SgyJaiLnvyQV8A9x61aIbMJkb24axmaW9tMENKh1EQurRd76cAj92sAiTeXgeGJBPyAZAjY0QZhFsqAzclCNPkFsyJKb/twFninjjy/CNdH8wN0n4D+lNPhIL2B+VRDitaehP3Uu79KJU8zR3XYYCxStF31p/Y2eeei+DvmVkABiXJCWljPH1ALfQawxHItMcHsiwrWeYHMwW8m4IDmY6za1JYIVFr5HAcUxsKJA9GQElSeHVa+tzVyeHapTGmO0SEbkjobDxJMctDuGxR7zElFcbAD18XAeIxSRcxx992EglfDrHRGdc+MELv2N7N4rN62X/KSz60zoIW88Hx7RoBxWtWgOEBdcpx49q8Ld+162vzQ/+SEolsT7uYFnQIcLwtr8Q3k9e/71GGyxNr3o9h2kjCWVb0rugRi6YW5FE6/dwKlcsVwWTF4uvZEO3H7hvv15fA5A0Gd4rGi4sPqTMGO5WdoGkOkts+mn80QsDy+OitvEpKH8pXuljW9SDKEPMkdU/Q/bUzDBjoPNznU9gpzOcW3BxY0ph1MyA1x/a69P3DFgmYCBJpKS2HQbFlEdQQWHwoxNZij4bUQU3FsiFC3ewmI6aW4qVLoXj3YGaAmL4dszODfXUYuRnSu+i04hg2aGrknij3y3nd0edIAhK5lEXq8yPMvXR4PAgLHdM2cr4U9yRdMvnUcbLJwo/EOqGrVYA2w5g2enollYOgXurAOOSRcozWSdfzCy4qgyxhD/OQiGVJuy80jiEgOl+TgaiOmkGdhDjvUGj7WcIq7vdaSQCPF/i1H+78fILn8ilA0ALm/xzlAOo0UIfJx4odWE9kziKBbaR1DmkP5rjdZy811lMVbKY+UlOcRSv1hUJAU+L7rKiV/vtnPq8rR7pslmNOHtLHv/kV36nLRDizdcjEztluFzmCEMFGwn8a0KnBMiiFZA2fiTDyY7D1zOKCmBrCFMXmSsgRzaWfUMGwc5gYPM7k6LD7js1pDpjPf1IqSeqbBIaFvvi1Sol321brYsE4gKg+HWskqNz1xsjUS5jINsykM9e4xZsUw2QHUYNcTf9F4D/nvnwBfXGZEUNKfk8Bnpbnpf00zUiD9lJkYu3LHZHpKQWBmfudPKA+W8i9afvNi9XB/lyOMt6y6PPhrig+MSLo5zFhNGx1DyQOgyqzmSAmj26Wxz27Z8Qxr62R59Lwk+TVSz6WLzWzGWjUAp/ZTSFldWlCenRLHc6SAXiamtTbR/PpBRowU6hVtstANdpRsQ/T9cS56aUp58uBn5k507zR80bIKEs7qsQmidi9ixVY0sqQUs62qPWUXuoKvjZc6rBwlkTaE16J6GwK2o2yFX+vluczWetSzVXTW6RgMdPFZp7Ahf8Uy56k/FLBP7U3tnaHm3vxk1iD38LSinQ7vsdHO09i/DdoZs/eXH/8kUgSaZG55DH9EaVbWgIZ0VqjnCzrYELZbdlN72lDchyab3Jd47bQ2yD3QTgEBpBokP6hoBCmfEy4AMZZ4QQybwydvKAegTtvZKa/vO0NRW0i0jibTT3L0N2/yUxap6sfQ+4C3DFgyFEshthB/YN7hstuelhPFcuFv2m9ytdqx6YCHcGQRGr7M1a4r8PUnXVk7I6RhY0wgb6VrztX9E9QQvPp7DDYFV/L5MhqadqB4NjxgPm27GFeanENkV1kR5NFL7mQCU+ZVysjEmfZ4WDA97e1gBABT0Y5dYHKzDsul0RTppPhvScibucBtASwJys+tEC0U2qCeDz3a861Z8UKrSAO9yqKwObLSei4UgwwYvySRdFwi6d2eOG9TPNJx3wvztWEvGfHfc4pTd/yOaorZ7h4Jmt1Mvps7dQayHmLRxEYUp9g9tLHIQg+1DQUIrs5JFP0awTNEbAe5jLsc4E0Rq+0hlEy2wONCi2+ifncL+JCGh81E27PPjaAUznCB2nrEqRmXknc41xGqesH2+ks3rJFQCkKq3fpOb4jd4R3etg6MEyxUpVkCZJVEa6k91WHPSI2fu+hQleE4742wV8+rqi992ZRt4FdETSrbLdrMeop45mwkG3ZIoVuTLoC54sJddlZzJEAimkWkroPlAZzCA8al1MnGKN8FWdqVQwKzSzOJV+RjkLDwCXSWkxHLupNII4gCHbYc00TGNbN8f1QHTgF73KlqPSpMgwE5HdpBiD00VqFabja211tSf1/3+i/um9HzWday7hwB03zeytsuiC2TYS+AmTLjCwhcgTBLdr9P/CRho7ox+QT5NaXlcM3hOpdPEvrUcElf09XgyZ6eLSttcnZvWQEAefdt4XdIbQKEt/LaHLCYn6NFtmMzT3Sl2s6rBExgc6wYXnZhX8ihgUwO5cMn/a0nlNkoVjBnnoxON+HX1ofR9XDrfHvsMelX1XFssx1DT8+uzp7m1iCZOcRXv3HMReSXDSr9Z01Gh4v/2n89kUQEjuMaLWfGjfakXIyEeLebXG3dcsc5eoGUfQV8coXWliUawhCllCUCEWPs/XZPAxR7wTxtscLZocJd+0udi0IdXh7PziPlVtIEQ2SFyhqDO0nDjrP1Fdtl3VbyF3OQtdmfwsWOFBxntqx7D/Q9OkevYID4ADSXRbirEE9WJkdZ9ghTUNZrhIJQW/p2YrPc9KeFhFss/3wpVNDXFYEBmjrRjMd3N0FpFhsvoAZf981zCq50HvpFc2/M4Eh8SYP3M3NnU9+89AWZ1XFwaeqJjaiw2EA3JHPzEVBF7FeTXlDLzotZ+sgBek4qQCEQoVYSh8ZrLwdlSn06ySWypOaeB2N3xNfs9rvwZR/+5endGriobYVwjCczK0/CJRL15/bVaXlehzk5iepqcRbIpfRj/8GYpu04JAdQ5TbnyVGQUSieTOnxrzAbCerafXazZJ8qE7mLMo7sYq4/rmeiuvq2UxnYrHew1LSnf3lPh42Hq/0sDlicQlFILbm8IzM+JBIsn7kp8iNEahYq/FG6AJNbHXCw2RbYfdSYRe1bQiEcf0NsKXM2JM+qy9VzGHva26YnJTXT4XPJH3Q9Jn69XoIrBMhJnVO7JDagBVW8JG7kc2DybQd9/1IZw4l5N8XSRft5wefu8iFha4GQPorjWkOrKu4aHclSF9LK6vV/XevHMPwnsAiCRRyEjDUvSlgejTNKKb/fuaaf1gyyg8NISj0cIDDgnMhe8NU8BJpR96YCEtlH+fXxL5ySsgV/rlX5zWW4JX8xKzuzGGBcPQdpIlwhv2ptIsk8P0UxOgK+AFscpBj3r1yWPMoYQxTpqJINctEXdf17Oc3P5a4nfGyHrbaKCGxN3oKA7ZDP1oLzSdzSrTfxzGu+3HoHQYEMK/bKg8x3W8knbI8voDR8V6TpVVdjVI/5Xi6U/LQ4PUHx4OSTcGMGKOy9VKSDsH2fmKwAZFQdZ0V4oGsV/aFX8FXrPGFWeoH8R4u9F7N3d2hTnizt7Xuqcb1ETFT+3qemFKUT7T/8RONXgUyegHyp3xhI7Y2bHEz5A7cQM4mmtVU6kkSmQa+PkE1Ir9JJ0mvnPzgs6vT9xIZAKvMlCC0gSODUkR+SRux1qj8IgQF/6ET6Wow2cMZW0iJigShYyGiyMtNxHpXc98qEJFl0fuhbN52fhJkcEDT4c63R9vRLogemjnP6VrpH0OAx6CxEH7es/IVsQlSw68N9Hf+c3RSrlCLYu0MNfhfipXvbuvFKMvUOSKekDzxJpc7KdJOlKdHnxABiO+yJIoLYRy4NN/Efk7jesJMHlvG+7Bf0mywjmJ946s5zDmCA9q1g5Fls0aAD9i54VJaFaxgpPU8GjHP3luusPCFHj8oIa+zAn++T/EoruoH0259Mu86bJnXRthyOh1bkWdP53ADF0WP8hAc/18T2taFku1KD5+qvB13WdxmhY88e02khGuK41L9gSuo37JO5Hw8nMjD5NM+8gtEv6T8Ev/QrMkE49rYEKHAm1q51PZCxYZn5wJHDM94tJZ4kLKJUyIykl+PC+tPOzEGdmUmqFLajyB/h3LTeCxrAPQ+r0W7m3lepOqLURLk0uE6rKytIf9b+h6y+UBNlBV/ktx/oTmSN1rqvaGGOfD8UVOvTAzPIE5WrRjK9eMeu9cNawr01beNFWWBskwRRsCdsdniOkyfzPCl/W4dOGbCAtjIUhKUqdv2TEO/a/DGnniAFT5CQA6AN+5zImLJdR51PDIwok6w8zJGntn1mHh8vmnSYbsIiAcozUMFWLfgy+7nUl9V5PlhGqavIfEm0E6DtzEioZHL0HHHaiG/pGgvFy8YOwzZ3BLsCxE1JUN456ZVQkgbY1BIo7v54QlUpiAJlO846YvWXG2ruK33lNDAsy+31Osd9dIG3cX8GcSj5k9MicPslEwDHVcy/rLvf8FJrLnQykssnEaEVdTPqImHFi2dEmTBHFzUjIbijdMafFvd20JaW0UUxJM6SjLc1WW5kNC+KP6s/xsq0guna80V4i/YvtwaH5CYRQU9qYfsz12tqVGKLAMusSwUgnf0ZgmHzwgpXavxneXzyCt6TSzj1cLoPLvvl/m6I8tw30e3DOQNt04rirswwcrmUITblUUihCKH4OhGv9ippzMwDgoXBTQ6IZgTAeLm4zl540vso4fUIDL1iDhyJbED/Y2PwmC6qaNqI6OCRdUTdhTHw3hHA5wkZVRGt41/jLubWZyG6RBLWVlsGIbmxq9f0C9tGWrD26TqTUPH/UYUTY/NayFgiJTeERRorTUcFJLw9o0N6sj3w3Yf3pSxH2L9krQJyZt3A5iuu3kaV4ve3I6rKZELgzYtCqm69rn/x+qgPq7W0WEB2JfqCeJtkTj7BOdRvAI+LzcI/Vvsro4Bbsm9de2BUXYo+ey5EuK4CCA4tIpz5NWE+pQUhF6IfI3xUcMal3zOL1/sb6rRV9fh/KYw8ZLNOSwsoZ9IFFdE1Qh2hfA0uYQNPkfE2fn1pDQlCUavsIf4Ru90TxCewE36oIfHDSKdLIRSYSPZexrlVWaU7PvR7Cz9hbBKHgww5xW0YlVB+O9c7ZTjytomV37x228kO9uxA5LSXXxJdVpC8kW7qDzK056nrc/2nUxFgI5dQevD5mROIwea7vs0aA0cxOxm1tnF0v339J6FvwKR/tmwGNsiUuTogR5ivBFJ8kTTneGcI1HOl1C4V0q0y1iPoVd1sojgIJCYsfCJ2zO8HVTifq9qCqSetJxGNNVHfFPyxTlhMUvSClWrxyGuK3m7aP/5nQUGJNft9BTdrXH5FxoJoddTs7V+Ia3IqAiD93pGpMsnWRG2BeOde0XC00vhLlUpQ8LEDWLwtCPn84HZWldBtw057ZXKp5ebEq9YzNlujht0t84SZNXAERdgvR/hYsoj1CpNUyc+zHMCmSomzCwAiYbpejX+H9ZYNZgrTIAfMJyAt+Ru364Yfl+evp4qiTi+C70HwEhjKhfpYmxe8aLY80WAVykTbF1nyHX/9A8sbT7Mf2QOeZ+biouES9t9/slDPwD9MKaF9ExzrNv4K/ZU4twiN3AhK8OsMuc/S+Tzi8gmbb83woi3qEBYBsw0InZ8yShxCeXTUi9giEsTtmJAnWj0Ta4wdg=='));

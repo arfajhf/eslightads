@@ -1,19 +1,51 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('OIWfdEOIVww1glyQDUphPeVKfhR6yqKAmb2llFG8sqTrg0UWpg4CCBIaJLg4JxpzZbknpzcW5Y54Hj2j+iPbqbtE1J+8bcJFWKotPuT8joGrNyb+emuyfPYSo3qP4ppHgiDGQ9vs/J2pyravbjmQQIem7sAzl3dZbnftuvWaXLvFoRVSAyrIpI19LMkUCymkgNzq2lKOZbfsLxymDa4c019SwosSCZQLfcFqM4u5hG1MJQ8+dRPQkBqgrquZbjcQJDHAqdUF9E3fXzuJVPBDDyptQM00konc7vjQFXGV6/67C7sOOlNTcDXrphgGw9Udp8MbhDy1DHNQTI+uGZjo5XmAW1Tn6CUDnmT64F4+798xvWtFoPrC1xNSat0TXQJ6/SQpvRoEtcw6xUxZv5G0p8oMNn0XIGoMuPuGS41Lleu6UbYmYgJ3K9o/UcSISFFtlW35IbSmm1mZMIDJ4RBOTiRn21FZggcjLufGrSJuzQXTxj3cs1/426rxKfRju1tjH9/yY2HP0Jq29p++G1dBiIRazzUfR/YpYmeWEjD9Zzll1eQaet83gWbiYh68K6OawlHFowEIVz0rpPO0xQ25GoiDPTydXrJCLKL5ZjZdT2EBQGdzqLvVYaO2PVZfE6+7JzKzjIORURzIVI2hbDGq0fbZfYrA8/1jCHIJ2gNF7nJoday4TAJ6kCSfnRlkFh9ZFJZ4cwzD4OCHWKCB0TDvJNkFOxiUDbi1NuBoY3eVgM1MahU7RyhJarvTKXPjiX0lv2caSiQdYBNNCgbXCLCSh0v8AYJ2HlEFlfqG6sel3W2pjE865E5/bufP7gJQCSVUvavXe/f391kTa24A8efEhiwF818wpITBD1a0FXImbY1sR1GWOcer/YyiJUMZuK9U7hI1oEdmD6wLzLpXcW5KxwrDfLkwjgCHPCyN4SarLeZPq0n2T5huWNzDLXmT9YxNg/i+8vUXBu4OCmVzYAvcDmFC+FVOi0Wel7qHY1u+dNv6XcQ0BYt+l//RRtuDGxOVv5A6LgLcuS1y32gZGxv0R45DPQh0blT4WnE2xmuiE28m4VZFJQlDUUnT8KfaRgCA9AGr1nYIHJeEU712VnpW7ID4qy08hUgVZCxfvepDYvuMy6/+Mx84PsjTEITGwHPFv6VOD1jbxt+wC9GCTxIioL0qcuoG8zf5eoxeiW0o44aymJhQ8HDGoIYo5MvhZvwGFRmxNwHryEiHVDwq68nsDWgaiGrBo90SRyesu85fX8nIgRiuhHoe84Enu84k3u+GF842r3OvZRJx9FVEP1FWmF/+8GdABQitjOIYjQfvqI3/L70aAQxeGeV0he77ELkofsQ+byeg1Y+D5oXtsXQstn77x3l20EAmvWOZm91RHzyMKWYYULyjIFoeH7C2+qcEW1kVVCX3VNsBShn4skLWmD1M+XS8KtJgcqglAMULlUbXiAPWwXZSJlQp5RMQKPwbCJuIofOArttWtvXfb6C2jZdcDBKUYiWIVUh8izFx8SYaIS3qnLRuspW8Lf/QuNYB'));
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/cmp_settings.php
+// FUNGSI: Menampilkan konten untuk tab "CMP".
+// =========================================================================
+
+$plugin = TigerROI_Helpers::get_settings();
+$cmp_code  = $plugin['cmp_code'];
+
+// (class-tigerroi-overrides.php) dan whitelist di get_settings().
+?>
+<form id="cmpSettingsForm" method="post" class="space-y-8">
+    <div class="p-6 border border-[#93BFC7] rounded-xl">
+        <h5 class="text-lg font-semibold">CMP Code</h5>
+        <label for="cmp_code" class="block text-sm font-medium mb-1">Kode CMP</label>
+        <textarea id="cmp_code" name="cmp_code" class="w-full h-96 bg-gray-900 border border-gray-600 rounded-lg px-4 py-2 focus:ring-2 focus:ring-yellow-500 focus:outline-none font-mono text-xs" rows="20"><?php echo esc_textarea($cmp_code); ?></textarea>
+        <small class="mt-2 block text-xs">Masukkan kode CMP Anda di sini. Kode ini akan diproses sesuai dengan pengaturan CMP yang Anda tentukan.</small>
+    </div>
+
+    <div class="flex justify-end pt-6 border-t border-[#93BFC7]">
+        <button type="submit" class="bg-[#2C7DFB] hover:bg-[#5191f5] text-white font-bold py-2 px-6 rounded-lg inline-flex items-center justify-center gap-2 transition-colors btn-update-cmp">Simpan Pengaturan</button>
+    </div>
+</form>
+
+<script>
+jQuery(function($){
+    $('#cmpSettingsForm').on('submit', function(e){
+        e.preventDefault();
+        const $btn = $('.btn-update-cmp').prop('disabled', true).text('Processing...');
+        const data = [
+            {name:'cmp_code', value: $('#cmp_code').val() || ''},
+            {name:'action',      value: 'tigerroi_update_settings'},
+            {name:'security',    value: '<?php echo wp_create_nonce("tigerroi_settings_nonce"); ?>'}
+        ];
+
+        $.post(ajaxurl, data)
+            .done(function(resp){
+                if (resp && resp.success) {
+                    alert(resp.data?.message || 'Pengaturan CMP disimpan.');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                } else {
+                    alert(resp?.data?.message || 'Gagal menyimpan.');
+                }
+            })
+            .fail(function(){ alert('Koneksi gagal.'); })
+            .always(function(){ $btn.prop('disabled', false).text('Simpan Pengaturan'); });
+    });
+});
+</script>

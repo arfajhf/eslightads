@@ -1,19 +1,105 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/plugin_settings.php
+// FUNGSI: Tab "Plugin" -- Branding Dinamis (form terpisah).
+// =========================================================================
+
+$plugin = TigerROI_Helpers::get_settings();
+$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+$plugin_logo  = $plugin['plugin_logo'] ?? '';
+$plugin_lang  = $plugin['locale'] ?? '';
+
+if (function_exists('wp_enqueue_media')) {
+    wp_enqueue_media();
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+?>
+
+<form id="pluginSettingsForm" method="post" class="space-y-6">
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-6">
+        <div>
+            <label for="plugin_name" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Nama Plugin</label>
+            <input type="text" id="plugin_name" name="plugin_name" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?php echo esc_attr($plugin_name); ?>">
+        </div>
+
+        <div>
+            <label for="plugin_logo" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Logo Plugin</label>
+            <div class="flex flex-col sm:flex-row gap-3">
+                <input type="text" id="plugin_logo" name="plugin_logo" class="flex-grow w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?php echo esc_attr($plugin_logo); ?>" placeholder="https://example.com/logo.png">
+                <button type="button" class="text-white bg-amber-500 hover:bg-amber-600 focus:ring-4 focus:ring-amber-500/30 font-bold rounded-xl text-sm px-5 py-2.5 transition-colors shadow-sm whitespace-nowrap" id="upload_logo_button">Pilih Media</button>
+            </div>
+             <div class="mt-4 flex flex-wrap items-center gap-4">
+                <img id="plugin_logo_preview" src="<?php echo esc_url($plugin_logo); ?>" class="h-16 w-auto object-contain border border-slate-200 dark:border-slate-700 bg-white dark:bg-white/5 p-2 rounded-xl shadow-sm" style="<?php echo $plugin_logo ? '' : 'display:none;'; ?>">
+                <button type="button" class="text-red-500 font-bold hover:text-red-600 dark:hover:text-red-400 text-sm transition-colors" id="remove_logo_button" style="<?php echo $plugin_logo ? '' : 'display:none;'; ?>">Hapus Logo</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="flex justify-end pt-4">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform active:scale-95 shadow-md shadow-indigo-600/20 btn-save-plugin">
+            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+            </svg>
+            Simpan Pengaturan
+        </button>
+    </div>
+</form>
+<script>
+jQuery(function($) {
+    let frame;
+
+    $('#upload_logo_button').on('click', function(e) {
+        e.preventDefault();
+        if (frame) {
+            frame.open();
+            return;
+        }
+
+        frame = wp.media({
+            title: 'Pilih Logo',
+            button: { text: 'Gunakan Logo' },
+            multiple: false
+        });
+
+        frame.on('select', function() {
+            const att = frame.state().get('selection').first().toJSON();
+            $('#plugin_logo').val(att.url);
+            $('#plugin_logo_preview').attr('src', att.url).show();
+            $('#remove_logo_button').show();
+        });
+
+        frame.open();
+    });
+
+    $('#remove_logo_button').on('click', function() {
+        $('#plugin_logo').val('');
+        $('#plugin_logo_preview').hide().attr('src', '');
+        $(this).hide();
+    });
+
+    $('#pluginSettingsForm').on('submit', function(e) {
+        e.preventDefault();
+        const $btn = $('.btn-save-plugin').prop('disabled', true).html('<span class="dashicons dashicons-update rotating mr-1"></span> Menyimpan...');
+
+        $.post(ajaxurl, $(this).serialize() + '&action=tigerroi_update_settings&security=<?php echo wp_create_nonce("tigerroi_settings_nonce"); ?>')
+            .done(function(resp) {
+                if (resp.success) {
+                    alert(resp.data.message || 'Pengaturan disimpan.');
+                    setTimeout(() => {
+                        window.location.reload();
+                    }, 500);
+                } else {
+                    alert(resp.data.message || 'Gagal menyimpan.');
+                }
+            })
+            .fail(() => alert('Terjadi kesalahan koneksi.'))
+            .always(() => $btn.prop('disabled', false).html(`
+                <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                    <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                    <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+                </svg>
+                Simpan Pengaturan
+            `));
+    });
+});
+</script>

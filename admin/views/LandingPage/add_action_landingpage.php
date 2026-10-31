@@ -1,19 +1,895 @@
 <?php
+// =========================================================================
+// FILE: tigerroi/admin/views/LandingPage/tigerroi-landing-page.php
+// =========================================================================
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Tampilan untuk halaman admin Landing Page.
+ *
+ * Menggunakan tabel HTML standar yang disempurnakan dengan DataTables.js.
+ *
+ * @package    Ntbksense
+ * @subpackage Ntbksense/admin/views
+ * @author     Nama Anda <email@example.com>
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+
+// Menambahkan aset dan skrip DataTables ke footer halaman admin.
+// Ini adalah cara yang andal untuk memastikan jQuery dan DOM siap.
+add_action('admin_footer', function () {
+    // Periksa apakah kita berada di halaman yang benar sebelum memuat aset
+    $screen = get_current_screen();
+    if ('tigerroi_page_tigerroi-landing-page' !== $screen->id) {
+        return;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+?>
+    <!-- bootstrap 5 -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script> -->
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <!-- jQuery UI -->
+    <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+    <link rel="stylesheet" href="https://code.jquery.com/ui/1.13.2/themes/base/jquery-ui.css">
+    <!-- DataTables CSS -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.datatables.net/1.13.6/css/jquery.dataTables.min.css">
+
+    <!-- DataTables JS -->
+    <script type="text/javascript" charset="utf8" src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --success-color: #28a745;
+            --danger-color: #dc3545;
+            --warning-color: #ffc107;
+            --text-dark: #1d2327;
+            --text-medium: #50575e;
+            --text-light: #646970;
+            --border-color-strong: #c3c4c7;
+            --border-color-soft: #e0e0e0;
+            --bg-white: #ffffff;
+            --bg-light-gray: #ffffffff;
+            --bg-medium-gray: #f6f7f7;
+            --wp-link-color: #0073aa;
+            --border-radius-lg: 10px;
+            --border-radius-sm: 4px;
+            --box-shadow: 0 1px 1px rgba(0, 0, 0, .04);
+        }
+        /* Tambahkan animasi fade-in dan fade-out */
+        @keyframes fadeIn {
+        from {
+            opacity: 0;
+            transform: translateY(-10%);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        }
+
+        @keyframes fadeOut {
+        from {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        to {
+            opacity: 0;
+            transform: translateY(-10%);
+        }
+        }
+
+        .toast-show {
+        animation: fadeIn 0.5s ease-out;
+        }
+
+        .toast-hide {
+        animation: fadeOut 0.5s ease-out;
+        }
+
+        /* URL LP Input Group */
+        .url-lp-input-group {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            /* Jarak lebih rapat */
+            background-color: #f6f7f7;
+            border: 1px solid #e2e4e7;
+            border-radius: 6px;
+            padding: 2px;
+            /* Padding lebih kecil */
+            height: 32px;
+            /* Tinggi konsisten */
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .05);
+        }
+        .url-lp-input {
+            flex-grow: 1;
+            border: none;
+            background-color: transparent;
+            padding: 4px 8px;
+            font-size: 13px;
+            color: #3c434a;
+            outline: none;
+            cursor: text;
+        }
+        .url-lp-input:focus {
+            outline: none;
+        }
+        .url-lp-action-btn {
+            background: none;
+            border: none;
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            /* Ukuran tombol ikon */
+            height: 28px;
+            border-radius: 4px;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .url-lp-action-btn svg {
+            width: 16px;
+            height: 16px;
+            color: #646970;
+        }
+        .url-lp-action-btn:hover {
+            background-color: #e0e0e0;
+            color: #007bff;
+        }
+        .url-lp-action-btn.copydanger-btn svg {
+            color: #dc3545;
+        }
+        .url-lp-action-btn.copydanger-btn:hover {
+            background-color: #f8d7da;
+            color: #dc3545;
+        }
+
+    /* Parameter Input Group */
+        .ntb-param-group {
+            display: flex;
+            align-items: center;
+            gap: 2px;
+            background-color: #f6f7f7;
+            border: 1px solid #cdd0d4;
+            /* Sedikit lebih gelap agar cocok dengan gambar */
+            border-radius: 6px;
+            padding: 2px;
+            height: 32px;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, .05);
+        }
+        .ntb-param-input {
+            flex-grow: 1;
+            border: none;
+            background-color: transparent;
+            padding: 4px 8px;
+            font-size: 13px;
+            color: #3c434a;
+            outline: none;
+            cursor: text;
+        }
+
+
+        .ntb-param-copy-btn {
+            background: #ffffff;
+            /* Latar belakang putih seperti di gambar */
+            border: 1px solid #cdd0d4;
+            /* Border tipis di sekitar tombol */
+            cursor: pointer;
+            padding: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 4px;
+            transition: background-color 0.2s;
+        }
+
+
+        .ntb-param-copy-btn svg {
+            width: 16px;
+            height: 16px;
+            color: #50575e;
+            /* Warna ikon sedikit lebih gelap */
+        }
+
+
+        .ntb-param-copy-btn:hover {
+            background-color: #f0f0f1;
+        }
+        /* ----- Toggle Switch ----- */
+        .ntb-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .ntb-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .ntb-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 24px;
+        }
+        .ntb-range-slider {
+            padding: 10px;
+            border: 1px solid #8c8f94;
+            border-radius: 4px;
+        }
+        .ntb-range-slider .slider-track {
+            margin: 10px 0;
+        }
+        .ntb-range-slider .ui-slider {
+            background: #e9e9e9;
+            border: none;
+            height: 6px;
+        }
+        .ntb-range-slider .ui-slider-range {
+            background: #007bff;
+        }
+        .ntb-range-slider .ui-slider-handle {
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #fff;
+            border: 2px solid #007bff;
+            cursor: pointer;
+            top: -6px;
+        }
+        .ntb-range-slider .slider-inputs {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .ntb-range-slider .range-value-min, .ntb-range-slider .range-value-max {
+            width: 60px;
+            text-align: center;
+        }
+        .ntb-range-slider .range-separator {
+            font-weight: bold;
+        }
+        .ntb-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked+.ntb-slider {
+            background-color: var(--primary-color);
+        }
+
+        input:focus+.ntb-slider {
+            box-shadow: 0 0 1px var(--primary-color);
+        }
+
+        input:checked+.ntb-slider:before {
+            transform: translateX(20px);
+        }
+
+        /* ----- DataTables & Tabel Umum ----- */
+        .dataTables_wrapper {
+            margin-top: 15px;
+        }
+
+        .dataTables_length,
+        .dataTables_filter {
+            margin-bottom: 15px;
+        }
+        .dataTables_length select {
+            /* padding: 8px 12px; */
+            font-size: 14px;
+            height: auto;
+            width: 5vw;
+            margin: 0 10px;
+            /* border-radius: var(--border-radius-sm); */
+            /* border-color: #8c8f94; */
+        }
+
+        .dataTables_filter input[type="search"] {
+            border-radius: 3px;
+            border-color: #645f5fff;
+        }
+        /* Menargetkan dropdown "Tampilkan entri" di DataTables */
+        .dataTables_length select {
+            background-color: #1a223e; /* Warna background dropdown */
+            color: #ffffff;             /* Warna teks (misal: "5 entri") */
+            border: 1px solid #4a6fa5;   /* Warna border */
+            border-radius: 5px;          /* Opsional: membuat sudut sedikit melengkung */
+            padding: 5px 10px;           /* Opsional: memberi sedikit ruang di dalam */
+        }
+
+        /* Opsional: Mengubah warna saat dropdown di-klik atau aktif (focus) */
+        .dataTables_length select:focus {
+            border-color: #8aafff;
+            outline: none; /* Menghilangkan outline bawaan browser */
+        }
+
+        /* Opsional: Mengubah warna teks label di sampingnya */
+        .dataTables_length label option {
+            color: var(--text-dark); /* Warna teks "Tampilkan ... per halaman" */
+        }
+    </style>
+    <!-- Inisialisasi jQuery -->
+    <script>
+        jQuery(document).ready(function($) {
+            // Inisialisasi DataTables (kode ini tetap sama)
+                $('#ntb-landing-page-table').DataTable({
+                    "lengthMenu": [5, 10, 25, 50, 100],
+                    "language": {
+                        "lengthMenu": "Tampilkan _MENU_ entri per halaman",
+                        "zeroRecords": "<span class='text-danger fs-1'>Tidak ada data yang ditemukan..</span><br><span style='font-size:100px;'>🤨</span>",
+                        "info": "Menampilkan halaman _PAGE_ dari _PAGES_",
+                        "infoEmpty": "Tidak ada data yang tersedia",
+                        "infoFiltered": "(Difilter dari _MAX_ total entri)",
+                        "search": "",
+                        "searchPlaceholder": "Cari...",
+                        "paginate": {
+                            "first": "Pertama",
+                            "last": "Terakhir",
+                            "next": "Berikutnya",
+                            "previous": "Sebelumnya"
+                        },
+                    },
+                    "columnDefs": [{
+                        "targets": 0,
+                        "orderable": false
+                    }]
+                });
+
+            // --- START: Kode Baru untuk Notifikasi dan Salin
+                // Fungsi untuk menampilkan notifikasi
+                // function showCopyNotification(message) {
+                //     const notification = $('#toast-simple');
+                //     notification.html(message);
+                //     notification.addClass('show');
+                //     setTimeout(function() {
+                //         notification.removeClass('show');
+                //     }, 3000);
+                // }
+
+                function showCopyNotification(message, isSuccess = true) {
+                    const toast = $('#toast-simple');
+                    const toastMessage = $('#toast-message');
+
+                    // Set pesan dan gaya toast berdasarkan hasil
+                    toastMessage.html(message);
+                    if (isSuccess) {
+                        toast
+                        .removeClass('hidden')
+                        .addClass('toast-show border-2 border-green-400 bg-white text-gray-500');
+                        toast.find('svg').removeClass('text-red-500').addClass('text-green-500');
+                    } else {
+                        toast
+                        .removeClass('hidden')
+                        .addClass('toast-show border-2 border-red-400 bg-red-100 text-red-500');
+                        toast.find('svg').removeClass('text-green-500').addClass('text-red-500');
+                    }
+
+                    // Sembunyikan toast setelah 3 detik
+                    setTimeout(() => {
+                        toast.addClass('toast-hide');
+                        setTimeout(() => {
+                        toast.removeClass('toast-show toast-hide').addClass('hidden');
+                        }, 500); // Tunggu animasi selesai sebelum menyembunyikan elemen secara permanen
+                    }, 3000);
+                }
+
+                // Event handler gabungan untuk semua tombol salin
+                $(document).on('click', '.copy-btn, .ntb-param-copy-btn', function() {
+                    const $button = $(this);
+                    const $inputGroup = $button.closest('.url-lp-input-group, .ntb-param-group');
+                    const inputElement = $inputGroup.find('input[type="text"]')[0];
+                    let valueToCopy = inputElement.value;
+                    let message;
+
+                    // Logika untuk menentukan nilai dan pesan yang akan disalin
+                    if ($button.hasClass('ntb-param-copy-btn')) {
+                        message = `Parameter berhasil disalin!<br><strong style="font-size: 12px;">${valueToCopy}</strong>`;
+                    } else if ($button.hasClass('copydanger-btn')) {
+                        valueToCopy = $(inputElement).data('ads-url'); // Ambil URL Ads dari data attribute
+                        message = `URL Adsense berhasil disalin!<br><strong style="font-size: 12px;">${valueToCopy}</strong>`;
+                    } else {
+                        message = `URL Public berhasil disalin!<br><strong style="font-size: 12px;">${valueToCopy}</strong>`;
+                    }
+
+                    // Buat elemen textarea sementara untuk menyalin teks
+                    const tempTextArea = document.createElement('textarea');
+                    tempTextArea.value = valueToCopy;
+                    document.body.appendChild(tempTextArea);
+                    tempTextArea.select();
+                    tempTextArea.setSelectionRange(0, 99999); // Untuk mobile
+
+                    try {
+                        if (document.execCommand("copy")) {
+                            showCopyNotification(message);
+                        } else {
+                            alert('Gagal menyalin. Silakan salin secara manual.');
+                        }
+                    } catch (err) {
+                        console.error('Error saat menyalin:', err);
+                        alert('Gagal menyalin. Silakan salin secara manual.');
+                    } finally {
+                        document.body.removeChild(tempTextArea); // Selalu hapus elemen sementara
+                    }
+                });
+            // --- END: Kode Baru ---
+
+            // Definisikan selector yang SUPER SPESIFIK untuk checkbox bulk action.
+            // Ini hanya menargetkan checkbox di dalam tabel spesifik dan mengabaikan toggle status.
+                const bulkActionCheckboxSelector = '#ntb-landing-page-table tbody input[name="lp[]"]:not(.ntb-status-toggle)';
+
+            // --- BAGIAN 1: FUNGSI 'PILIH SEMUA' ---
+            // Event ini berjalan saat checkbox di header (#select-all-lp) di-klik.
+                $('#select-all-lp').on('click', function() {
+                    // Cek statusnya (dicentang atau tidak)
+                    const isChecked = $(this).prop('checked');
+
+                    // Gunakan selector yang sudah spesifik. Ini HANYA akan memilih checkbox untuk bulk action
+                    $(bulkActionCheckboxSelector).prop('checked', isChecked);
+                });
+
+
+            // --- BAGIAN 2: FUNGSI 'BATAL OTOMATIS' ---
+            // Event ini berjalan saat salah satu checkbox item di-klik.
+                $(document).on('click', bulkActionCheckboxSelector, function() {
+                    // Hitung jumlah total checkbox item (yang spesifik)
+                    const totalCheckboxes = $(bulkActionCheckboxSelector).length;
+                    // Hitung berapa banyak checkbox item (yang spesifik) yang sedang dicentang
+                    const checkedCheckboxes = $(bulkActionCheckboxSelector + ':checked').length;
+
+                    // Jika jumlah yang dicentang sama dengan jumlah total,
+                    // maka centang juga checkbox 'Pilih Semua'. Jika tidak, batalkan centangnya.
+                    const allAreChecked = totalCheckboxes > 0 && totalCheckboxes === checkedCheckboxes;
+                    $('#select-all-lp').prop('checked', allAreChecked);
+                });
+
+
+            // [FUNGSI DIPERBARUI] Event listener untuk tombol DUPLIKAT (BULK & SINGLE)
+            $(document).on('click', '#ntb-bulk-duplicate-btn, .ntb-duplicate-btn', function(e) {
+                e.preventDefault();
+
+                const $button = $(this);
+                const idsToDuplicate = [];
+                const slugsToCreate = []; // Array baru untuk menampung slug kustom
+                let isBulkAction = false;
+
+                // Cek apakah ini aksi massal atau per item
+                if ($button.attr('id') === 'ntb-bulk-duplicate-btn') {
+                    isBulkAction = true;
+                    // Aksi Massal: Kumpulkan ID dari checkbox yang dipilih
+                    $('input[name="lp[]"]:checked').each(function() {
+                        idsToDuplicate.push($(this).val());
+                    });
+
+                    if (idsToDuplicate.length === 0) {
+                        alert('Pilih dulu item yang mau diduplikasi.');
+                        return;
+                    }
+                } else {
+                    // Aksi per Item: Ambil ID dari atribut data-id
+                    idsToDuplicate.push($button.data('id'));
+                }
+
+                // --- LOGIKA BARU: Minta slug kustom HANYA untuk aksi tunggal ---
+                if (!isBulkAction) {
+                    const originalUrl = $button.closest('tr').find('.url-lp-input').val();
+                    // Ekstrak slug dari URL lengkap
+                    const originalSlug = originalUrl.substring(originalUrl.lastIndexOf('/') + 1);
+                    const newSlugSuggestion = originalSlug ? `${originalSlug}-copy` : 'new-copy';
+
+                    const newSlug = prompt('Masukkan slug baru untuk duplikat:', newSlugSuggestion);
+
+                    // Jika pengguna menekan "Cancel" atau mengosongkan input, batalkan proses
+                    if (newSlug === null || newSlug.trim() === '') {
+                        alert('Proses duplikasi dibatalkan.');
+                        return;
+                    }
+                    slugsToCreate.push(newSlug.trim());
+                }
+                // --- AKHIR LOGIKA BARU ---
+
+                // Konfirmasi sebelum melanjutkan
+                if (!confirm(`Anda yakin ingin menduplikasi ${idsToDuplicate.length} item yang dipilih?`)) {
+                    return;
+                }
+
+                // Tentukan URL API untuk duplikasi
+                const apiUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/duplicate.landing.php')); ?>';
+
+                // Tampilkan efek loading pada baris yang akan diduplikasi
+                const $rowsToUpdate = idsToDuplicate.map(id => $(`input[value="${id}"], [data-id="${id}"]`).closest('tr'));
+                $rowsToUpdate.forEach($row => $row.css('opacity', 0.5));
+
+                // Siapkan payload untuk dikirim ke API
+                const payload = {
+                    ids: idsToDuplicate
+                };
+                // Hanya tambahkan properti 'slugs' jika ini bukan aksi massal
+                if (!isBulkAction) {
+                    payload.slugs = slugsToCreate;
+                }
+
+                // Kirim permintaan ke API menggunakan Fetch
+                fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(payload) // Kirim payload yang sudah disiapkan
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('Sukses! ' + data.data.message);
+                            location.reload(); // Muat ulang halaman untuk menampilkan data terbaru
+                        } else {
+                            alert('Gagal! ' + data.data.message);
+                            $rowsToUpdate.forEach($row => $row.css('opacity', 1)); // Kembalikan opacity jika gagal
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Terjadi kesalahan. Silakan cek konsol browser untuk detail.');
+                        $rowsToUpdate.forEach($row => $row.css('opacity', 1)); // Kembalikan opacity jika error
+                    });
+            });
+
+            // [FUNGSI BARU] Event listener untuk tombol EKSPOR
+            $('#ntb-bulk-export-btn').on('click', function(e) {
+                e.preventDefault();
+
+                const idsToExport = [];
+                // Kumpulkan semua ID dari checkbox yang dicentang
+                $('input[name="lp[]"]:checked').each(function() {
+                    idsToExport.push($(this).val());
+                });
+
+                // Jika tidak ada yang dipilih, tampilkan peringatan
+                if (idsToExport.length === 0) {
+                    alert('Pilih dulu item yang mau diekspor.');
+                    return;
+                }
+
+                // Tentukan URL API untuk ekspor
+                const apiUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/export.landing.php')); ?>';
+                const $button = $(this);
+                const originalButtonText = $button.html();
+
+                // Tampilkan status loading
+                $button.html('<span class="spinner is-active" style="float: left; margin-top: 4px;"></span> Mengekspor...');
+                $button.prop('disabled', true);
+
+                // Kirim permintaan ke API menggunakan Fetch
+                fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify({ ids: idsToExport })
+                })
+                .then(response => {
+                    if (!response.ok) {
+                        // Jika ada error, coba baca sebagai JSON untuk pesan error
+                        return response.json().then(err => { throw new Error(err.data.message || 'Gagal mengekspor data.') });
+                    }
+                    // Dapatkan nama file dari header Content-Disposition
+                    const disposition = response.headers.get('content-disposition');
+                    let filename = 'LandingPage-tigerroi-export.json'; // Nama default
+                    if (disposition && disposition.indexOf('attachment') !== -1) {
+                        const filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                        const matches = filenameRegex.exec(disposition);
+                        if (matches != null && matches[1]) {
+                            filename = matches[1].replace(/['"]/g, '');
+                        }
+                    }
+                    return response.blob().then(blob => ({ blob, filename }));
+                })
+                .then(({ blob, filename }) => {
+                    // Buat URL sementara untuk file blob
+                    const url = window.URL.createObjectURL(blob);
+                    // Buat link sementara untuk memicu unduhan
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    // Hapus URL dan link sementara
+                    window.URL.revokeObjectURL(url);
+                    a.remove();
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan: ' + error.message);
+                })
+                .finally(() => {
+                    // Kembalikan tombol ke keadaan semula
+                    $button.html(originalButtonText);
+                    $button.prop('disabled', false);
+                });
+            });
+            // [FUNGSI BARU] Event listener untuk tombol IMPOR
+            $('#ntb-bulk-import-btn').on('click', function(e) {
+                e.preventDefault();
+                // Memicu klik pada input file yang tersembunyi
+                $('#ntb-import-file-input').click();
+            });
+
+            $('#ntb-import-file-input').on('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) {
+                    return; // Batalkan jika tidak ada file yang dipilih
+                }
+
+                // Validasi tipe file
+                if (file.type !== 'application/json') {
+                    alert('Gagal! Harap pilih file dengan format .json');
+                    $(this).val(''); // Reset input file
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(event) {
+                    const content = event.target.result;
+                    try {
+                        // Coba parse JSON untuk validasi awal
+                        JSON.parse(content);
+
+                        // Konfirmasi sebelum mengirim
+                        if (!confirm('Anda yakin ingin mengimpor data dari file ini?.')) {
+                            $('#ntb-import-file-input').val(''); // Reset input file
+                            return;
+                        }
+
+                        // Kirim data ke API
+                        sendImportRequest(content);
+
+                    } catch (error) {
+                        alert('Gagal membaca file. Pastikan file JSON valid.');
+                        console.error('JSON Parse Error:', error);
+                    } finally {
+                        // Reset input file setelah selesai
+                        $('#ntb-import-file-input').val('');
+                    }
+                };
+
+                reader.readAsText(file);
+            });
+
+            function sendImportRequest(jsonData) {
+                const apiUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/import.landing.php')); ?>';
+                const $button = $('#ntb-bulk-import-btn');
+                const originalButtonText = $button.html();
+
+                // Tampilkan status loading
+                $button.html('<span class="spinner is-active" style="float: left; margin-top: 4px;"></span> Mengimpor...');
+                $button.prop('disabled', true);
+
+                fetch(apiUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: jsonData
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        alert('Sukses! ' + data.data.message);
+                        location.reload(); // Muat ulang halaman
+                    } else {
+                        alert('Gagal! ' + data.data.message);
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Terjadi kesalahan saat mengimpor. Cek konsol untuk detail.');
+                })
+                .finally(() => {
+                    // Kembalikan tombol ke keadaan semula
+                    $button.html(originalButtonText);
+                    $button.prop('disabled', false);
+                });
+            }
+        });
+    </script>
+
+    <script>
+        // Kode ini untuk menambahkan event pada tombol "Hapus" di dalam tabel
+        jQuery(document).ready(function($) {
+            // Ganti event dari 'change' ke 'click', dan targetnya ke label pembungkus
+            $(document).on('change', '.ntb-status-toggle, .ntb-is-skeleton-preserved-toggle', function () {
+                const $checkbox = $(this);
+                const $label = $checkbox.closest('label.ntb-switch');
+                const $td = $label.closest('td');
+                const rowId = $label.data('id');
+
+                const isStatusToggle = $checkbox.hasClass('ntb-status-toggle');
+                const isSkeleton = $checkbox.hasClass('ntb-is-skeleton-preserved-toggle');
+
+                const baseUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/status.landing.php')); ?>';
+
+                const formData = { id: rowId };
+                if (isStatusToggle) formData.status = $checkbox.is(':checked');
+                if (isSkeleton) formData.is_skeleton_preserved = $checkbox.is(':checked');
+
+                $td.css('opacity', 0.5);
+
+                fetch(baseUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json'
+                    },
+                    body: JSON.stringify(formData)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        console.info('Update sukses:', data.data.updated);
+                        // No page reload needed — checkbox already reflects new state visually
+                    } else {
+                        alert('Gagal! ' + data.data.message);
+                        // Revert checkbox on failure
+                        $checkbox.prop('checked', !$checkbox.is(':checked'));
+                    }
+                })
+                .catch(error => {
+                    console.error('Fetch error:', error);
+                    alert('Terjadi kesalahan jaringan. Cek console untuk detail.');
+                    $checkbox.prop('checked', !$checkbox.is(':checked'));
+                })
+                .finally(() => {
+                    $td.css('opacity', 1);
+                });
+            });
+            // Event listener untuk tombol hapus di tabel
+            // Pastikan tombol hapus lo punya class 'ntb-delete-btn' dan atribut 'data-id'
+            $(document).on('click', '.ntb-delete-btn', function(e) {
+                e.preventDefault();
+
+                // Konfirmasi sebelum menghapus (PENTING!)
+                if (!confirm('Apakah lo yakin mau menghapus template ini? Aksi ini tidak bisa dibatalkan.')) {
+                    return;
+                }
+
+                const $button = $(this);
+                const landingPageId = $button.data('id');
+                const $tableRow = $button.closest('tr'); // Cari baris tabel terdekat
+
+                // Ganti URL API ke endpoint untuk DELETE
+                const apiUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/delete.landing.php')); ?>';
+
+                // Tampilkan status loading (opsional)
+                $tableRow.css('opacity', 0.5);
+
+                fetch(apiUrl, {
+                        method: 'POST', // Bisa juga 'DELETE', tapi POST lebih umum didukung
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            id: landingPageId
+                        }) // Kirim ID dalam format JSON
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('Sukses! ' + data.data.message);
+                            // Hapus baris dari tabel secara visual
+                            $tableRow.fadeOut(400, function() {
+                                $(this).remove();
+                            });
+                        } else {
+                            alert('Gagal! ' + data.data.message);
+                            $tableRow.css('opacity', 1); // Kembalikan opacity jika gagal
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Terjadi kesalahan. Cek console untuk detail.');
+                        $tableRow.css('opacity', 1); // Kembalikan opacity jika error
+                    });
+            });
+
+            // [FUNGSI BARU] Event listener untuk tombol HAPUS MASAL (BULK DELETE)
+            $('#ntb-bulk-delete-btn').on('click', function(e) {
+                e.preventDefault();
+
+                // 1. Kumpulkan semua ID dari checkbox yang dicentang
+                const idsToDelete = [];
+                // Pastikan checkbox lo punya name="lp[]" dan value berisi ID
+                $('input[name="lp[]"]:checked').each(function() {
+                    idsToDelete.push($(this).val());
+                });
+
+                // 2. Jika tidak ada yang dipilih, kasih peringatan
+                if (idsToDelete.length === 0) {
+                    alert('Pilih dulu item yang mau dihapus.');
+                    return;
+                }
+
+                // 3. Konfirmasi sebelum menghapus
+                if (!confirm(`Lo yakin mau menghapus ${idsToDelete.length} item yang dipilih?`)) {
+                    return;
+                }
+
+                // 4. Kirim data ke API endpoint baru untuk bulk delete
+                const apiUrl = '<?php echo esc_url(add_query_arg('security', wp_create_nonce('tigerroi_settings_nonce'), TIGERROI_PLUGIN_URL . 'api/landing_page/bulk-delete.landing.php')); ?>';
+
+                // Tampilkan status loading (opsional)
+                $('input[name="lp[]"]:checked').closest('tr').css('opacity', 0.5);
+
+                fetch(apiUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            ids: idsToDelete
+                        }) // Kirim array of IDs
+                    })
+                    .then(response => response.json())
+                    .then(data => {
+                        if (data.success) {
+                            alert('Sukses! ' + data.data.message);
+                            // Hapus semua baris yang dipilih dari tabel
+                            $('input[name="lp[]"]:checked').closest('tr').fadeOut(400, function() {
+                                $(this).remove();
+                            });
+                        } else {
+                            alert('Gagal! ' + data.data.message);
+                            $('input[name="lp[]"]:checked').closest('tr').css('opacity', 1);
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Terjadi kesalahan. Cek console untuk detail.');
+                        $('input[name="lp[]"]:checked').closest('tr').css('opacity', 1);
+                    });
+            });
+        });
+    </script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const slugInput = document.getElementById('slug');
+
+            // Fungsi untuk membuat string acak sebagai slug
+            function generateRandomSlug() {
+                return Math.random().toString(36).substring(2, 10);
+            }
+
+            // Cek jika input slug masih kosong saat halaman dimuat
+            if (slugInput.value.trim() === '') {
+                // Jika kosong, langsung buat slug baru
+                slugInput.value = generateRandomSlug();
+            }
+        });
+    </script>
+<?php
+});
+?>

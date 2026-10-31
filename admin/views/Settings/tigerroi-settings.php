@@ -1,19 +1,244 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/tigerroi-settings.php
+// FUNGSI: Menampilkan form pengaturan global.
+// =========================================================================
+
+$plugin = TigerROI_Helpers::get_settings();
+$plugin_name  = $plugin['plugin_name'] ?? 'TigerROI';
+// Memuat logika, aset, dan persiapan variabel
+include_once "add_action_settings.php";
+?>
+
+<div class="wrap bg-slate-50 text-slate-900 min-h-screen dark:bg-[#020617] dark:text-slate-200 transition-colors duration-300" id="ntb-lp-builder" style="margin: 0px 0px 0px -20px; padding-bottom: 2rem;">
+    <?php include TIGERROI_PLUGIN_DIR . "admin/views/Layout/navbar.php"; ?>
+
+    <!-- Main Content Panel -->
+    <div class="bg-white text-slate-800 border-2 border-slate-200/60 rounded-2xl p-6 lg:p-8 mt-4 mx-5 lg:mx-auto max-w-[1400px] w-full shadow-sm dark:bg-[#0f172a] dark:text-slate-200 dark:border-slate-800/80 transition-colors duration-300">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div class="lg:col-span-2 transition-all duration-500" id="settings-left-col">
+                <div class="mb-4 border-b border-slate-200 dark:border-slate-700">
+                    <ul class="flex flex-wrap items-center gap-2 text-sm font-medium text-center w-full pb-2" id="settings-tab" data-tabs-toggle="#settings-tab-content" role="tablist">
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="iklan-tab" data-tabs-target="#iklan" type="button" role="tab" aria-controls="iklan" aria-selected="true"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg> Pengaturan Iklan</button>
+                        </li>
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="advance-tab" data-tabs-target="#advance" type="button" role="tab" aria-controls="advance" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg> Advance</button>
+                        </li>
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="header-footer-tab" data-tabs-target="#header-footer" type="button" role="tab" aria-controls="header-footer" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M10 20l4-16m4 4l4 4-4 4M6 16l-4-4 4-4"></path></svg> Header & Footer</button>
+                        </li>
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="plugin-tab" data-tabs-target="#plugin" type="button" role="tab" aria-controls="plugin" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M8 9l3 3-3 3m5 0h3M5 20h14a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg> Plugin</button>
+                        </li>
+                         <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="keamanan-tab" data-tabs-target="#keamanan" type="button" role="tab" aria-controls="keamanan" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"></path></svg> Keamanan</button>
+                        </li>
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="optimasi-tab" data-tabs-target="#optimasi" type="button" role="tab" aria-controls="optimasi" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Optimasi</button>
+                        </li>
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="cmp-tab" data-tabs-target="#cmp" type="button" role="tab" aria-controls="cmp" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> CMP</button>
+                        </li>
+                        <li role="presentation">
+                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="alert-tab" data-tabs-target="#alert" type="button" role="tab" aria-controls="alert" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg> Alert</button>
+                        </li>
+                        <li role="presentation" class="lg:ml-auto">
+                            <button id="toggle-preview-btn" type="button" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-200 text-slate-500 hover:text-slate-800 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700">
+                                <svg id="icon-hide" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"></path></svg>
+                                <svg id="icon-show" class="w-5 h-5 hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                                <span id="text-preview">Sembunyikan Preview</span>
+                            </button>
+                        </li>
+                    </ul>
+                </div>
+                <div id="settings-tab-content" class="">
+                    <div class="hidden p-4 rounded-lg" id="iklan" role="tabpanel" aria-labelledby="iklan-tab">
+                        <?php include "ads_settings.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="advance" role="tabpanel" aria-labelledby="advance-tab">
+                         <?php include "advance_settings.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="header-footer" role="tabpanel" aria-labelledby="header-footer-tab">
+                        <?php include "header_footer.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="plugin" role="tabpanel" aria-labelledby="plugin-tab">
+                        <?php include "plugin_settings.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="keamanan" role="tabpanel" aria-labelledby="keamanan-tab">
+                        <?php include "security_settings.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="optimasi" role="tabpanel" aria-labelledby="optimasi-tab">
+                        <?php include "optimization_settings.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="cmp" role="tabpanel" aria-labelledby="cmp-tab">
+                        <?php include "cmp_settings.php"; ?>
+                    </div>
+                    <div class="hidden p-4 rounded-lg" id="alert" role="tabpanel" aria-labelledby="alert-tab">
+                        <?php include "alert_settings.php"; ?>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-1 transition-all duration-500 overflow-hidden transform origin-right" id="settings-right-col">
+                <div class="sticky top-10">
+                    <div class="ntb-mobile-preview">
+                        <div class="ntb-mobile-header">
+                            <span class="time">11:39 AM</span>
+                            <div class="notch"></div>
+                            <div class="status-icons">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-reception-4" viewBox="0 0 16 16"><path d="M0 11.5a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v2a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-2zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v5a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-5zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v8a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-8zm4-3a.5.5 0 0 1 .5-.5h2a.5.5 0 0 1 .5.5v11a.5.5 0 0 1-.5.5h-2a.5.5 0 0 1-.5-.5v-11z"/></svg>
+                                <span>5G</span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-battery-full" viewBox="0 0 16 16"><path d="M2 6h10v4H2V6z"/><path d="M2 4a2 2 0 0 0-2 2v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2H2zm13 1a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-1v-4h1z"/></svg>
+                            </div>
+                        </div>
+                        <div class="ntb-mobile-screen"><iframe id="ad-preview-iframe" src="about:blank" style="width: 100%; height: 100%; border: none;"></iframe></div>
+                        <div class="ntb-mobile-footer">
+                            <div class="ntb-address-bar">
+                                <span>Aa</span>
+                                <div class="url-text"><span class="dashicons dashicons-lock"></span> www.example.com</div>
+                                <span class="dashicons dashicons-image-rotate"></span>
+                            </div>
+                            <div class="ntb-nav-buttons">
+                                <span class="dashicons dashicons-arrow-left-alt2"></span>
+                                <span class="dashicons dashicons-arrow-right-alt2"></span>
+                                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" class="bi bi-box-arrow-up" viewBox="0 0 16 16"><path fill-rule="evenodd" d="M3.5 6a.5.5 0 0 0-.5.5v8a.5.5 0 0 0 .5.5h9a.5.5 0 0 0 .5-.5v-8a.5.5 0 0 0-.5-.5h-2a.5.5 0 0 1 0-1h2A1.5 1.5 0 0 1 14 6.5v8a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 14.5v-8A1.5 1.5 0 0 1 3.5 5h2a.5.5 0 0 1 0 1h-2z"/><path fill-rule="evenodd" d="M7.646.146a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 1.707V10.5a.5.5 0 0 1-1 0V1.707L5.354 3.854a.5.5 0 1 1-.708-.708l3-3z"/></svg>
+                                <span class="dashicons dashicons-book-alt"></span>
+                                <span class="dashicons dashicons-images-alt"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// JavaScript untuk mengaktifkan fungsionalitas tab
+document.addEventListener('DOMContentLoaded', function () {
+    const tabs = document.querySelectorAll('[data-tabs-target]');
+    const tabContents = document.querySelectorAll('[role="tabpanel"]');
+
+    // Set tab aktif awal
+    const activeTabId = getQueryParam('tab_id') ?? 'iklan';
+    document.getElementById(activeTabId).classList.remove('hidden');
+    document.getElementById(activeTabId + '-tab').setAttribute('aria-selected', 'true');
+
+    tabs.forEach(tab => {
+        tab.addEventListener('click', function () {
+            const target = document.querySelector(tab.dataset.tabsTarget);
+
+            const targetValue = tab.getAttribute('aria-controls');
+            // Sembunyikan semua konten tab
+            tabContents.forEach(tc => {
+                tc.classList.add('hidden');
+            });
+
+            // Reset semua style tab
+            tabs.forEach(t => {
+                t.setAttribute('aria-selected', 'false');
+            });
+
+            // Tampilkan konten tab yang diklik dan set style aktif
+            target.classList.remove('hidden');
+            setQueryParam('tab_id', targetValue);
+            tab.setAttribute('aria-selected', 'true');
+        });
+    });
+});
+function getQueryParam(param) {
+    const urlParams = new URLSearchParams(window.location.search);
+    return urlParams.get(param);
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+
+function setQueryParam(param, value) {
+    const urlParams = new URLSearchParams(window.location.search);
+    urlParams.set(param, value);
+    window.history.replaceState({}, '', `${window.location.pathname}?${urlParams}`);
+}
+
+// Logic untuk Toggle Android Preview
+const toggleBtn = document.getElementById('toggle-preview-btn');
+const leftCol = document.getElementById('settings-left-col');
+const rightCol = document.getElementById('settings-right-col');
+const iconHide = document.getElementById('icon-hide');
+const iconShow = document.getElementById('icon-show');
+const textPreview = document.getElementById('text-preview');
+
+if(toggleBtn && leftCol && rightCol) {
+    let previewHidden = localStorage.getItem('ntb-preview-hidden') === 'true';
+
+    const updatePreviewState = () => {
+        if (previewHidden) {
+            // Sembunyikan kolom kanan (delay via opacity/scale jika perlu, tapi hidden lebih instant)
+            rightCol.classList.add('hidden');
+            // Ekspansi kolom kiri jadi full
+            leftCol.classList.remove('lg:col-span-2');
+            leftCol.classList.add('lg:col-span-3');
+            
+            iconHide.classList.add('hidden');
+            iconShow.classList.remove('hidden');
+            textPreview.innerText = 'Tampilkan Preview';
+        } else {
+            // Munculkan kolom kanan
+            rightCol.classList.remove('hidden');
+            // Kecilkan kolom kiri
+            leftCol.classList.remove('lg:col-span-3');
+            leftCol.classList.add('lg:col-span-2');
+
+            iconHide.classList.remove('hidden');
+            iconShow.classList.add('hidden');
+            textPreview.innerText = 'Sembunyikan Preview';
+        }
+    }
+
+    // Set state awal
+    updatePreviewState();
+
+    toggleBtn.addEventListener('click', () => {
+        previewHidden = !previewHidden;
+        localStorage.setItem('ntb-preview-hidden', previewHidden);
+        updatePreviewState();
+    });
+}
+</script>
+
+<style>
+/* CSS untuk pratinjau mobile (dari file stylesheets.php Anda) */
+.ntb-mobile-preview{width:300px;height:615px;background:#fff;border:8px solid #111;border-radius:40px;box-shadow:0 10px 30px rgba(0,0,0,.2);margin:0 auto;display:flex;flex-direction:column}.ntb-mobile-header{display:flex;justify-content:space-between;align-items:center;padding:8px 20px;color:#111;position:relative;background-color:#fff;border-top-left-radius:32px;border-top-right-radius:32px}.ntb-mobile-header .time{font-weight:600;font-size:14px}.ntb-mobile-header .notch{position:absolute;top:0;left:50%;transform:translateX(-50%);width:120px;height:25px;background:#111;border-bottom-left-radius:15px;border-bottom-right-radius:15px}.ntb-mobile-header .status-icons{display:flex;align-items:center;gap:5px;font-size:12px}.ntb-mobile-screen{background:#000;flex-grow:1}.ntb-mobile-footer{background-color:#f0f0f1;padding:8px 12px 15px;border-bottom-left-radius:32px;border-bottom-right-radius:32px}.ntb-address-bar{background-color:#e1e1e1;border-radius:8px;padding:5px 10px;display:flex;align-items:center;justify-content:space-between;font-size:13px}.ntb-address-bar .url-text{color:#333;font-weight:500;display:flex;align-items:center;gap:4px}.ntb-address-bar .url-text .dashicons{font-size:14px}.ntb-nav-buttons{display:flex;justify-content:space-around;padding-top:15px;color:#007aff;font-size:22px}.ntb-nav-buttons .dashicons{font-size:24px;height:auto;width:auto}.ntb-nav-buttons .bi-box-arrow-up{font-size:20px}
+/* Custom styles for active/inactive tabs */
+#settings-tab button[aria-selected="true"] {
+    background-color: #4f46e5; /* indigo-600 */
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.2);
+}
+.dark #settings-tab button[aria-selected="true"] {
+    background-color: #6366f1; /* indigo-500 */
+    color: #ffffff;
+    box-shadow: 0 4px 6px -1px rgba(99, 102, 241, 0.2);
+}
+
+#settings-tab button[aria-selected="false"] {
+    background-color: transparent;
+    color: #64748b; /* slate-500 */
+}
+.dark #settings-tab button[aria-selected="false"] {
+    background-color: transparent;
+    color: #94a3b8; /* slate-400 */
+}
+
+#settings-tab button[aria-selected="false"]:hover {
+    background-color: #f1f5f9; /* slate-100 */
+    color: #334155; /* slate-700 */
+}
+.dark #settings-tab button[aria-selected="false"]:hover {
+    background-color: rgba(30, 41, 59, 1); /* slate-800 */
+    color: #e2e8f0; /* slate-200 */
+}
+
+</style>
+
+<?php
+    include TIGERROI_PLUGIN_DIR . "admin/views/Layout/footer.php";
+?>

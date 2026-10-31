@@ -1,19 +1,451 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// =========================================================================
+// FILE: tigerroi/admin/views/AutoPost/add_action_autopost.php
+// FUNGSI: Menangani SEMUA logika frontend untuk halaman Auto Post.
+// VERSI: Dirombak untuk proses real-time.
+// =========================================================================
+
+// Menambahkan aset khusus untuk halaman ini
+add_action('admin_footer', function () {
+    $screen = get_current_screen();
+    if ('tigerroi_page_tigerroi-auto-post' !== $screen->id) {
+        return;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+?>
+    <!-- Aset (CSS/JS) dari CDN -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css"> -->
+    <!-- <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script> -->
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"> -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/notify/0.4.2/notify.min.js"></script>
+
+    <script type="text/javascript">
+        // [PERBAIKAN] Ganti 'const' menjadi 'var' untuk menghindari konflik
+        var tigerroi_data = {
+            pluginUrl: '<?php echo esc_url(TIGERROI_PLUGIN_URL); ?>', // Pastikan konstanta ini ada
+            nonce: '<?php echo wp_create_nonce("tigerroi_autopost_nonce"); ?>'
+        };
+
+        jQuery(document).ready(function($) {
+
+            // =========================================================================
+            // FUNGSI-FUNGSI BANTU
+            // =========================================================================
+
+            function showNotification(message, type) {
+                $.notify(message, {
+                    className: type,
+                    globalPosition: 'bottom right',
+                    autoHideDelay: 5000
+                });
+            }
+
+            // [PERBAIKAN] Fungsi log baru yang terinspirasi dari kode lo
+            function appendLog(message, type = 'info') {
+                // [PERBAIKAN UTAMA] Sesuaikan ID dengan HTML lo
+                const $logContainer = $('#log-output');
+                if (!$logContainer.length) return;
+
+                // Jika ini pesan pertama, siapkan kontainer ul
+                if ($logContainer.find('ul.list-group').length === 0) {
+                    $logContainer.html('<ul class="list-group" style="max-height: 300px; overflow-y: auto;"></ul>');
+                }
+
+                const $ul = $logContainer.find('ul.list-group');
+
+                const itemClass = {
+                    success: 'list-group-item-success',
+                    error: 'list-group-item-danger',
+                    info: 'list-group-item-info'
+                } [type];
+
+                const logEntry = `<li class="list-group-item ${itemClass}">${message}</li>`;
+                $ul.append(logEntry);
+                // Auto-scroll ke log terbaru
+                $ul.scrollTop($ul[0].scrollHeight);
+            }
+
+            function updateSliderLabel(sliderId, labelId, textTemplate) {
+                const slider = $('#' + sliderId);
+                const label = $('#' + labelId);
+                if (!slider.length || !label.length) return;
+
+                function updateText() {
+                    const value = slider.val();
+                    const newText = textTemplate.replace('{value}', value);
+                    label.text(newText);
+                }
+                slider.on('input', updateText);
+                updateText();
+            }
+
+            // =========================================================================
+            // INISIALISASI & EVENT HANDLER UI
+            // =========================================================================
+
+            updateSliderLabel('multi_thread', 'multi_thread_label', 'Multi-thread ({value} thread)');
+            updateSliderLabel('upaya_percobaan', 'upaya_percobaan_label', 'Upaya Percobaan ({value}x Upaya Percobaan)');
+            updateSliderLabel('delay', 'delay_label', 'Delay ({value} second)');
+
+            $('#add-api-key-link').on('click', function(e) {
+                e.preventDefault();
+                const newField = `
+                    <div class="input-group mt-2">
+                        <input type="text" class="form-control" name="kunci_api[]" placeholder="Kunci API">
+                        <button class="btn btn-danger remove-api-key" type="button"><i class="fas fa-trash"></i></button>
+                    </div>`;
+                $('#api-keys-container').append(newField);
+            });
+
+            $(document).on('click', '.remove-api-key', function() {
+                $(this).closest('.input-group').remove();
+            });
+
+            // Logika untuk modal "Generate Keywords"
+            const modal = $('#generateKeywordsModal');
+
+            // Event untuk membuka modal
+            $('[data-bs-target="#generateKeywordsModal"]').on('click', function() {
+                const $apiKeySelector = $('#api_key_selector');
+                $apiKeySelector.empty();
+                const $apiKeys = $('input[name="kunci_api[]"]');
+                if ($apiKeys.length === 0 || $apiKeys.first().val().trim() === '') {
+                    $apiKeySelector.append($('<option>', {
+                        value: '',
+                        text: 'Harap isi Kunci API di halaman utama!'
+                    }));
+                    $apiKeySelector.prop('disabled', true);
+                    $('#generate-keywords-submit').prop('disabled', true);
+                } else {
+                    $apiKeySelector.prop('disabled', false);
+                    $('#generate-keywords-submit').prop('disabled', false);
+                    $apiKeys.each(function() {
+                        const apiKey = $(this).val().trim();
+                        if (apiKey) {
+                            const shortKey = apiKey.substring(0, 4) + '...' + apiKey.substring(apiKey.length - 4);
+                            $apiKeySelector.append($('<option>', {
+                                value: apiKey,
+                                text: `Gunakan: ${shortKey}`
+                            }));
+                        }
+                    });
+                }
+                modal.removeClass('hidden').addClass('flex');
+            });
+
+            // Event untuk tombol close dan cancel
+            $('[data-bs-dismiss="modal"]').on('click', function() {
+                modal.removeClass('flex').addClass('hidden');
+            });
+
+
+
+            $(document).on('click', '#generate-keywords-submit', function() {
+                const total = $('#total_keyword').val();
+                const keyword = $('#base_keyword').val();
+                const apiKey = $('#api_key_selector').val();
+                const modalElement = document.getElementById('generateKeywordsModal');
+                const modal = $('#generateKeywordsModal');
+
+                const submitButton = $(this);
+
+                if (!keyword || !apiKey) {
+                    showNotification('Harap pilih Kunci API dan masukkan Kata Kunci Dasar.', 'error');
+                    return;
+                }
+
+                submitButton.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Generating...');
+
+                $.ajax({
+                        url: tigerroi_data.pluginUrl + 'api/autoPost/keyword.auto.php',
+                        type: 'POST',
+                        data: {
+                            security: tigerroi_data.nonce,
+                            api_key: apiKey,
+                            base_keyword: keyword,
+                            total_keyword: total,
+                            language: $('#bahasa').val() || 'English'
+                        },
+                        dataType: 'json'
+                    })
+                    .done(function(response) {
+                        const data = response.data || {};
+                        const message = data.message;
+                        if (response.success && data.keywords) {
+                            showNotification(message, 'success');
+                            $('#kata_kunci').val(data.keywords);
+                            $('#generateKeywordsModal').removeClass('flex').addClass('hidden');
+                        } else {
+                            showNotification(message || 'Gagal membuat kata kunci.', 'error');
+                        }
+                    })
+                    .fail(function(response) {
+                        const msg = response.responseJSON?.data?.message || 'Koneksi ke server gagal saat membuat kata kunci.';
+                        showNotification(msg, 'error');
+                    })
+                    .always(function() {
+                        submitButton.prop('disabled', false).html('<i class="fas fa-check"></i> Submit');
+                    });
+            });
+            // =========================================================================
+            // HANDLER PENGIRIMAN FORM UTAMA
+            // =========================================================================
+            // toggle fitur gambar
+            $('#fitur_gambar').on('change', function() {
+                console.info('Fitur gambar toggled');
+                if($('#fitur_gambar').is(':checked')) {
+                    // $('#kedalaman_artikel').val('Oasis of knowledge (L4)').prop('disabled', true);
+                    console.log('Fitur gambar diaktifkan. Kedalaman artikel akan disetel ke ')
+                } else {
+                    // $('#kedalaman_artikel').prop('disabled', false);
+                    console.log('Fitur gambar dinonaktifkan. Kedalaman artikel dapat diubah.')
+                }
+            });
+
+            // tonggel fitur tag otomatis
+            $('#tag_otomatis').on('change', function() {
+                console.info('Fitur tag otomatis toggled');
+                if($('#tag_otomatis').is(':checked')) {
+                    // $('#kedalaman_artikel').val('Oasis of knowledge (L4)').prop('disabled', true);
+                    console.log('Fitur tag otomatis diaktifkan. Kedalaman artikel akan disetel ke ')
+                } else {
+                    // $('#kedalaman_artikel').prop('disabled', false);
+                    console.log('Fitur tag otomatis dinonaktifkan. Kedalaman artikel dapat diubah.')
+                }
+            });
+
+            $('#validateApiKey').on('click', function() {
+                let api_key = $('input[name="kunci_api[]"]').val().trim();
+                console.info('your api key:', api_key)
+                if (!api_key) {
+                    showNotification('Kunci API tidak boleh kosong!.', 'error');
+                    return;
+                }
+
+                const submitButton = $(this);
+                submitButton.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> ');
+
+                $('#log-output').html('<ul class="list-group" style="max-height: 300px; overflow-y: auto;"></ul>');
+                appendLog(`Please wait while we confirm your API key.`, 'info');
+
+                $.ajax({
+                        url: tigerroi_data.pluginUrl + 'api/autoPost/api-key-validate.php',
+                        type: 'POST',
+                        data: {
+                            security: tigerroi_data.nonce,
+                            api_key: api_key,
+                        },
+                        dataType: 'json'
+                    })
+                    .done(function(response) {
+                        const data = response.data || {};
+                        const message = data.message;
+                        if (response.success) {
+                            appendLog(message, 'success');
+                        } else {
+                            appendLog(message, 'error');
+                        }
+                    })
+                    .fail(function(response) {
+                        const msg = response.responseJSON?.data?.message || 'Koneksi ke server gagal.';
+                        appendLog(msg, 'error');
+                    })
+                    .always(function() {
+                        submitButton.prop('disabled', false).html('<i class="fas fa-sync-alt"></i>');
+                    });
+
+            })
+            $('#autoPostForm').submit(function(e) {
+                e.preventDefault();
+                const $form = $(this);
+                const $submitButton = $form.find('#btn-post');
+                const originalButtonHtml = $submitButton.html();
+
+                // 1. Ambil semua data dan validasi
+                let keywords = $('#kata_kunci').val().trim().split('\n').filter(k => k.trim() !== '');
+                const apiKey = $('input[name="kunci_api[]"]').val().trim();
+                if (!apiKey || keywords.length === 0) {
+                    showNotification('Kunci API dan Kata Kunci tidak boleh kosong.', 'error');
+                    return;
+                }
+
+                $submitButton.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> Memproses...');
+                $('#log-output').html('<ul class="list-group" style="max-height: 300px; overflow-y: auto;"></ul>');
+
+                const maxThreads = parseInt($('#multi_thread').val(), 10) || 1;
+                const maxRetries = parseInt($('#upaya_percobaan').val(), 10) || 3;
+                let activeThreads = 0;
+                let keywordIndex = 0;
+                let successCount = 0;
+                const totalKeywords = keywords.length;
+
+                appendLog(`Memulai proses dengan <strong>${maxThreads}</strong> thread dan maksimal <strong>${maxRetries}</strong> upaya percobaan.`, 'info');
+
+
+                function removeKeywordFromTextarea(keywordToRemove) {
+                    const currentKeywords = $('#kata_kunci').val().split('\n');
+                    const updatedKeywords = currentKeywords.filter(k => k.trim() !== keywordToRemove.trim());
+                    $('#kata_kunci').val(updatedKeywords.join('\n'));
+                }
+
+
+                function processKeyword(keyword, index, retryCount = 0) {
+                    if (retryCount === 0) {
+                        appendLog(`( antrian #${index + 1} ) Memulai: "${keyword}"...`, 'info');
+                    }
+
+                    let formData = $form.serializeArray();
+                    formData = formData.filter(item => item.name !== 'kata_kunci' && item.name !== 'multi_thread' && item.name !== 'upaya_percobaan');
+                    formData.push({ name: 'kata_kunci', value: keyword });
+                    formData.push({ name: 'security', value: tigerroi_data.nonce });
+                    formData.push({ name: 'fitur_gambar', value: $('#fitur_gambar').is(':checked') ? '1' : '0' });
+                    formData.push({ name: 'tag_otomatis', value: $('#tag_otomatis').is(':checked') ? '1' : '0' });
+                    formData.push({ name: 'bypass_ai', value: $('input[name="bypass_ai"]:checked').val() });
+                    formData.push({ name: 'keyword_index', value: index });
+
+                    $.ajax({
+                        url: tigerroi_data.pluginUrl + 'api/autoPost/index.auto.php',
+                        type: 'POST',
+                        data: $.param(formData),
+                        dataType: 'json'
+                    })
+
+.done(function(response) {
+    if (response && response.success && response.data && response.data.job_id) {
+        const jobId = response.data.job_id;
+        appendLog(`Job diterima (ID: ${jobId}). Menunggu hasil...`, 'info');
+
+        // poll job status
+        // renderedLogs / lastStage: log kini ditulis progresif oleh server, jadi
+        // tiap poll hanya boleh merender baris BARU — bukan seluruh array.
+        let renderedLogs = 0;
+        let lastStage = '';
+        (function poll(jobId, attempt = 0) {
+            $.ajax({
+                url: tigerroi_data.pluginUrl + 'api/autoPost/job_status.auto.php',
+                method: 'GET',
+                data: { job_id: jobId, security: tigerroi_data.nonce },
+                dataType: 'json',
+                timeout: 30000
+            }).done(function(res) {
+                if (res && res.success && res.data) {
+                    const job = res.data;
+                    // append only log lines we have not shown yet
+                    if (Array.isArray(job.logs) && job.logs.length > renderedLogs) {
+                        job.logs.slice(renderedLogs).forEach(l => appendLog(l, 'info'));
+                        renderedLogs = job.logs.length;
+                    }
+                    // umumkan perpindahan tahap sekali saja
+                    if (job.stage && job.stage !== lastStage && job.status === 'running') {
+                        lastStage = job.stage;
+                        appendLog(`⏳ [${job.progress || 0}%] ${job.stage_label || job.stage}`, 'info');
+                    }
+                    if (job.status === 'done') {
+                        const final = job.final || {};
+                        successCount++;
+                        appendLog(final.message || 'Selesai', 'success');
+                        // if (final.permalink) {
+                        //     appendLog(`<a href="${final.permalink}" target="_blank">${final.permalink}</a>`, 'info');
+                        // }
+                        removeKeywordFromTextarea(keyword);
+                        activeThreads--;
+                        launchNextWorker();
+                        return;
+                    } else if (job.status === 'failed') {
+                        const final = job.final || {};
+                        const reason = job.stalled
+                            ? 'Job berhenti tanpa kabar (stalled) — proses di server kemungkinan dihentikan (timeout/OOM).'
+                            : (final.message || job.message || 'Proses gagal');
+                        appendLog(reason, 'error');
+                        activeThreads--;
+                        launchNextWorker();
+                        return;
+                    } else {
+                        // still running -> retry
+                        const backoff = Math.min(2000 + attempt * 500, 8000);
+                        setTimeout(() => poll(jobId, attempt + 1), backoff);
+                    }
+                } else {
+                    // job not found yet, retry a few times
+                    const backoff = Math.min(1000 + attempt * 500, 5000);
+                    setTimeout(() => poll(jobId, attempt + 1), backoff);
+                }
+            }).fail(function() {
+                const backoff = Math.min(1000 + attempt * 500, 5000);
+                setTimeout(() => poll(jobId, attempt + 1), backoff);
+            });
+        })(jobId, 0);
+
+    } else {
+        // fallback: original behavior if no job_id returned
+        if (response.success) {
+            successCount++;
+            appendLog(response.data?.message, 'success');
+            removeKeywordFromTextarea(keyword);
+        } else {
+            appendLog(response.data?.message || 'Gagal memproses', 'error');
+        }
+        activeThreads--;
+        launchNextWorker();
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+})
+
+                    .fail(function(jqXHR) {
+                        if (retryCount < maxRetries) {
+                            const nextAttempt = retryCount + 1;
+                            appendLog(`Gagal memproses "${keyword}". Mencoba lagi... (Upaya ke-${nextAttempt})`, 'info');
+                            setTimeout(() => {
+                                processKeyword(keyword, index, nextAttempt);
+                            }, 2000);
+                        } else {
+                            const errorMsg = jqXHR.responseJSON?.data?.log || `Gagal total memproses "${keyword}" setelah ${maxRetries} upaya.`;
+                            appendLog(errorMsg, 'error');
+                            activeThreads--;
+                            launchNextWorker();
+                        }
+                    });
+                }
+
+                function launchNextWorker() {
+                    if (keywordIndex >= totalKeywords && activeThreads === 0) {
+                        const finalMessage = `Proses selesai. ${successCount} dari ${totalKeywords} artikel berhasil dibuat.`;
+                        showNotification(finalMessage, 'success');
+                        appendLog(`<strong>${finalMessage}</strong>`, 'info');
+                        $submitButton.prop('disabled', false).html(originalButtonHtml);
+                        return;
+                    }
+
+                    while (activeThreads < maxThreads && keywordIndex < totalKeywords) {
+                        const currentIndex = keywordIndex;
+                        const currentKeyword = keywords[currentIndex];
+
+                        keywordIndex++;
+                        activeThreads++;
+
+                        const delay = parseInt($('#delay').val(), 10) * 1000;
+                        setTimeout(() => {
+                            processKeyword(currentKeyword, currentIndex, 0);
+                        }, delay * currentIndex);
+                    }
+                }
+
+                launchNextWorker();
+            });
+            $('#status_artikel').on('change', function() {
+                if ($(this).val() === 'penjadwalan') {
+                    $('#penjadwalan').prop('disabled', false);
+                } else {
+                    $('#penjadwalan').prop('disabled', true);
+                }
+            });
+
+        });
+    </script>
+<?php
+});
+
+// Mengambil data pengguna untuk dropdown
+$users = get_users(['fields' => ['ID', 'display_name']]);
+
+// Mengambil kategori untuk dropdown
+$categories = get_categories(['hide_empty' => false]);
+?>

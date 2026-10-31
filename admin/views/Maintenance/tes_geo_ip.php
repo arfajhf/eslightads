@@ -1,19 +1,153 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+    $current_ip = TigerROI_Helpers::getRealIpAddr();
+    $current_user_agent = isset($_SERVER['HTTP_USER_AGENT']) ? $_SERVER['HTTP_USER_AGENT'] : '';
+?>
+
+<div class="bg-[#FFFFFF] border border-blue-500 rounded-lg shadow-lg p-6 m-2">
+    <span class="text-xl font-semibold mb-4 flex items-center gap-2">
+        <span class="dashicons dashicons-location"></span>
+        Tes GEO IP
+    </span>
+    <hr class="border-gray-600 mb-6">
+
+    <form id="ntb-geoip-form" class="space-y-4 md:space-y-0 md:flex md:items-end md:gap-4">
+        <div class="flex-1">
+            <label for="ip_address" class="block text-sm font-medium mb-1">IP Address</label>
+            <input type="text" id="ip_address" name="ip_address" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-yellow-500 focus:outline-none" value="<?= esc_attr($current_ip); ?>">
+        </div>
+
+        <div class="flex-grow-[2]">
+            <label for="user_agent" class="block text-sm font-medium mb-1">User Agent</label>
+            <input type="text" id="user_agent" name="user_agent" class="w-full bg-gray-700 border border-gray-600 text-white rounded-lg px-4 py-2 focus:ring-2 focus:ring-yellow-500 focus:outline-none" value="<?= esc_attr($current_user_agent); ?>">
+        </div>
+
+        <div>
+            <button type="submit" class="w-full md:w-auto bg-[#2C7DFB] hover:bg-[#5191f5] text-white font-bold py-2 px-6 rounded-lg flex items-center justify-center gap-2 transition-colors">
+                <span class="dashicons dashicons-search"></span> Tes Sekarang
+            </button>
+        </div>
+    </form>
+
+    <div id="ntb-geo-ip-results" class="mt-6 border-t border-blue-500 pt-6" style="display: none;">
+        <div class="rounded-lg p-4 mb-6 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <p><strong>Negara:</strong> <span class="country font-mono">-</span></p>
+            <p><strong>ISP:</strong> <span class="isp font-mono">-</span></p>
+            <p><strong>OS:</strong> <span class="os font-mono">-</span></p>
+            <p><strong>Browser:</strong> <span class="browser font-mono">-</span></p>
+            <p><strong>Perangkat:</strong> <span class="device font-mono">-</span></p>
+        </div>
+
+        <div class="grid md:grid-cols-2 gap-6">
+            <div>
+                <h4 class="text-lg font-semibold !text-white mb-2 flex items-center gap-2"><span class="dashicons dashicons-location-alt"></span> Database GEO</h4>
+                <div id="geo-editor-container" class="rounded-lg overflow-hidden" style="height: 300px; border: 1px solid #4a5568;"></div>
+            </div>
+
+            <div>
+                <h4 class="text-lg font-semibold !text-white mb-2 flex items-center gap-2"><span class="dashicons dashicons-desktop"></span> Info Perangkat</h4>
+                <div id="device-editor-container" class="rounded-lg overflow-hidden" style="height: 300px; border: 1px solid #4a5568;"></div>
+            </div>
+        </div>
+    </div>
+
+    <div id="ntb-loading-indicator" style="display: none;" class="text-center py-10">
+        <span class="spinner is-active"></span>
+        <p class="text-gray-400 mt-2">Memproses...</p>
+    </div>
+</div>
+
+<script type="text/javascript">
+jQuery(document).ready(function ($) {
+    // === BAGIAN BARU: INISIALISASI MONACO EDITOR ===
+    var geoEditor = null;
+    var deviceEditor = null;
+
+    // Tunggu sampai monaco-editor siap (kita tambahkan class 'monaco-editor-ready' di PHP)
+    // Cara yang lebih kokoh adalah dengan interval check
+    var monacoReadyCheck = setInterval(function () {
+        if (typeof monaco !== 'undefined') {
+            clearInterval(monacoReadyCheck); // Hentikan pengecekan
+
+            // Inisialisasi editor untuk GEO
+            geoEditor = monaco.editor.create(document.getElementById('geo-editor-container'), {
+                value: '{\n    "message": "Hasil GEO akan ditampilkan di sini setelah tes dijalankan."\n}',
+                language: 'json',
+                theme: 'vs-dark', // Ganti ke 'vs' untuk tema terang
+                readOnly: true,
+                automaticLayout: true, // Agar responsif
+                minimap: { enabled: false } // Sembunyikan minimap
+            });
+
+            // Inisialisasi editor untuk Device Info
+            deviceEditor = monaco.editor.create(document.getElementById('device-editor-container'), {
+                value: '{\n    "message": "Info Perangkat akan ditampilkan di sini setelah tes dijalankan."\n}',
+                language: 'json',
+                theme: 'vs-dark',
+                readOnly: true,
+                automaticLayout: true,
+                minimap: { enabled: false }
+            });
+        }
+    }, 100); // Cek setiap 100ms
+
+    // === KODE AJAX LAMA DENGAN SEDIKIT MODIFIKASI ===
+    const geoip_ajax = {
+        ajax_url: '<?php echo admin_url( 'admin-ajax.php' ); ?>',
+        nonce: '<?php echo wp_create_nonce( 'ntb_geoip_test_nonce' ); ?>'
+    };
+
+    $('#ntb-geoip-form').on('submit', function (e) {
+        e.preventDefault();
+
+        var $form = $(this);
+        var $resultsWrapper = $('#ntb-geo-ip-results');
+        var $loadingIndicator = $('#ntb-loading-indicator');
+        var $submitButton = $form.find('button[type="submit"]');
+
+        $loadingIndicator.show();
+        $resultsWrapper.hide();
+        $submitButton.prop('disabled', true);
+
+        var formData = {
+            action: 'tigerroi-test-geo-ip',
+            _ajax_nonce: geoip_ajax.nonce,
+            ip_address: $('#ip_address').val(),
+            user_agent: $('#user_agent').val()
+        };
+
+        $.post(geoip_ajax.ajax_url, formData, function(response) {
+            if (response.success) {
+                // === PERUBAHAN UTAMA: ISI EDITOR, BUKAN <pre> ===
+                var formattedGeoJson = JSON.stringify(response.data.geoData, null, 2);
+                var formattedDeviceInfo = JSON.stringify(response.data.deviceInfo, null, 2);
+
+                // Gunakan API monaco .setValue() untuk update konten
+                if (geoEditor) {
+                    geoEditor.setValue(formattedGeoJson);
+                }
+                if (deviceEditor) {
+                    deviceEditor.setValue(formattedDeviceInfo);
+                }
+                // === AKHIR PERUBAHAN ===
+
+                var geoData = response.data.geoData;
+                var deviceInfo = response.data.deviceInfo;
+                $resultsWrapper.find('.country').text(geoData.country?.country_name || 'N/A');
+                $resultsWrapper.find('.isp').text(geoData.asn?.name || 'N/A');
+                $resultsWrapper.find('.os').text(deviceInfo.os?.name || 'N/A');
+                $resultsWrapper.find('.browser').text(deviceInfo.client?.name || 'N/A');
+                $resultsWrapper.find('.device').text(deviceInfo.device || 'N/A');
+
+                $resultsWrapper.show();
+            } else {
+                alert('ERROR: ' + response.data.message);
+            }
+        }).fail(function() {
+            alert('Terjadi kesalahan pada server. Silakan coba lagi.');
+        }).always(function() {
+            $loadingIndicator.hide();
+            $submitButton.prop('disabled', false);
+        });
+    });
+});
+</script>

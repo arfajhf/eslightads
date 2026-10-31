@@ -1,19 +1,253 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/add_action_settings.php
+// FUNGSI: Menangani logika backend, aset, dan persiapan variabel untuk halaman pengaturan.
+// =========================================================================
+
+// Menambahkan aset (CSS/JS) ke halaman
+add_action('admin_footer', function () {
+    $screen = get_current_screen();
+    if ('toplevel_page_tigerroi' !== $screen->id && 'tigerroi_page_tigerroi-settings' !== $screen->id) {
+        return;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+?>
+    <!-- Aset (CSS/JS) -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"> -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/notify/0.4.2/notify.min.js"></script>
+    <script src="<?= TIGERROI_PLUGIN_URL.'admin\js\notify.min.js'; ?>"></script>
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+    <script type="text/javascript">
+        // Menyiapkan data untuk JavaScript
+        const tigerroi_data = {
+            ajaxUrl: '<?php echo admin_url('admin-ajax.php'); ?>',
+            nonce: '<?php echo wp_create_nonce('tigerroi_settings_nonce'); ?>'
+        };
+        // =========================================================================
+        jQuery(document).ready(function($) {
+            function updatePreview() {
+                const params = {
+                    action: "tigerroi-landing-preview",
+                    security: tigerroi_data.nonce,
+                    opacity: $("#opacity").val(),
+                    margin_top_ads: $("#margin_top").val(),
+                    margin_bottom_ads: $("#margin_bottom").val(),
+                    mode: $("#mode_tampilan").val(),
+                    position: $("#posisi").val(),
+                    ads1: $("#kode_iklan_1").val().trim() !== "" ? 1 : 0,
+                    ads2: $("#kode_iklan_2").val().trim() !== "" ? 1 : 0,
+                    ads3: $("#kode_iklan_3").val().trim() !== "" ? 1 : 0,
+                    ads4: $("#kode_iklan_4").val().trim() !== "" ? 1 : 0,
+                    ads5: $("#kode_iklan_5").val().trim() !== "" ? 1 : 0,
+                    number_display_code: $("#jumlah_iklan").val(),
+                    jenis_pengalihan: $("#jenis_pengalihan").val(),
+                    akses_lokasi_mode: $("#akses_lokasi_mode").val(),
+                    akses_lokasi_countries: $("#akses_lokasi_countries").val() ? $("#akses_lokasi_countries").val().join(',') : '',
+                    blokir_ip_address: $("#blokir_ip_address").val().trim(),
+                    akses_asn_mode: $("#akses_asn_mode").val(),
+                    akses_asn_list: $("#akses_asn_list").val().trim(),
+                    detektor_perangkat: $("#detektor_perangkat").is(":checked") ? 'yes' : 'no',
+                    simpan_log: $("#simpan_log").val(),
+                    simpan_durasi: $("#simpan_durasi").val(),
+                    interval_durasi: $("#interval_durasi").val(),
+                };
+                const previewUrl = `${tigerroi_data.ajaxUrl}?${new URLSearchParams(params).toString()}`;
+                $("#ad-preview-iframe").attr("src", previewUrl);
+            }
+
+            // Fungsi untuk menampilkan notifikasi
+            function showNotification(message, type) {
+                $.notify(message, {
+                    className: type,
+                    globalPosition: 'bottom right',
+                    autoHideDelay: 5000,
+                });
+            }
+
+            // Inisialisasi tab navigasi
+            $(".next-tab, .prev-tab").click(function() {
+                const targetTab = $(this).data("next") || $(this).data("prev");
+                $(`button[data-bs-target="${targetTab}"]`).tab('show');
+                window.scrollTo(0, 0);
+            });
+
+            // Inisialisasi Select2 untuk dropdown negara
+            $("#akses_lokasi_countries").select2({
+                placeholder: "Pilih Negara",
+                width: "100%"
+            });
+
+            // Fungsi untuk menampilkan atau menyembunyikan field berdasarkan mode akses lokasi
+            function toggleConditionalFields() {
+                $("#akses_lokasi_mode").val() === 'off' ? $("#akses_lokasi_countries_wrapper").hide() : $("#akses_lokasi_countries_wrapper").show();
+                $("#akses_asn_mode").val() === 'off' ? $("#akses_asn_list_wrapper").hide() : $("#akses_asn_list_wrapper").show();
+            }
+            $("#akses_lokasi_mode, #akses_asn_mode").on('change', toggleConditionalFields);
+            toggleConditionalFields();
+
+            // Fungsi untuk mengunggah logo plugin
+            $('#upload_logo_button').on('click', function(e) {
+                e.preventDefault();
+                $('#plugin_logo_file').click();
+            });
+
+            $('#plugin_logo_file').on('change', function() {
+                const file = this.files[0];
+                if (file) {
+                    $('#plugin_logo').val(file.name);
+                }
+            });
+
+            // Fungsi untuk menangani pengiriman form
+            $("#settingsForm").submit(function(e) {
+                e.preventDefault();
+                const $submitButton = $(".btn-update-settings");
+                const originalButtonHtml = $submitButton.html();
+                $submitButton.prop("disabled", true).html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+
+                const formData = $(this).serialize();
+                const checkboxData = {
+                    security: tigerroi_data.nonce,
+                    sembunyikan_vinyet: $("#sembunyikan_vinyet").is(":checked") ? 1 : 0,
+                    sembunyikan_anchor: $("#sembunyikan_anchor").is(":checked") ? 1 : 0,
+                    sembunyikan_elemen_blank: $("#sembunyikan_elemen_blank").is(":checked") ? 1 : 0,
+                    tampilkan_close_ads: $("#tampilkan_close_ads").is(":checked") ? 1 : 0,
+                    auto_scroll: $("#auto_scroll").is(":checked") ? 1 : 0,
+                    detektor_perangkat: $("#detektor_perangkat").is(":checked") ? 'yes' : 'no',
+                };
+                const finalData = formData + "&" + $.param(checkboxData);
+
+                $.ajax({
+                        url: '<?php echo esc_url(TIGERROI_PLUGIN_URL . 'api/setting/ads.setting.php'); ?>',
+                        type: "POST",
+                        data: finalData,
+                        dataType: "json",
+                        // success: function(response) {
+                    })
+                    .done(function(response) {
+                        // 'response' bisa jadi string atau objek, tergantung server
+                        // Kita cek dulu apakah 'success' ada di dalemnya
+                        if (response && response.success) {
+                            alert(response.message || 'Pengaturan berhasil disimpan.');
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 500);
+                        } else {
+                            showNotification(response.message || "Terjadi kesalahan.", "error");
+                        }
+                    })
+                    .fail(function(jqXHR) {
+                        // Ini akan jalan kalau ada error 404, 500, atau JSON rusak
+                        const errorMessage = jqXHR.responseJSON?.message || "Koneksi gagal atau respon server tidak valid.";
+                        showNotification(errorMessage, "error");
+                    })
+                    .always(function() {
+                        // Ini DIJAMIN akan selalu jalan, baik sukses maupun gagal
+                        $submitButton.prop("disabled", false).html(originalButtonHtml);
+                    })
+            });
+
+            // Inisialisasi preview iklan
+            $(document).on("input change", "#opacity, #kode_iklan_1, #kode_iklan_2, #kode_iklan_3, #kode_iklan_4, #kode_iklan_5, #posisi, #margin_top, #margin_bottom, #mode_tampilan, #jumlah_iklan", updatePreview);
+            updatePreview();
+
+            $("#advancesettingsForm").submit(function(e) {
+                e.preventDefault();
+                const $submitButton = $(".btn-advence-settings");
+                const originalButtonHtml = $submitButton.html();
+                $submitButton.prop("disabled", true).html('<i class="fa fa-spinner fa-spin"></i> Processing...');
+
+                const formData = $(this).serialize() + "&security=" + tigerroi_data.nonce;
+
+                $.ajax({
+                        url: '<?php echo esc_url(TIGERROI_PLUGIN_URL . 'api/setting/advance.setting.php'); ?>',
+                        type: "POST",
+                        data: formData,
+                        dataType: "json",
+                    })
+                    .done(function(response) {
+                        if (response.success) {
+                            alert(response.message || 'Pengaturan berhasil disimpan.');
+                            setTimeout(() => {
+                                window.location.reload();
+                            }, 500);
+                        } else {
+                            showNotification(response.message || "Terjadi kesalahan.", "error");
+                        }
+                    })
+                    .fail(function(jqXHR) {
+                        const errorMessage = jqXHR.responseJSON?.message || "Koneksi gagal atau respon server tidak valid.";
+                        showNotification(errorMessage, "error");
+                    })
+                    .always(function() {
+                        $submitButton.prop("disabled", false).html(originalButtonHtml);
+                    });
+            });
+
+            // Inisialisasi preview iklan
+            $(document).on("input change", "#jenis_pengalihan, #akses_lokasi_mode, #akses_lokasi_countries, #blokir_ip_address, #akses_asn_mode, #akses_asn_list, #detektor_perangkat_tinggi, #detektor_perangkat_sedang, #detektor_perangkat_rendah, #simpan_log, #simpan_durasi, #interval_durasi", updatePreview);
+            updatePreview();
+        });
+    </script>
+<?php
+});
+
+// Mengambil data dari database
+global $wpdb;
+$options = [];
+if (is_object($wpdb)) {
+    $table_name = $wpdb->prefix . TIGERROI_DB_PREFIX . 'ads_settings';
+    if ($wpdb->get_var("SHOW TABLES LIKE '$table_name'") === $table_name) {
+        $db_result = $wpdb->get_row("SELECT * FROM {$table_name} LIMIT 1", ARRAY_A);
+        if (is_array($db_result)) {
+            $options = $db_result;
+        }
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+
+// Menyiapkan variabel untuk form
+$id_publisher = isset($options['id_publisher']) ? esc_attr($options['id_publisher']) : '';
+$opacity = isset($options['opacity']) ? esc_attr($options['opacity']) : 0;
+$jumlah_iklan_val = isset($options['jumlah_iklan']) ? $options['jumlah_iklan'] : 3;
+// Default 'Berurutan' saat nilainya belum pernah disimpan.
+$mode_tampilan_val = isset($options['mode_tampilan']) && $options['mode_tampilan'] !== ''
+    ? $options['mode_tampilan']
+    : 'Berurutan';
+$berurutan = $mode_tampilan_val === 'Berurutan';
+$acak = $mode_tampilan_val === 'Acak';
+$fixed = isset($options['posisi']) && $options['posisi'] === 'Fixed';
+$absolute = isset($options['posisi']) && $options['posisi'] === 'Absolute';
+$margintop = isset($options['margin_top']) ? esc_attr($options['margin_top']) : 5;
+$marginbottom = isset($options['margin_bottom']) ? esc_attr($options['margin_bottom']) : 5;
+$kode_iklan = [];
+for ($i = 1; $i <= 5; $i++) {
+    $key = 'kode_iklan_' . $i;
+    $kode_iklan[] = isset($options[$key]) ? esc_textarea($options[$key]) : '';
+}
+$refresh = isset($options['refresh_blank']) ? esc_attr($options['refresh_blank']) : 0;
+$vinyet = !empty($options['sembunyikan_vinyet']);
+$anchor = !empty($options['sembunyikan_anchor']);
+$elemen_blank = !empty($options['sembunyikan_elemen_blank']);
+$close_ads = !empty($options['tampilkan_close_ads']);
+$auto_scroll = !empty($options['auto_scroll']);
+
+// Variabel untuk tab Advance
+$off = !isset($options['akses_lokasi_mode']) || $options['akses_lokasi_mode'] === 'off';
+$termasuk = isset($options['akses_lokasi_mode']) && $options['akses_lokasi_mode'] === 'termasuk';
+$kecualikan = isset($options['akses_lokasi_mode']) && $options['akses_lokasi_mode'] === 'kecualikan';
+$selected_countries = isset($options['akses_lokasi_countries']) ? json_decode($options['akses_lokasi_countries'], true) : [];
+$countries = ["Indonesia","Malaysia","Singapore","United States","United Kingdom","Australia","Canada","Germany","France","Japan","South Korea","India","Brazil","Mexico","Russia","Netherlands","Italy","Spain","Sweden","Norway","Finland","Denmark","Poland","Turkey","South Africa","Argentina","Chile","Colombia","Peru","Venezuela","Philippines","Thailand","Vietnam","New Zealand","Taiwan","Hong Kong","United Arab Emirates","Saudi Arabia","Egypt","Zimbabwe","Nigeria","Kenya","Ghana","Uganda","Tanzania","Rwanda","Burundi","Congo","Cameroon","Senegal","Ivory Coast","Mali","Algeria","Morocco","Tunisia","Libya","Cuba","Iran","North Korea","Syria","Ukraine"];
+$blokir_ip_address = isset($options['blokir_ip_address']) ? esc_textarea($options['blokir_ip_address']) : '';
+$akses_asn_mode = isset($options['akses_asn_mode']) ? $options['akses_asn_mode'] : 'off';
+$akses_asn_list = isset($options['akses_asn_list']) ? esc_textarea($options['akses_asn_list']) : '';
+$detektor_perangkat = isset($options['detektor_perangkat']) ? $options['detektor_perangkat'] : 'yes';
+$simpan_log = isset($options['simpan_log']) ? $options['simpan_log'] : 'Aktifkan';
+$simpan_durasi = isset($options['simpan_durasi']) ? $options['simpan_durasi'] : 'Ya';
+$interval_durasi = isset($options['interval_durasi']) ? $options['interval_durasi'] : 5;
+$jenis_pengalihan = isset($options['jenis_pengalihan']) ? $options['jenis_pengalihan'] : 'Mode 302 Temporary - PHP';
+
+
+?>

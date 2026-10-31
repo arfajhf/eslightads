@@ -1,19 +1,410 @@
 <?php
+// =========================================================================
+// FILE: tigerroi/admin/class-tigerroi-admin.php
+// =========================================================================
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Fungsionalitas khusus admin dari plugin.
+ *
+ * @package    Ntbksense
+ * @subpackage Ntbksense/admin
+ * @author     Nama Anda <email@example.com>
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+// require_once TIGERROI_PLUGIN_DIR . 'includes/template-loader.php';
+class TigerROI_Admin {
+
+    private $plugin_name;
+    private $version;
+
+    public function __construct($plugin_name, $version) {
+        $this->plugin_name = $plugin_name;
+        $this->version = $version;
+
+        // Mendaftarkan AJAX action hook untuk mendapatkan post
+        add_action('wp_ajax_tigerroi_get_published_posts', array($this, 'ajax_get_published_posts'));
+
+        // Mendaftarkan AJAX action hook untuk pratinjau landing page
+        add_action('wp_ajax_tigerroi-landing-preview', array($this, 'ajax_landing_preview'));
+        add_action('wp_ajax_nopriv_tigerroi-landing-preview', array($this, 'ajax_landing_preview'));
+
+        // Mendaftarkan AJAX action hook untuk menyimpan pengaturan
+        add_action('wp_ajax_tigerroi_update_settings', array($this, 'ajax_update_settings'));
+
+        // Test webhook alert
+        add_action('wp_ajax_tigerroi_test_webhook', array($this, 'ajax_test_webhook'));
+
+        // Unban / reset behaviour state untuk sebuah IP (utilitas testing)
+        add_action('wp_ajax_tigerroi_unban_ip', array($this, 'ajax_unban_ip'));
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    /**
+     * Hapus state behaviour (ban/hitungan) sebuah IP agar tidak lagi di-redirect.
+     * Opsional: hapus juga log kunjungan IP tsb agar counter eskalasi ter-reset.
+     */
+    public function ajax_unban_ip() {
+        check_ajax_referer('tigerroi_settings_nonce', 'security');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => 'Anda tidak memiliki izin untuk melakukan tindakan ini.']);
+            return;
+        }
+
+        $ip = trim(sanitize_text_field(wp_unslash($_POST['ip'] ?? '')));
+        if ($ip === '' || !filter_var($ip, FILTER_VALIDATE_IP)) {
+            wp_send_json_error(['message' => 'Alamat IP tidak valid.']);
+            return;
+        }
+
+        global $wpdb;
+        $bhv_table = $wpdb->prefix . TIGERROI_DB_PREFIX . 'behaviour';
+        $log_table = $wpdb->prefix . TIGERROI_DB_PREFIX . 'logs';
+
+        $removed_bhv = (int) $wpdb->query($wpdb->prepare("DELETE FROM {$bhv_table} WHERE ip_address = %s", $ip));
+
+        $removed_logs = 0;
+        if (!empty($_POST['clear_logs'])) {
+            $removed_logs = (int) $wpdb->query($wpdb->prepare("DELETE FROM {$log_table} WHERE ip_address = %s", $ip));
+        }
+
+        wp_send_json_success([
+            'message' => sprintf('IP %s di-unban. %d baris behaviour dihapus%s.', $ip, $removed_bhv, !empty($_POST['clear_logs']) ? ", {$removed_logs} log kunjungan dihapus" : ''),
+        ]);
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    /**
+     * Handler untuk AJAX request untuk menyimpan pengaturan.
+     */
+    public function ajax_update_settings() {
+        check_ajax_referer('tigerroi_settings_nonce', 'security');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => 'Anda tidak memiliki izin untuk melakukan tindakan ini.']);
+            return;
+        }
+
+        $options = get_option('tigerroi_settings', []);
+
+        // Loop melalui data POST dan sanitasi
+        foreach ($_POST as $key => $value) {
+            if ($key === 'action' || $key === 'security') continue;
+
+            // Webhook URL baru dikirim via key 'alert_webhook_url_new' saat user klik Ubah URL
+            if ($key === 'alert_webhook_url_new') {
+                $new_url = trim(wp_unslash((string) $value));
+                $options['alert_webhook_url'] = filter_var($new_url, FILTER_VALIDATE_URL) ? $new_url : '';
+                continue;
+            }
+
+            // Sentinel '__KEEP__': URL lama tidak diubah, skip
+            if ($key === 'alert_webhook_url' && trim((string) $value) === '__KEEP__') continue;
+
+            if (is_string($value)) {
+                $options[$key] = wp_unslash($value);
+            } else {
+                $options[$key] = $value;
+            }
+        }
+
+        update_option('tigerroi_settings', $options);
+
+        wp_send_json_success(['message' => 'Pengaturan berhasil disimpan!']);
+
+        wp_die();
     }
+
+    /**
+     * Test pengiriman ke webhook alert.
+     */
+    public function ajax_test_webhook() {
+        check_ajax_referer('tigerroi_settings_nonce', 'security');
+
+        if (!current_user_can('manage_options')) {
+            wp_send_json_error(['message' => 'Tidak ada izin.']);
+            return;
+        }
+
+        $options = get_option('tigerroi_settings', []);
+        $webhook = trim($options['alert_webhook_url'] ?? '');
+
+        if (empty($webhook) || !filter_var($webhook, FILTER_VALIDATE_URL)) {
+            wp_send_json_error(['message' => 'URL webhook belum dikonfigurasi atau tidak valid.']);
+            return;
+        }
+
+        $site_url  = get_bloginfo('url');
+        $host      = (string) parse_url($site_url, PHP_URL_HOST);
+        $parts     = explode('.', $host);
+        $subdomain = count($parts) > 2 ? $parts[0] : $host;
+
+        $response = wp_remote_post($webhook, [
+            'timeout'  => 10,
+            'blocking' => true,
+            'headers'  => [
+                'Content-Type' => 'application/json',
+                'User-Agent'   => 'TigerROI-Alert/1.0',
+            ],
+            'body'     => wp_json_encode([
+                'site'            => $site_url,
+                'domain'          => $host,
+                'subdomain'       => $subdomain,
+                'alert'           => '[TEST] Ini adalah test notifikasi dari TigerROI.',
+                'traffic_checked' => 0,
+                'checked_at'      => TigerROI_Helpers::current_date_time(),
+                'next_check_in'   => 'N/A (test)',
+                'next_alert_in'   => 'N/A (test)',
+            ]),
+        ]);
+
+        if (is_wp_error($response)) {
+            wp_send_json_error(['message' => 'Gagal koneksi: ' . $response->get_error_message()]);
+            return;
+        }
+
+        $code = wp_remote_retrieve_response_code($response);
+        if ($code >= 200 && $code < 300) {
+            wp_send_json_success(['message' => "Webhook berhasil dikirim! (HTTP {$code})"]);
+        } else {
+            wp_send_json_error(['message' => "Webhook merespons HTTP {$code} — periksa URL atau konfigurasi endpoint."]);
+        }
+    }
+
+    /**
+     * Handler untuk AJAX request untuk pratinjau iklan.
+     */
+    public function ajax_landing_preview() {
+        check_ajax_referer('tigerroi_settings_nonce', 'security');
+
+        // Mengambil parameter dari URL dengan pengecekan standar
+        if (isset($_GET['opacity'])) {
+            $opacity = intval($_GET['opacity']) / 100;
+        } else {
+            $opacity = 0.20; // Default opacity 20%
+        }
+
+        if (isset($_GET['margin_top_ads'])) {
+            $margin_top = intval($_GET['margin_top_ads']);
+        } else {
+            $margin_top = 5;
+        }
+
+        if (isset($_GET['position'])) {
+            $position = sanitize_text_field($_GET['position']);
+        } else {
+            $position = 'fixed';
+        }
+
+        if (isset($_GET['number_display_code'])) {
+            $number_of_ads = intval($_GET['number_display_code']);
+        } else {
+            $number_of_ads = 2;
+        }
+
+        // Membuat daftar iklan yang tersedia (berdasarkan input yang tidak kosong)
+        $available_ads = [];
+        for ($i = 1; $i <= 5; $i++) {
+            if (!empty($_GET['ads'.$i])) {
+                $available_ads[] = $i;
+            }
+        }
+
+        // Membatasi jumlah iklan yang akan ditampilkan sesuai pilihan dropdown
+        $ads_to_show = array_slice($available_ads, 0, $number_of_ads);
+
+        // Mendapatkan URL gambar dari direktori plugin
+        $background_image_url = TIGERROI_PLUGIN_URL . 'assets/images/long_screenshot.webp';
+        $ad_image_url = TIGERROI_PLUGIN_URL . 'assets/images/sample-ad.png';
+
+        ?>
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+            <meta charset="UTF-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+            <title>Ad Preview</title>
+            <style>
+                body {
+                    margin: 0;
+                    padding: 0;
+                    background-color: #fff;
+                }
+                .landing-page-background {
+                    background-image: url('<?php echo esc_url($background_image_url); ?>');
+                    background-repeat: no-repeat;
+                    background-size: 100% auto;
+                    width: 100%;
+                    position: relative;
+                    /* Menghitung tinggi berdasarkan rasio gambar asli jika memungkinkan, atau set nilai yang besar */
+                    height: 8000px;
+                }
+                .ad-placeholder {
+                    /* Mengganti div dengan gambar */
+                    display: block;
+                    width: 300px; /* Lebar iklan standar */
+                    height: 250px; /* Tinggi iklan standar */
+                    position: <?php echo esc_attr($position); ?>;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    box-sizing: border-box;
+                    opacity: <?php echo esc_attr($opacity); ?>;
+                    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+                    border-radius: 4px;
+                }
+            </style>
+        </head>
+        <body>
+            <div class="landing-page-background">
+                <?php
+                $spacing = 270; // Jarak vertikal antar iklan
+                foreach ($ads_to_show as $index => $ad_num) {
+                    $top_position = $margin_top + ($index * $spacing);
+                    echo '<img src="' . esc_url($ad_image_url) . '" class="ad-placeholder" style="top: ' . esc_attr($top_position) . 'px;" alt="Contoh Iklan ' . esc_attr($ad_num) . '">';
+                }
+                ?>
+            </div>
+        </body>
+        </html>
+        <?php
+        wp_die();
+    }
+
+
+    public function enqueue_styles() {
+        // wp_enqueue_style($this->plugin_name, TIGERROI_PLUGIN_URL . 'admin/css/tigerroi-admin.css', array(), $this->version, 'all');
+    }
+
+    public function enqueue_scripts() {
+        // wp_enqueue_script($this->plugin_name, TIGERROI_PLUGIN_URL . 'admin/js/tigerroi-admin.js', array('jquery'), $this->version, false);
+    }
+
+    public function setup_admin_menus() {
+        $parent_slug = 'tigerroi';
+
+        add_menu_page(
+            __('TigerROI Beranda', 'tigerroi'),
+            'TigerROI',
+            'manage_options',
+            $parent_slug,
+            array($this, 'render_beranda_page'),
+            'dashicons-shortcode',
+            65
+        );
+
+        $submenus = [
+            'beranda'          => ['title' => 'Beranda', 'slug_suffix' => ''],
+            'landing-page'     => ['title' => 'Landing Page', 'slug_suffix' => '-landing-page'],
+            'template-builder' => ['title' => 'Template Builder', 'slug_suffix' => '-template-builder'],
+            'settings'         => ['title' => 'Setting', 'slug_suffix' => '-settings'],
+            'setting-sub' => ['title' => 'Setting Sub', 'slug_suffix' => '-setting-sub'],
+            'laporan'          => ['title' => 'Laporan', 'slug_suffix' => '-laporan'],
+            'auto-post'        => ['title' => 'Auto Post', 'slug_suffix' => '-auto-post'],
+            'lisensi'          => ['title' => 'Lisensi', 'slug_suffix' => '-lisensi'],
+            'privacy-policy'   => ['title' => 'Privacy Policy Generator', 'slug_suffix' => '-privacy-policy'],
+            'maintenance'      => ['title' => 'Maintenance', 'slug_suffix' => '-maintenance'],
+            'pixel-cat' => ['title' => 'Pixel Cat', 'slug_suffix' => '-pixel-cat'],
+            'blacklist' => ['title' => 'Laporan Blacklist', 'slug_suffix' => '-blacklist'],
+        ];
+
+        foreach ($submenus as $key => $submenu) {
+            $slug = ($key === 'beranda') ? $parent_slug : $parent_slug . $submenu['slug_suffix'];
+            $callback_method = 'render_' . str_replace('-', '_', $key) . '_page';
+
+            add_submenu_page(
+                $parent_slug,
+                __($submenu['title'], 'tigerroi'),
+                __($submenu['title'], 'tigerroi'),
+                'manage_options',
+                $slug,
+                array($this, $callback_method)
+            );
+        }
+
+        // Mendaftarkan halaman tersembunyi untuk "Buat LP Baru"
+        add_submenu_page(
+            null,
+            __('Buat LP Baru', 'tigerroi'),
+            __('Buat LP Baru', 'tigerroi'),
+            'manage_options',
+            'tigerroi-create-landing',
+            array($this, 'render_create_landing_page')
+        );
+
+        // Mendaftarkan halaman tersembunyi untuk "Edit Landing Page"
+        add_submenu_page(
+            null,
+            __('Edit Landing Page', 'tigerroi'),
+            __('Edit Landing Page', 'tigerroi'),
+            'manage_options',
+            'tigerroi-edit-lp',
+            array($this, 'render_edit_landing_page')
+        );
+
+        // Mendaftarkan halaman tersembunyi untuk "Edit Template Builder"
+        add_submenu_page(
+            null,
+            'Edit Template',
+            'Edit Template',
+            'manage_options',
+            'tigerroi-edit-tb',
+            array($this, 'render_edit_template_builder_page')
+        );
+    }
+
+    public function ajax_get_published_posts() {
+        check_ajax_referer('ntb_get_articles_nonce', 'security');
+
+        $count = isset($_POST['count']) ? intval($_POST['count']) : -1;
+
+        $args = array(
+            'post_type'      => 'post',
+            'post_status'    => 'publish',
+            'posts_per_page' => $count,
+            'fields'         => 'ids',
+        );
+
+        $post_ids = get_posts($args);
+        $urls = [];
+
+        if (!empty($post_ids)) {
+            foreach ($post_ids as $post_id) {
+                $urls[] = get_permalink($post_id);
+            }
+        }
+
+        if (!empty($urls)) {
+            wp_send_json_success($urls);
+        } else {
+            wp_send_json_error(['message' => 'Tidak ada artikel yang diterbitkan ditemukan.']);
+        }
+
+        wp_die();
+    }
+
+    public function setup_settings_api() {
+        register_setting(
+            'tigerroi_option_group',
+            'tigerroi_settings',
+            array($this, 'sanitize_settings')
+        );
+    }
+
+    public function sanitize_settings($input) {
+        return $input;
+    }
+
+    // Callback render halaman-halaman admin
+    public function render_beranda_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Beranda/tigerroi-beranda.php'; }
+    public function render_landing_page_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/LandingPage/tigerroi-landing-page.php'; }
+    public function render_create_landing_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/LandingPage/tigerroi-create-landing.php'; }
+    public function render_edit_landing_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/LandingPage/tigerroi-edit-landing.php'; }
+    public function render_template_builder_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Template/tigerroi-template-builder.php'; }
+    public function render_edit_template_builder_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Template/tigerroi-edit-tb.php'; }
+    public function render_settings_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Settings/tigerroi-settings.php'; }
+    public function render_laporan_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Laporan/tigerroi-laporan.php'; }
+    public function render_auto_post_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/AutoPost/tigerroi-auto-post.php'; }
+    public function render_lisensi_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Lisensi/tigerroi-lisensi.php'; }
+    public function render_privacy_policy_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/PrivacyPolicy/tigerroi-privacy-policy.php'; }
+    public function render_maintenance_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Maintenance/tigerroi-maintenance.php'; }
+    public function render_setting_sub_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Settings/tigerroi-sub-setting.php'; }
+    public function render_pixel_cat_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/PixelCat/tigerroi-pixel-cat.php'; }
+    public function render_blacklist_page() { require_once TIGERROI_PLUGIN_DIR . 'admin/views/Laporan/tigerroi-laporan-blacklist.php'; }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));

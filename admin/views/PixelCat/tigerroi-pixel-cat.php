@@ -1,19 +1,512 @@
 <?php
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * View: Pixel Cat - Facebook Conversions API & Event Manager
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+
+if (!defined('ABSPATH')) exit;
+if (!current_user_can('manage_options')) wp_die('Access Denied');
+
+$allowed_events = [
+    'PageView', 'ViewContent', 'Lead', 'Purchase',
+    'AddToCart', 'CompleteRegistration', 'Contact', 'Search',
+    'InitiateCheckout', 'AddPaymentInfo', 'Subscribe',
+];
+
+$trigger_options = [
+    'page_visit'    => 'Page Visit (Page Load)',
+    'click_element' => 'Click on Element (CSS Class/ID)',
+    'hover_element' => 'Hover over Element',
+    'url_click'     => 'URL Click (Link contains...)',
+    'exact_url'     => 'Exact URL Visit',
+    'delay_3s'      => 'Delay 3 Seconds',
+    'delay_10s'     => 'Delay 10 Seconds',
+    'scroll_50'     => 'Scroll Depth (50%)',
+];
+
+/** Renders the trigger-value input for a rule row (shown only for triggers that need it). */
+$render_trigger_value = function ($index, $trigger, $value) {
+    $needs = in_array($trigger, ['click_element', 'hover_element', 'url_click', 'exact_url'], true);
+    ?>
+    <div class="ntb-rule-triggerval" style="margin-top:8px; <?php echo $needs ? '' : 'display:none;'; ?>">
+        <input type="text"
+               name="tigerroi_rules[<?php echo $index; ?>][trigger_value]"
+               value="<?php echo esc_attr($value); ?>"
+               class="regular-text ntb-rule-triggerval-input"
+               placeholder=".my-button  |  https://example.com  |  /checkout/">
+        <p class="description" style="margin:4px 0 0;">CSS selector, URL, or link fragment — depends on the trigger.</p>
+    </div>
+    <?php
+};
+
+// --- 1. HANDLE SAVING DATA ---
+if (isset($_POST['tigerroi_save_pixel_cat']) && check_admin_referer('tigerroi_pixel_cat_action', 'tigerroi_pixel_cat_nonce')) {
+
+    $pixels = [];
+    if (!empty($_POST['tigerroi_pixels']) && is_array($_POST['tigerroi_pixels'])) {
+        foreach ($_POST['tigerroi_pixels'] as $p) {
+            $pixel_id = sanitize_text_field($p['pixel_id'] ?? '');
+            if (empty($pixel_id)) continue;
+            $pixels[] = [
+                'pixel_id'  => $pixel_id,
+                'api_token' => sanitize_textarea_field($p['api_token'] ?? ''),
+                'test_code' => sanitize_text_field($p['test_code'] ?? ''),
+            ];
+        }
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    $rules = [];
+    if (!empty($_POST['tigerroi_rules']) && is_array($_POST['tigerroi_rules'])) {
+        foreach ($_POST['tigerroi_rules'] as $r) {
+            $event = sanitize_text_field($r['event'] ?? '');
+            if (!in_array($event, $allowed_events, true)) continue;
+            $rules[] = [
+                'event'         => $event,
+                'trigger'       => sanitize_text_field($r['trigger'] ?? 'page_visit'),
+                'trigger_value' => sanitize_text_field($r['trigger_value'] ?? ''),
+            ];
+        }
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    $pixel_data = [
+        'is_active'  => isset($_POST['tigerroi_pixel_active']) ? 1 : 0,
+        'pixels'     => $pixels,
+
+        // Targeting Logic (global to all rules)
+        'pages'      => sanitize_text_field($_POST['tigerroi_pages'] ?? 'all'),
+        'target_ids' => sanitize_text_field($_POST['tigerroi_target_ids'] ?? ''),
+
+        // Event Rules (each = event + trigger + trigger_value)
+        'rules'      => $rules,
+
+        // Landing-view gate. ⛔ This one is NOT a rule: it holds the base PageView itself, which
+        // is what Meta derives "Landing Page View" from. Whitelisted here, never trusted raw.
+        'pv_gate'          => in_array($_POST['tigerroi_pv_gate'] ?? 'off', TigerROI_Pixel_Cat::pv_gate_modes(), true)
+            ? sanitize_text_field($_POST['tigerroi_pv_gate'])
+            : 'off',
+        'pv_gate_fallback' => max(3, min(120, (int) ($_POST['tigerroi_pv_gate_fallback'] ?? 15))),
+    ];
+
+    update_option('tigerroi_pixel_cat_settings', $pixel_data);
+    echo '<div class="notice notice-success is-dismissible"><p><strong>Success!</strong> Pixel Cat settings saved.</p></div>';
+}
+
+// --- 2. RETRIEVE SAVED DATA ---
+// Migration: move old ntb_pixel_cat_settings to new option key if needed
+$settings = get_option('tigerroi_pixel_cat_settings', null);
+if ($settings === null) {
+    $old_settings = get_option('ntb_pixel_cat_settings', []);
+    if (!empty($old_settings)) {
+        update_option('tigerroi_pixel_cat_settings', $old_settings);
+        delete_option('ntb_pixel_cat_settings');
+        echo '<div class="notice notice-info is-dismissible"><p>Pixel Cat settings migrated to new format.</p></div>';
+    }
+    $settings = $old_settings;
+}
+$is_active  = $settings['is_active'] ?? 0;
+$pixels     = $settings['pixels'] ?? [];
+$pages      = $settings['pages'] ?? 'all';
+$target_ids = $settings['target_ids'] ?? '';
+
+// Rules: prefer new rules[]; fall back to synthesising one from legacy single event/trigger.
+$rules = $settings['rules'] ?? [];
+if (empty($rules) && !empty($settings['event'])) {
+    $rules = [[
+        'event'         => $settings['event'],
+        'trigger'       => $settings['trigger'] ?? 'page_visit',
+        'trigger_value' => $settings['trigger_value'] ?? '',
+    ]];
+}
+
+// Ensure at least one empty row for new installs
+if (empty($pixels)) {
+    $pixels = [['pixel_id' => '', 'api_token' => '', 'test_code' => '']];
+}
+if (empty($rules)) {
+    $rules = [['event' => 'PageView', 'trigger' => 'page_visit', 'trigger_value' => '']];
+}
+
+?>
+
+<div class="wrap">
+    <h1><span class="dashicons dashicons-facebook-alt" style="font-size:30px; width:30px; height:30px; vertical-align:middle; color:#1877F2;"></span> Pixel Cat: Event Manager</h1>
+
+    <div class="card" style="max-width: 860px; margin-top: 20px; padding: 0;">
+        <div style="background: #f0f0f1; padding: 15px 20px; border-bottom: 1px solid #ddd;">
+            <h2 style="margin:0; font-size: 18px;">Pixel Configuration</h2>
+        </div>
+
+        <form method="post" action="" style="padding: 20px;">
+            <?php wp_nonce_field('tigerroi_pixel_cat_action', 'tigerroi_pixel_cat_nonce'); ?>
+
+            <table class="form-table">
+                <tr>
+                    <th scope="row">Enable Pixel Cat</th>
+                    <td>
+                        <label class="ntb-switch">
+                            <input type="checkbox" name="tigerroi_pixel_active" value="1" <?php checked(1, $is_active); ?>>
+                            <span class="ntb-slider round"></span>
+                        </label>
+                    </td>
+                </tr>
+            </table>
+
+            <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ddd;">
+            <h3 style="margin: 0 0 5px 0;">Pixel List</h3>
+            <p class="description" style="margin-bottom: 15px;">Each row is one pixel configuration. Pixel ID, API Token, and Test Code are treated as a single unit. With a Test Code set, CAPI responses are logged to the PHP error log for debugging.</p>
+
+            <div id="tigerroi-pixels-container">
+                <?php foreach ($pixels as $index => $pixel): ?>
+                <div class="ntb-pixel-row" data-index="<?php echo $index; ?>">
+                    <div class="ntb-pixel-row-header">
+                        <strong>Pixel #<span class="ntb-row-number"><?php echo $index + 1; ?></span></strong>
+                        <button type="button" class="button ntb-remove-pixel" <?php echo count($pixels) <= 1 ? 'style="display:none"' : ''; ?>>&#10005; Remove</button>
+                    </div>
+                    <div class="ntb-pixel-row-body">
+                        <div class="ntb-pixel-field">
+                            <label>Pixel ID <span style="color:red">*</span></label>
+                            <input type="text"
+                                   name="tigerroi_pixels[<?php echo $index; ?>][pixel_id]"
+                                   value="<?php echo esc_attr($pixel['pixel_id']); ?>"
+                                   class="regular-text"
+                                   placeholder="1234567890123456"
+                                   required>
+                        </div>
+                        <div class="ntb-pixel-field">
+                            <label>Conversions API Token</label>
+                            <textarea name="tigerroi_pixels[<?php echo $index; ?>][api_token]"
+                                      rows="2"
+                                      class="large-text code"
+                                      placeholder="EAAB..."><?php echo esc_textarea($pixel['api_token']); ?></textarea>
+                        </div>
+                        <div class="ntb-pixel-field">
+                            <label>Test Code <span style="color:#888; font-weight:400;">(Optional)</span></label>
+                            <input type="text"
+                                   name="tigerroi_pixels[<?php echo $index; ?>][test_code]"
+                                   value="<?php echo esc_attr($pixel['test_code']); ?>"
+                                   class="regular-text"
+                                   placeholder="TEST12345">
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <button type="button" id="tigerroi-add-pixel" class="button">
+                    + Add Another Pixel
+                </button>
+            </div>
+
+            <hr style="margin: 25px 0; border: 0; border-top: 1px solid #ddd;">
+            <h3 style="padding-left:0; margin-bottom: 5px;">Event Rules</h3>
+            <h2 style="margin-top:0;">Landing View Gate</h2>
+            <p class="description" style="margin-bottom:10px;">
+                Holds the base <code>PageView</code> until the visitor engages. Meta derives
+                <strong>Landing Page View</strong> from PageView, so this is the only way to change what
+                <code>LANDING_PAGE_VIEWS</code> optimisation buys. <strong>While a gate is on, PageView is
+                browser-only</strong> — the Conversions API copy is suppressed, or the gate would do nothing.
+                Measured on 539,928 ad visits: ad-rendered captures 94.8% of all value on 64% of visits
+                (avg 58.4 vs 39.4 ungated); <em>30s dwell is worse than 10s on both axes</em>.
+            </p>
+            <table class="form-table" role="presentation"><tbody>
+                <tr>
+                    <th scope="row"><label for="tigerroi_pv_gate">Gate</label></th>
+                    <td>
+                        <?php $pv_gate = $settings['pv_gate'] ?? 'off'; ?>
+                        <select name="tigerroi_pv_gate" id="tigerroi_pv_gate">
+                            <option value="off"     <?php selected($pv_gate, 'off'); ?>>Off — PageView fires immediately (default)</option>
+                            <option value="render"  <?php selected($pv_gate, 'render'); ?>>First non-empty ad render (recommended)</option>
+                            <option value="dwell3"  <?php selected($pv_gate, 'dwell3'); ?>>3 seconds of visible dwell</option>
+                            <option value="dwell10" <?php selected($pv_gate, 'dwell10'); ?>>10 seconds of visible dwell</option>
+                            <option value="render_dwell3" <?php selected($pv_gate, 'render_dwell3'); ?>>Ad render AND 3s dwell (strictest)</option>
+                        </select>
+                    </td>
+                </tr>
+                <tr>
+                    <th scope="row"><label for="tigerroi_pv_gate_fallback">Render fallback (seconds)</label></th>
+                    <td>
+                        <input type="number" min="3" max="120" name="tigerroi_pv_gate_fallback" id="tigerroi_pv_gate_fallback"
+                               value="<?php echo esc_attr($settings['pv_gate_fallback'] ?? 15); ?>" class="small-text">
+                        <p class="description">Used by any gate that REQUIRES an ad render. About one load in six carries no
+                        gpt.js at all; without this those visitors could never produce a PageView and the arm would read
+                        as broken rather than as unreported.</p>
+                    </td>
+                </tr>
+            </tbody></table>
+
+            <p class="description" style="margin-bottom: 15px;">Each rule fires one event on its own trigger. PageView is always tracked automatically (browser + CAPI) as the deduplication anchor — add rules here for additional events. Every event is sent on both the browser and the Conversions API with a shared event ID for deduplication.</p>
+
+            <div id="tigerroi-rules-container">
+                <?php foreach ($rules as $index => $rule):
+                    $r_event   = $rule['event'] ?? 'PageView';
+                    $r_trigger = $rule['trigger'] ?? 'page_visit';
+                    $r_value   = $rule['trigger_value'] ?? '';
+                ?>
+                <div class="ntb-rule-row" data-index="<?php echo $index; ?>">
+                    <div class="ntb-rule-row-header">
+                        <strong>Rule #<span class="ntb-rule-number"><?php echo $index + 1; ?></span></strong>
+                        <button type="button" class="button ntb-remove-rule" <?php echo count($rules) <= 1 ? 'style="display:none"' : ''; ?>>&#10005; Remove</button>
+                    </div>
+                    <div class="ntb-rule-row-body">
+                        <div class="ntb-rule-field">
+                            <label>Event</label>
+                            <select name="tigerroi_rules[<?php echo $index; ?>][event]">
+                                <?php foreach ($allowed_events as $ev): ?>
+                                    <option value="<?php echo esc_attr($ev); ?>" <?php selected($r_event, $ev); ?>><?php echo esc_html($ev); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                        </div>
+                        <div class="ntb-rule-field">
+                            <label>Trigger</label>
+                            <select name="tigerroi_rules[<?php echo $index; ?>][trigger]" class="ntb-rule-trigger">
+                                <?php foreach ($trigger_options as $tval => $tlabel): ?>
+                                    <option value="<?php echo esc_attr($tval); ?>" <?php selected($r_trigger, $tval); ?>><?php echo esc_html($tlabel); ?></option>
+                                <?php endforeach; ?>
+                            </select>
+                            <?php $render_trigger_value($index, $r_trigger, $r_value); ?>
+                        </div>
+                    </div>
+                </div>
+                <?php endforeach; ?>
+            </div>
+
+            <div style="margin-top: 12px;">
+                <button type="button" id="tigerroi-add-rule" class="button">
+                    + Add Another Event Rule
+                </button>
+            </div>
+
+            <hr style="margin: 25px 0; border: 0; border-top: 1px solid #ddd;">
+            <h3 style="padding-left:0; margin-bottom: 15px;">Target Pages</h3>
+
+            <table class="form-table">
+                <tr>
+                    <th scope="row"><label for="tigerroi_pages">Target Pages</label></th>
+                    <td>
+                        <select name="tigerroi_pages" id="tigerroi_pages" class="regular-text">
+                            <option value="all"               <?php selected($pages, 'all'); ?>>All Pages (Global)</option>
+                            <option value="front_page"        <?php selected($pages, 'front_page'); ?>>Front Page / Homepage</option>
+                            <option value="blog_page"         <?php selected($pages, 'blog_page'); ?>>Blog Page (Article List)</option>
+                            <option value="specific_posts"    <?php selected($pages, 'specific_posts'); ?>>Specific Posts (by ID)</option>
+                            <option value="specific_pages"    <?php selected($pages, 'specific_pages'); ?>>Specific Pages (by ID)</option>
+                            <option value="specific_category" <?php selected($pages, 'specific_category'); ?>>Specific Categories (by ID)</option>
+                            <option value="specific_tag"      <?php selected($pages, 'specific_tag'); ?>>Specific Tags (by ID)</option>
+                        </select>
+
+                        <div id="target_ids_wrapper" style="margin-top: 10px; display: none;">
+                            <label for="tigerroi_target_ids" style="font-weight:bold; display:block; margin-bottom:5px;">Enter IDs (Comma Separated):</label>
+                            <input name="tigerroi_target_ids" id="tigerroi_target_ids" type="text" value="<?php echo esc_attr($target_ids); ?>" class="large-text" placeholder="e.g. 10, 25, 104">
+                            <p class="description">Enter the IDs of the posts/pages/categories you want to target.</p>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+
+            <div style="margin-top: 30px;">
+                <input type="submit" name="tigerroi_save_pixel_cat" class="button button-primary button-hero" value="Save Settings">
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+/* Toggle Switch */
+.ntb-switch { position: relative; display: inline-block; width: 50px; height: 24px; }
+.ntb-switch input { opacity: 0; width: 0; height: 0; }
+.ntb-slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #ccc; transition: .4s; border-radius: 24px; }
+.ntb-slider:before { position: absolute; content: ""; height: 18px; width: 18px; left: 3px; bottom: 3px; background-color: white; transition: .4s; border-radius: 50%; }
+input:checked + .ntb-slider { background-color: #2271b1; }
+input:checked + .ntb-slider:before { transform: translateX(26px); }
+
+/* Repeater rows (pixels + rules share styling) */
+.ntb-pixel-row, .ntb-rule-row {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    margin-bottom: 12px;
+    background: #fff;
+    overflow: hidden;
+}
+.ntb-pixel-row-header, .ntb-rule-row-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #f6f7f7;
+    padding: 8px 14px;
+    border-bottom: 1px solid #e2e4e7;
+}
+.ntb-pixel-row-body {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 2fr 1fr;
+    gap: 14px;
+    align-items: start;
+}
+.ntb-rule-row-body {
+    padding: 14px;
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 14px;
+    align-items: start;
+}
+.ntb-pixel-field label, .ntb-rule-field label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 5px;
+    font-size: 13px;
+}
+.ntb-pixel-field input,
+.ntb-pixel-field textarea,
+.ntb-rule-field select {
+    width: 100%;
+    box-sizing: border-box;
+}
+.ntb-remove-pixel, .ntb-remove-rule {
+    color: #d63638 !important;
+    border-color: #d63638 !important;
+}
+.ntb-remove-pixel:hover, .ntb-remove-rule:hover {
+    background: #d63638 !important;
+    color: #fff !important;
+}
+
+@media (max-width: 700px) {
+    .ntb-pixel-row-body, .ntb-rule-row-body {
+        grid-template-columns: 1fr;
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+</style>
+
+<script>
+jQuery(document).ready(function($) {
+
+    var TRIGGER_OPTIONS = <?php echo wp_json_encode($trigger_options); ?>;
+    var EVENT_OPTIONS    = <?php echo wp_json_encode($allowed_events); ?>;
+    var TRIGGERS_WITH_VALUE = ['click_element', 'hover_element', 'url_click', 'exact_url'];
+
+    /* ================= Pixels repeater ================= */
+    var pixelRowCount = <?php echo count($pixels); ?>;
+
+    $('#tigerroi-add-pixel').on('click', function() {
+        var idx = pixelRowCount++;
+        var html = '<div class="ntb-pixel-row" data-index="' + idx + '">' +
+            '<div class="ntb-pixel-row-header">' +
+                '<strong>Pixel #<span class="ntb-row-number">' + ($('#tigerroi-pixels-container .ntb-pixel-row').length + 1) + '</span></strong>' +
+                '<button type="button" class="button ntb-remove-pixel">&#10005; Remove</button>' +
+            '</div>' +
+            '<div class="ntb-pixel-row-body">' +
+                '<div class="ntb-pixel-field">' +
+                    '<label>Pixel ID <span style="color:red">*</span></label>' +
+                    '<input type="text" name="tigerroi_pixels[' + idx + '][pixel_id]" class="regular-text" placeholder="1234567890123456" required>' +
+                '</div>' +
+                '<div class="ntb-pixel-field">' +
+                    '<label>Conversions API Token</label>' +
+                    '<textarea name="tigerroi_pixels[' + idx + '][api_token]" rows="2" class="large-text code" placeholder="EAAB..."></textarea>' +
+                '</div>' +
+                '<div class="ntb-pixel-field">' +
+                    '<label>Test Code <span style="color:#888; font-weight:400;">(Optional)</span></label>' +
+                    '<input type="text" name="tigerroi_pixels[' + idx + '][test_code]" class="regular-text" placeholder="TEST12345">' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+        $('#tigerroi-pixels-container').append(html);
+        updatePixelButtons();
+        updatePixelNumbers();
+    });
+
+    $(document).on('click', '.ntb-remove-pixel', function() {
+        $(this).closest('.ntb-pixel-row').remove();
+        updatePixelButtons();
+        updatePixelNumbers();
+    });
+
+    function updatePixelButtons() {
+        var rows = $('#tigerroi-pixels-container .ntb-pixel-row');
+        rows.find('.ntb-remove-pixel').toggle(rows.length > 1);
+    }
+    function updatePixelNumbers() {
+        $('#tigerroi-pixels-container .ntb-pixel-row').each(function(i) {
+            $(this).find('.ntb-row-number').text(i + 1);
+        });
+    }
+
+    /* ================= Rules repeater ================= */
+    var ruleRowCount = <?php echo count($rules); ?>;
+
+    function buildEventOptions() {
+        return EVENT_OPTIONS.map(function(ev) {
+            return '<option value="' + ev + '">' + ev + '</option>';
+        }).join('');
+    }
+    function buildTriggerOptions() {
+        var html = '';
+        $.each(TRIGGER_OPTIONS, function(val, label) {
+            html += '<option value="' + val + '">' + label + '</option>';
+        });
+        return html;
+    }
+
+    $('#tigerroi-add-rule').on('click', function() {
+        var idx = ruleRowCount++;
+        var html = '<div class="ntb-rule-row" data-index="' + idx + '">' +
+            '<div class="ntb-rule-row-header">' +
+                '<strong>Rule #<span class="ntb-rule-number">' + ($('#tigerroi-rules-container .ntb-rule-row').length + 1) + '</span></strong>' +
+                '<button type="button" class="button ntb-remove-rule">&#10005; Remove</button>' +
+            '</div>' +
+            '<div class="ntb-rule-row-body">' +
+                '<div class="ntb-rule-field">' +
+                    '<label>Event</label>' +
+                    '<select name="tigerroi_rules[' + idx + '][event]">' + buildEventOptions() + '</select>' +
+                '</div>' +
+                '<div class="ntb-rule-field">' +
+                    '<label>Trigger</label>' +
+                    '<select name="tigerroi_rules[' + idx + '][trigger]" class="ntb-rule-trigger">' + buildTriggerOptions() + '</select>' +
+                    '<div class="ntb-rule-triggerval" style="margin-top:8px; display:none;">' +
+                        '<input type="text" name="tigerroi_rules[' + idx + '][trigger_value]" class="regular-text ntb-rule-triggerval-input" placeholder=".my-button  |  https://example.com  |  /checkout/">' +
+                        '<p class="description" style="margin:4px 0 0;">CSS selector, URL, or link fragment — depends on the trigger.</p>' +
+                    '</div>' +
+                '</div>' +
+            '</div>' +
+        '</div>';
+        $('#tigerroi-rules-container').append(html);
+        updateRuleButtons();
+        updateRuleNumbers();
+    });
+
+    $(document).on('click', '.ntb-remove-rule', function() {
+        $(this).closest('.ntb-rule-row').remove();
+        updateRuleButtons();
+        updateRuleNumbers();
+    });
+
+    // Show/hide the trigger-value input based on the selected trigger.
+    $(document).on('change', '.ntb-rule-trigger', function() {
+        var needsVal = TRIGGERS_WITH_VALUE.indexOf($(this).val()) !== -1;
+        $(this).closest('.ntb-rule-field').find('.ntb-rule-triggerval').toggle(needsVal);
+    });
+
+    function updateRuleButtons() {
+        var rows = $('#tigerroi-rules-container .ntb-rule-row');
+        rows.find('.ntb-remove-rule').toggle(rows.length > 1);
+    }
+    function updateRuleNumbers() {
+        $('#tigerroi-rules-container .ntb-rule-row').each(function(i) {
+            $(this).find('.ntb-rule-number').text(i + 1);
+        });
+    }
+
+    /* ================= Page targeting ================= */
+    function toggleTargetInputs() {
+        var val = $('#tigerroi_pages').val();
+        if (['specific_posts', 'specific_pages', 'specific_category', 'specific_tag'].includes(val)) {
+            $('#target_ids_wrapper').show();
+        } else {
+            $('#target_ids_wrapper').hide();
+        }
+    }
+    $('#tigerroi_pages').change(toggleTargetInputs);
+
+    toggleTargetInputs();
+    updatePixelButtons();
+    updateRuleButtons();
+});
+</script>

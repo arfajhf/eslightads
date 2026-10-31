@@ -1,19 +1,159 @@
 <?php
+// =========================================================================
+// FILE: tigerroi/admin/views/Lisensi/add_action_lisensi.php
+// FUNGSI: Menangani logika backend, aset, dan persiapan variabel untuk halaman lisensi.
+// =========================================================================
+
+// --- PENGATURAN PENTING ---
+// Pastikan URL ini adalah alamat dasar dari server Laravel Anda, tanpa path tambahan.
+define('TIGERROI_LICENSE_SERVER_URL', 'https://eslightads.id/');
+// define('TIGERROI_LICENSE_SERVER_URL', 'https://tigerroi.com');
+
 /**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
+ * Fungsi untuk menangani aksi form (aktivasi/deaktivasi) dari halaman lisensi.
+ * Dijalankan sebelum header halaman admin dimuat.
  */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+function tigerroi_handle_license_actions()
+{
+    // Pastikan kita berada di halaman yang benar dan ada aksi yang dikirim
+    if (!isset($_POST['tigerroi_action'])) {
+        return;
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+
+    // Menangani aksi aktivasi lisensi
+    if ($_POST['tigerroi_action'] === 'activate_license') {
+        // Verifikasi nonce untuk keamanan
+        if (!isset($_POST['tigerroi_activate_license_nonce']) || !wp_verify_nonce($_POST['tigerroi_activate_license_nonce'], 'tigerroi_activate_license_nonce')) {
+            wp_die('Pemeriksaan keamanan gagal!');
+        }
+
+        $license_key = isset($_POST['tigerroi_license_key']) ? sanitize_text_field(trim($_POST['tigerroi_license_key'])) : '';
+        if (empty($license_key)) {
+            add_action('admin_notices', function () {
+                echo '<div class="notice notice-error is-dismissible"><p>Kode lisensi tidak boleh kosong.</p></div>';
+            });
+            return;
+        }
+
+        tigerroi_activate_license($license_key);
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+
+    // Menangani aksi deaktivasi lisensi
+    if ($_POST['tigerroi_action'] === 'deactivate_license') {
+        // Verifikasi nonce untuk keamanan
+        if (!isset($_POST['tigerroi_deactivate_license_nonce']) || !wp_verify_nonce($_POST['tigerroi_deactivate_license_nonce'], 'tigerroi_deactivate_license_nonce')) {
+            wp_die('Pemeriksaan keamanan gagal!');
+        }
+
+        tigerroi_deactivate_license();
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+add_action('admin_init', 'tigerroi_handle_license_actions');
+
+/**
+ * Mengirim permintaan aktivasi ke server lisensi.
+ *
+ * @param string $license_key Kunci lisensi yang akan diaktifkan.
+ */
+function tigerroi_activate_license($license_key)
+{
+    $api_url = TIGERROI_LICENSE_SERVER_URL . '/api/license/activate';
+
+    // Data yang akan dikirim ke server
+    $request_body = [
+        'license_key' => $license_key,
+        'domain' => home_url(), // Mengambil domain situs WordPress saat ini
+    ];
+
+    $response = wp_remote_post($api_url, [
+        'timeout' => 45,
+        'body' => $request_body,
+    ]);
+
+    if (is_wp_error($response)) {
+        $error_message = $response->get_error_message();
+        add_action('admin_notices', function () use ($error_message) {
+            echo '<div class="notice notice-error is-dismissible"><p>Gagal terhubung ke server lisensi: ' . esc_html($error_message) . '</p></div>';
+        });
+        return;
+    }
+
+    $body = json_decode(wp_remote_retrieve_body($response), true);
+    $http_code = wp_remote_retrieve_response_code($response);
+
+    if ($http_code === 200 && isset($body['success']) && $body['success']) {
+        // Aktivasi berhasil
+        update_option('tigerroi_license_key', $license_key);
+        update_option('tigerroi_license_status', 'active');
+        // Simpan data tambahan dari server
+        if (isset($body['data'])) {
+            update_option('tigerroi_license_data', $body['data']);
+        }
+        add_action('admin_notices', function () {
+            echo '<div class="notice notice-success is-dismissible"><p>Lisensi berhasil diaktifkan. Terima kasih!</p></div>';
+        });
+    } else {
+        // Aktivasi gagal
+        $message = isset($body['message']) ? $body['message'] : 'Terjadi kesalahan yang tidak diketahui.';
+        delete_option('tigerroi_license_key');
+        delete_option('tigerroi_license_status');
+        delete_option('tigerroi_license_data');
+        add_action('admin_notices', function () use ($message) {
+            echo '<div class="notice notice-error is-dismissible"><p>Aktivasi Gagal: ' . esc_html($message) . '</p></div>';
+        });
+    }
+}
+
+/**
+ * Menangani proses deaktivasi lisensi.
+ */
+function tigerroi_deactivate_license()
+{
+    $license_key = get_option('tigerroi_license_key');
+
+    if (empty($license_key)) {
+        return; // Tidak ada lisensi untuk dinonaktifkan
+    }
+
+    $api_url = TIGERROI_LICENSE_SERVER_URL . '/api/license/deactivate';
+
+    $request_body = [
+        'license_key' => $license_key,
+        'domain' => home_url(),
+    ];
+
+    // Kirim permintaan ke server untuk menonaktifkan lisensi
+    wp_remote_post($api_url, [
+        'timeout' => 45,
+        'body' => $request_body,
+    ]);
+
+    // Hapus data lisensi dari database WordPress, terlepas dari respons server
+    delete_option('tigerroi_license_key');
+    delete_option('tigerroi_license_status');
+    delete_option('tigerroi_license_data');
+
+    add_action('admin_notices', function () {
+        echo '<div class="notice notice-success is-dismissible"><p>Lisensi telah dinonaktifkan dari situs ini.</p></div>';
+    });
+}
+
+
+// Menambahkan aset (CSS & JS) khusus untuk halaman ini
+add_action('admin_footer', function () {
+    $screen = get_current_screen();
+    // Pastikan aset hanya dimuat di halaman lisensi plugin kita
+    if (strpos($screen->id, 'tigerroi-lisensi') === false) {
+        return;
+    }
+    ?>
+    <!-- Bootstrap 5 for layout -->
+    <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/css/bootstrap.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.1/dist/js/bootstrap.bundle.min.js"></script> -->
+
+    <!-- Font Awesome for icons -->
+    <!-- <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css"> -->
+    <?php
+});
+
+?>

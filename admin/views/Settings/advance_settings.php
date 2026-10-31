@@ -1,19 +1,128 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
-}
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+// =========================================================================
+// FILE: tigerroi/admin/views/Settings/advance_settings.php
+// FUNGSI: Menampilkan konten untuk tab "Advance".
+// =========================================================================
+
+// include TIGERROI_PLUGIN_DIR . "admin/views/Settings/js/advence-setting.php";
+?>
+<form id="advancesettingsForm" method="post" class="space-y-6">
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <label for="jenis_pengalihan" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Jenis Pengalihan</label>
+        <select id="jenis_pengalihan" name="jenis_pengalihan" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+            <option value="Mode 302 Temporary - (PHP)" <?php selected($options['jenis_pengalihan'] ?? 'Mode 302 Temporary - (PHP)', 'Mode 302 Temporary - (PHP)') ?>>Mode 302 Temporary - (PHP)</option>
+            <option value="Mode Javascript" <?php selected($options['jenis_pengalihan'] ?? '', 'Mode Javascript') ?>>Mode Javascript</option>
+        </select>
+        <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400">
+            <b>Mode 302 (PHP):</b> Lebih cepat dan direkomendasikan untuk perubahan URL sementara.<br>
+            <b>Mode Javascript:</b> Berbasis skrip yang memungkinkan pelacakan data kunjungan.
+        </small>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <label for="akses_lokasi_mode" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Akses Lokasi</label>
+        <select id="akses_lokasi_mode" name="akses_lokasi_mode" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors mb-4">
+            <option value="off" <?php selected($off, true); ?>>Off</option>
+            <option value="termasuk" <?php selected($termasuk, true); ?>>Termasuk</option>
+            <option value="kecualikan" <?php selected($kecualikan, true); ?>>Kecualikan</option>
+        </select>
+        <div id="akses_lokasi_countries_wrapper">
+            <select id="akses_lokasi_countries" name="akses_lokasi_countries[]" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl" multiple="multiple">
+                <?php include "countries.php"; ?>
+            </select>
+        </div>
+        <small class="mt-3 block text-xs !text-slate-500 dark:!text-slate-400">
+            <ul class="list-disc list-inside space-y-1">
+                <li><strong>Termasuk:</strong> Hanya berlaku untuk negara yang dipilih.</li>
+                <li><strong>Kecualikan:</strong> Berlaku untuk semua negara kecuali yang dipilih.</li>
+            </ul>
+        </small>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <label for="blokir_ip_address" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Blokir IP address</label>
+        <textarea id="blokir_ip_address" name="blokir_ip_address" class="w-full h-32 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-colors font-mono" placeholder="192.168.1.1&#10;203.0.113.42&#10;192.0.2.0/24"><?= esc_textarea($options['blokir_ip_address'] ?? ''); ?></textarea>
+        <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400">Masukkan satu IP per baris. Anda juga bisa memblokir rentang IP dengan format CIDR (contoh: <code>192.0.2.0/24</code>).</small>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <label for="akses_asn_mode" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Akses ASN</label>
+        <select id="akses_asn_mode" name="akses_asn_mode" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors mb-4">
+            <option value="off" <?php selected($options['akses_asn_mode'] ?? 'off', 'off'); ?>>Off</option>
+            <option value="termasuk" <?php selected($options['akses_asn_mode'] ?? '', 'termasuk'); ?>>Termasuk</option>
+            <option value="kecualikan" <?php selected($options['akses_asn_mode'] ?? '', 'kecualikan'); ?>>Kecualikan</option>
+        </select>
+        <div class="mb-3" id="akses_asn_list_wrapper">
+            <textarea id="akses_asn_list" name="akses_asn_list" class="w-full h-32 bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-3 transition-colors font-mono" placeholder="15169 (Google)&#10;45566 (Indosat)"><?php echo esc_textarea($options['akses_asn_list'] ?? ''); ?></textarea>
+        </div>
+        <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400 space-y-1">
+            <span class="block"><strong>ASN (Autonomous System Number)</strong> adalah ID unik untuk jaringan internet (ISP).</span>
+            <span class="block">Gunakan tools seperti <a href="https://ipinfo.io" target="_blank" class="text-indigo-600 dark:text-indigo-400 hover:underline">ipinfo.io</a> untuk menemukan ASN.</span>
+        </small>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors">
+        <label for="detektor_perangkat" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Detektor Perangkat</label>
+        <select id="detektor_perangkat" name="detektor_perangkat" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+            <option value="yes" <?php selected($options['detektor_perangkat'] ?? 'yes', 'yes'); ?>>Ya (Default)</option>
+            <option value="no" <?php selected($options['detektor_perangkat'] ?? 'no', 'no'); ?>>Tidak</option>
+        </select>
+        <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400">Gunakan deteksi perangkat tingkat lanjut untuk akurasi lebih tinggi (membutuhkan lebih banyak sumber daya server).</small>
+    </div>
+
+    <div class="p-6 bg-slate-50/50 dark:bg-slate-800/20 border border-slate-200 dark:border-slate-700/80 rounded-xl shadow-sm transition-colors space-y-4">
+        <div>
+            <label for="simpan_log" class="block text-sm font-semibold !text-slate-800 dark:!text-slate-200 mb-2">Simpan Log ke Database</label>
+            <select id="simpan_log" name="simpan_log" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                <option <?php selected($options['simpan_log'] ?? 'Aktifkan', 'Aktifkan'); ?>>Aktifkan</option>
+                <option <?php selected($options['simpan_log'] ?? '', 'Nonaktifkan'); ?>>Nonaktifkan</option>
+            </select>
+            <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400"><strong>Kelebihan:</strong> Memberikan data analitik.<br><strong>Kekurangan:</strong> Database bisa cepat penuh jika traffic tinggi.</small>
+        </div>
+        <div>
+            <h5 class="text-base font-bold !text-slate-800 dark:!text-slate-200 mt-6 mb-3">Simpan Durasi Kunjungan</h5>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div>
+                    <label for="simpan_durasi" class="block text-sm font-semibold !text-slate-700 dark:!text-slate-300 mb-2">Status</label>
+                    <select id="simpan_durasi" name="simpan_durasi" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors">
+                        <option value="Tidak (Default)" <?php selected($options['simpan_durasi'] ?? 'Ya', 'Tidak (Default)'); ?>>Tidak</option>
+                        <option value="Ya" <?php selected($options['simpan_durasi'] ?? 'Ya', 'Ya'); ?>>Ya (Default)</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="interval_durasi" class="block text-sm font-semibold !text-slate-700 dark:!text-slate-300 mb-2">Interval (Detik)</label>
+                    <input type="number" id="interval_durasi" name="interval_durasi" class="w-full bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-slate-200 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block p-2.5 transition-colors" value="<?php echo esc_attr($options['interval_durasi'] ?? 5); ?>">
+                </div>
+            </div>
+             <small class="mt-2 block text-xs !text-slate-500 dark:!text-slate-400">Jika diaktifkan, durasi kunjungan setiap traffic akan dicatat.</small>
+        </div>
+    </div>
+
+    <div class="flex justify-end pt-4">
+        <button type="submit" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-2.5 px-6 rounded-xl flex items-center gap-2 transition-transform transform active:scale-95 shadow-md shadow-indigo-600/20 btn-advence-settings">
+            <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M9 7V2.221a2 2 0 0 0-.5.365L4.586 6.5a2 2 0 0 0-.365.5H9Z"/>
+                <path fill-rule="evenodd" d="M11 7V2h7a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V9h5a2 2 0 0 0 2-2Zm4.707 5.707a1 1 0 0 0-1.414-1.414L11 14.586l-1.293-1.293a1 1 0 0 0-1.414 1.414l2 2a1 1 0 0 0 1.414 0l4-4Z" clip-rule="evenodd"/>
+            </svg>
+            Simpan Pengaturan
+        </button>
+    </div>
+</form>
+
+<style>
+/* Style for Select2 to match Soft UI / Command Center theme */
+.select2-container--default .select2-selection--multiple { background-color: #f8fafc; border-color: #cbd5e1; color: #0f172a; border-radius: 0.75rem; padding: 2px 4px; }
+.dark .select2-container--default .select2-selection--multiple { background-color: #0f172a; border-color: #334155; color: #f1f5f9; border-radius: 0.75rem; padding: 2px 4px; }
+.select2-container--default .select2-selection--multiple .select2-selection__choice { background-color: #e2e8f0; border-color: #cbd5e1; color: #0f172a; border-radius: 0.5rem; }
+.dark .select2-container--default .select2-selection--multiple .select2-selection__choice { background-color: #1e293b; border-color: #334155; color: #f1f5f9; border-radius: 0.5rem; }
+.select2-container--default .select2-selection--multiple .select2-selection__choice__remove { color: #64748b; }
+.dark .select2-container--default .select2-selection--multiple .select2-selection__choice__remove { color: #94a3b8; }
+.select2-dropdown { background-color: #ffffff; border-color: #cbd5e1; border-radius: 0.5rem; }
+.dark .select2-dropdown { background-color: #0f172a; border-color: #334155; border-radius: 0.5rem; }
+.select2-container--default .select2-results__option--highlighted[aria-selected] { background-color: #4f46e5; color: #ffffff; }
+.dark .select2-container--default .select2-results__option--highlighted[aria-selected] { background-color: #4f46e5; color: #ffffff; }
+.select2-container--default .select2-search--inline .select2-search__field { color: #0f172a; }
+.dark .select2-container--default .select2-search--inline .select2-search__field { color: #f1f5f9; }
+.select2-container--default .select2-selection--multiple .select2-selection__choice__display { color: #0f172a; }
+.dark .select2-container--default .select2-selection--multiple .select2-selection__choice__display { color: #f1f5f9; }
+</style>

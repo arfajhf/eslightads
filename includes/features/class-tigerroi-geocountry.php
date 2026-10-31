@@ -1,19 +1,47 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
+if (!defined('ABSPATH')) {
+    exit;
+}
+use MaxMind\Db\Reader;
+class TigerROI_GeoCountry {
+    private $ip;
+    private $logErrorFile;
+    public function __construct($R2tVR) {
+        $this->ip = $R2tVR;
+        $this->logErrorFile = TIGERROI_PLUGIN_DIR . '/logs/errors/geoip_errors.log';
     }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
+    public function getRecord() {
+        if (!(defined('TIGERROI_DEBUG')  && TIGERROI_DEBUG)) {
+            goto zIO5X;
+        }
+        error_log('TigerROI_GeoCountry getRecord ip: ' . $this->ip);
+        zIO5X: return ['country'  => $this->getRecordCountry(), 'asn'  => $this->getRecordAsn()];
     }
-    if (file_exists($secPath)) {
-        require_once $secPath;
+    private function getRecordAsn() {
+        return $this->getRecordFromDatabase($this->ASNDBfile(), 'ASN');
+    }
+    private function getRecordCountry() {
+        return $this->getRecordFromDatabase($this->countryDBfile(), 'Country');
+    }
+    private function getRecordFromDatabase($PgIEC, $jIuTA) {
+        try {
+            $UkYxd = new Reader($PgIEC);
+            $TgCjy = $UkYxd->get($this->ip);
+            $UkYxd->close();
+            return $TgCjy;
+        }
+        catch (Exception $I3n7y) {
+            $this->logError($jIuTA, $I3n7y->getMessage());
+            return null;
+        }
+    }
+    private function logError($jIuTA, $XvwGr) {
+        error_log(sprintf("\45\163\40\x45\x72\x72\x6f\162\x20\146\145\x74\143\150\151\156\147\x20\45\x73\x20\104\x42\40\146\x69\154\x65\40\146\157\x72\x20\111\x50\40\45\x73\72\x20\45\163\xa", date('Y-m-d H:i:s'), $jIuTA, $this->ip, $XvwGr), 3, $this->logErrorFile);
+    }
+    private function ASNDBfile() {
+        return TIGERROI_PLUGIN_DIR . '/database/GeoIp/asn.mmdb';
+    }
+    private function countryDBfile() {
+        return TIGERROI_PLUGIN_DIR . '/database/GeoIp/country.mmdb';
     }
 }
-eval('?>' . TigerROI_Security_Core::decrypt('xeF/UKFc5mqSC+H2DSp1BVNnoohwQ3mLOD2DV8u9X3+etTv/2T2d5jG6chL2OVgcZG8wEOTb+CJb5B3hK8UPTroJiMEtx2bJ+aoPBxl4/A8OeozF7OBMYikN53nibGl/HrirfP1T5Y8TrMnqbUT7jm0Di1qvRrr3twQwS8o2vXNAZye+TsfS7UN2HkmT5JkpXqIGPGo4Ajw2o7Y8leQ8fiM9Zw1uodLw/GjWbY29ecO3sXumA/U5S5jsaqcq+xZFCfNg1+dutx6Zgz51AbXEi3E3X8MtjVDHP/DUCHJJZw0GSC0Ho7ivn0dDZNg5ml6Vw6FNeyQiBZjdg6h7C3z+VTp4ic12zS66DnIISmGJjTCeQ5v7h7Va9IgpnWU2RdswatZX0oX+qYm42Vk+/Ma61Rwi7VoAPKq6JT/9Um9d80GvM1x/hPBOJYYZ3ph6G0xOizsWKx/XD25WlSmFVjF5ZiaaHiArnlzPtxHz7cNjwvDWU/NIh5rtGasNT9OTB/osUrEhb6BNK8/nv6Q3fEjyfbFx/C7Q2Uq6dnOsGIcs0+bUy4Cl9kQjGk9gp8Hj2G4lJvYUYihUegzn9W7XPP5RsYaOzWVYEcQuTDQ+iG/wtaqcemmfPtPFI1BxfxjLWd10PbPOkztikPl9NrMZGOUdWPrrSxWtWhodUU8x7lzwTUB+n4sT10ZTZLfod64iFHQddonYRN7R7b0hr/qkbmp4nVwtwhztR1hN8/ahgx+a9n9ByQ+AhOhyIZALNRfb4yMupqlMBvPWtZGLVLi0puZgG2UenQaV2EUKbpmVJOa8mxeYOZdTjW0HiqcJgBU52tQYhaPkdGSxmz7hUFKUPoaTFHYNx733DIoSujmMXaXvslMfdipK4tFXEfomTUGqchA24Z4qoeEqlLh6iTCNyFcKWyUcqPyQMmHGZ0XECFyZ7+M3Wbkmi2zPWGweOfGRr6ZU'));

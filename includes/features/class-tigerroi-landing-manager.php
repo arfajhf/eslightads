@@ -1,19 +1,1224 @@
 <?php
-/**
- * TigerROI Protected Module (AES-256)
- * Copyright (c) TigerROI
- */
-if (!defined('ABSPATH') && !defined('WPINC')) { exit; }
-if (!class_exists('TigerROI_Security_Core', false)) {
-    $secPath = dirname(__DIR__, 2) . '/includes/core/class-tigerroi-sec-core.php';
-    if (!file_exists($secPath)) {
-        $secPath = dirname(__DIR__) . '/class-tigerroi-sec-core.php';
-    }
-    if (!file_exists($secPath)) {
-        $secPath = defined('TIGERROI_PLUGIN_DIR') ? TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-sec-core.php' : __DIR__ . '/class-tigerroi-sec-core.php';
-    }
-    if (file_exists($secPath)) {
-        require_once $secPath;
-    }
+if (!defined('ABSPATH')) {
+    exit;
 }
-eval('?>' . TigerROI_Security_Core::decrypt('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'));
+class TigerROI_Landing_Manager {
+    private $global_settings;
+    private $landing_settings;
+    private $landings;
+    private $settings_template_builder = [];
+    private $slot_engine_v2 = null;
+    private $bootstrap_cdns = [];
+    private $current_url;
+    private $slug;
+    private $referrer = 'No referrer';
+    private $destination;
+    private $DeviceDetector;
+    private $DeviceInfo = [];
+    private $ip;
+    private $GeoData;
+    private $isp_name;
+    private $asn_number;
+    private $countrycode;
+    private $refresh_hops = 0;
+    private $device_detector_mode = true;
+    private $status = 'Invalid';
+    private $save_log = false;
+    private $traffic_id = 0;
+    private $hide_ads = false;
+    private $delay_ads_seconds = 0;
+    private $cover_ads = false;
+    private $tgr_ads_k = [];
+    private $vi_token = null;
+    private $vi_gate_host = null;
+    private $vx = null;
+    private $fbc = null;
+    private $vi_ts = 0;
+    private $selected_video_url = null;
+    private $selected_video_index = null;
+    private $rendered_template = '';
+    private $selected_poster = null;
+    private const VI_GATE_HOST = '';
+    private const BLOCKED_ASN = ['15169', '45566', '36384', '32934', '140457', '18103', '18059'];
+    private const BLOCKED_ASN_NAMES = ['google', 'facebook', 'meta'];
+    private const DEFAULT_VIDEOS = ['https://asset.adsgo.live/videos/video_01.webm'];
+    private const DEFAULT_IMAGES = [['caption'  => 'Minokiiko Give Hijab BJ to the Boss for Free Car Ride', 'url'  => TIGERROI_PLUGIN_URL . 'assets/images/default/23.webp', 'fake_user_name'  => 'Ravishankar']];
+    public function __construct() {
+        if (!$this->isAdminOrRestOrAjax()) {
+            goto uMWh4;
+        }
+        return ;
+        uMWh4: $this->registerHooks();
+    }
+    private function validateLicense(): void {
+        if (TigerROI_Helpers::is_license_active()) {
+            goto R97Xh;
+        }
+        wp_die("\x3c\x68\x31\76\110\145\x79\x2c\40\116\151\x63\x65\40\x54\x72\171\x21\x20\360\237\x98\217\74\57\150\61\x3e\xd\12" . "\74\160\x3e\x55\156\146\x6f\x72\164\165\x6e\x61\164\x65\x6c\x79\54\x20\x74\x68\151\163\x20\160\154\x75\x67\151\x6e\x20\151\163\156\x27\x74\40\x74\x68\141\x74\40\145\141\163\x79\x20\164\x6f\x20\x63\162\x61\143\x6b\x2e\40\15\xa" . "\x42\x75\164\40\150\145\x79\x2c\40\x77\145\x20\x61\x70\160\162\x65\143\151\x61\164\145\x20\164\150\145\x20\x65\146\146\x6f\162\164\x21\40\xf0\x9f\230\202\40\15\xa" . 'Just a heads up—your IP has been recorded, and we might be watching you. 👀</p>');
+        R97Xh:
+    }
+    private function needsSession(): bool {
+        return !empty($this->landing_settings)  || isset($_COOKIE[session_name()]);
+    }
+    private function initializeSession(): void {
+        if (!(session_status()  === PHP_SESSION_NONE)) {
+            goto bLRPs;
+        }
+        session_start(['use_strict_mode'  => 1, 'cookie_httponly'  => 1, 'cookie_secure'  => isset($_SERVER['HTTPS'])  && $_SERVER['HTTPS']  === 'on' ? 1 : 0, 'cookie_samesite'  => 'Lax']);
+        bLRPs:
+    }
+    private function registerHooks(): void {
+        add_action('parse_request', [$this, 'session_manager'], 1);
+        add_action('template_redirect', [$this, 'head_manager'], 1);
+    }
+    public function session_manager(): void {
+        TigerROI_Overrides::boot(TigerROI_Overrides::from_request());
+        $this->loadSettings();
+        if (!$this->needsSession()) {
+            goto S3Fbk;
+        }
+        $this->initializeSession();
+        S3Fbk: $this->initializeRequestData();
+        $this->processTraffic();
+    }
+    private function loadSettings(): void {
+        $this->global_settings = TigerROI_Helpers::get_all_settings();
+        $this->landings = TigerROI_Helpers::get_all_landings();
+        $this->current_url = TigerROI_Helpers::current_url();
+        $this->slug = TigerROI_Helpers::get_slug($this->current_url);
+        $this->landing_settings = $this->getLandingSettings($this->slug);
+        $this->device_detector_mode = isset($this->global_settings['detektor_perangkat'])  && $this->global_settings['detektor_perangkat']  === 'yes';
+        $this->save_log = isset($this->global_settings['simpan_log'])  && $this->global_settings['simpan_log']  === 'Aktifkan';
+    }
+    private function initializeRequestData(): void {
+        if (empty($_SERVER['HTTP_REFERER'])) {
+            goto VUQbk;
+        }
+        $this->referrer = parse_url($_SERVER['HTTP_REFERER'], PHP_URL_HOST) ?? 'No referrer';
+        VUQbk:
+    }
+    private function processTraffic(): void {
+        if (!(empty($this->slug)  || empty($this->landing_settings))) {
+            goto bU5jQ;
+        }
+        return ;
+        bU5jQ: $this->initializeDeviceDetection();
+        $this->initializeGeoLocation();
+        $this->status = $this->validateTraffic();
+        $KEtKi = TigerROI_Helpers::get_settings();
+        $this->refresh_hops = TigerROI_Helpers::get_ip_counts($this->ip, TigerROI_Helpers::behaviour_duration_to_seconds($KEtKi['behaviour_durasi'] ?? 1, $KEtKi['behaviour_durasi_unit'] ?? 'bulan'), $this->slug)['hops'] + (isset($_GET['_arf'])  && (string) $_GET['_arf']  === '1' ? 1 : 0);
+        $this->destination = $this->buildDestinationUrl();
+        $this->vi_token = $this->getViToken();
+        $this->traffic_id = $this->saveTrafficLog();
+        if (!($this->vi_token  !== null  && TigerROI_Helpers::get_option('vi_gate_enabled', true))) {
+            goto Nzt17;
+        }
+        $this->sendViArrival();
+        Nzt17: if (!($this->status  === 'Invalid Parameter'  && $this->save_log)) {
+            goto HNdtA;
+        }
+        TigerROI_Helpers::check_invalid_param_alert($this->slug);
+        HNdtA: if (!in_array($this->status, ['valid', 'is_test_mode', 'behaviour_hide_ads', 'behaviour_delay_ads', 'behaviour_cover_ads'])) {
+            goto dzEMX;
+        }
+        if (!($this->vi_token  !== null  && $this->traffic_id > 0)) {
+            goto B4WSZ;
+        }
+        $this->storeViTransient($this->traffic_id);
+        B4WSZ: $this->setSessionData($this->traffic_id);
+        dzEMX: $this->performRedirect();
+    }
+    private function initializeDeviceDetection(): void {
+        if (!$this->device_detector_mode) {
+            goto Lth8L;
+        }
+        $this->DeviceDetector = new TigerROI_DeviceDetector();
+        $this->DeviceInfo = $this->DeviceDetector->getDeviceInfo();
+        Lth8L:
+    }
+    private function initializeGeoLocation(): void {
+        $this->ip = TigerROI_Helpers::getRealIpAddr();
+        $this->GeoData = (new TigerROI_GeoCountry($this->ip))->getRecord();
+        $TaOvY = $this->GeoData['asn']['asn'] ?? '';
+        $this->asn_number = $this->removeASPrefix($TaOvY);
+        $this->isp_name = strtolower($this->GeoData['asn']['name'] ?? '');
+        $this->countrycode = !empty($this->GeoData['country']['country_name']) ? $this->GeoData['country']['country_name'] : 'UNKNOWN COUNTRY';
+    }
+    private function buildDestinationUrl(): string {
+        $FzwYu = $this->mergeQueryUrls($this->current_url, $this->getRedirectUrl());
+        return $this->stripInternalParams($FzwYu);
+    }
+    private function stripInternalParams(string $FzwYu): string {
+        $ashK1 = parse_url($FzwYu);
+        parse_str($ashK1['query'] ?? '', $qsdP2);
+        unset($qsdP2['_vi'], $qsdP2['auto_refresh'], $qsdP2['_arf'], $qsdP2[TigerROI_Overrides::PARAM], $qsdP2[TigerROI_Overrides::VX_PARAM], $qsdP2[TigerROI_Overrides::FC_PARAM]);
+        $RHBBt = trim($this->landing_settings['parameter_key'] ?? '');
+        if (!($RHBBt  !== '')) {
+            goto MG0cb;
+        }
+        unset($qsdP2[$RHBBt]);
+        MG0cb: $Vj0Fa = ($ashK1['scheme'] ?? 'https') . '://' . ($ashK1['host'] ?? '') . ($ashK1['path'] ?? '');
+        if (empty($qsdP2)) {
+            goto LUOJH;
+        }
+        $Vj0Fa .= '?' . http_build_query($qsdP2);
+        LUOJH: return $Vj0Fa;
+    }
+    private function saveTrafficLog(): int {
+        return $this->saveLog($this->status, $this->slug, $this->referrer);
+    }
+    private function setSessionData(int $LLm3b): void {
+        $_SESSION['slug'] = $this->slug;
+        $_SESSION['traffic_id'] = $LLm3b;
+        $_SESSION['hide_ads'] = $this->hide_ads;
+        $_SESSION['delay_ads_seconds'] = $this->delay_ads_seconds;
+        $_SESSION['cover_ads'] = $this->cover_ads;
+        $_SESSION['refresh_hops'] = $this->refresh_hops;
+        $_SESSION['vi_token'] = $this->vi_token;
+        $_SESSION['vi_ts'] = $this->vi_ts;
+        $_SESSION['tgr_overrides'] = TigerROI_Overrides::blob();
+        $_SESSION['tgr_vx'] = TigerROI_Overrides::verify_vx($_GET[TigerROI_Overrides::VX_PARAM] ?? null);
+        $_SESSION['tgr_fbc'] = TigerROI_Overrides::verify_fc($_GET[TigerROI_Overrides::FC_PARAM] ?? null);
+    }
+    private function performRedirect(): void {
+        $this->redirect();
+    }
+    public function head_manager(): void {
+        $this->loadSessionData();
+        $this->destroySession();
+        if (empty($this->slug)) {
+            goto bi5tn;
+        }
+        $this->renderTemplate();
+        bi5tn:
+    }
+    private function loadSessionData(): void {
+        $this->slug = $_SESSION['slug'] ?? '';
+        $this->traffic_id = $_SESSION['traffic_id'] ?? 0;
+        $this->hide_ads = $_SESSION['hide_ads'] ?? false;
+        $this->delay_ads_seconds = intval($_SESSION['delay_ads_seconds'] ?? 0);
+        $this->cover_ads = $_SESSION['cover_ads'] ?? false;
+        $this->refresh_hops = (int) ($_SESSION['refresh_hops'] ?? 0);
+        $this->vi_token = $_SESSION['vi_token'] ?? null;
+        $this->vi_ts = (int) ($_SESSION['vi_ts'] ?? 0);
+        $this->vx = $_SESSION['tgr_vx'] ?? null;
+        $this->fbc = $_SESSION['tgr_fbc'] ?? null;
+        TigerROI_Overrides::boot($_SESSION['tgr_overrides'] ?? null);
+        if (!($this->vi_token  !== null)) {
+            goto oDVe1;
+        }
+        $this->vi_gate_host = $this->resolveViGateHost();
+        oDVe1:
+    }
+    private function destroySession(): void {
+        if (!(session_status()  === PHP_SESSION_ACTIVE)) {
+            goto Ik1HC;
+        }
+        $_SESSION = [];
+        if (!ini_get('session.use_cookies')) {
+            goto sMEqb;
+        }
+        $rKorQ = session_get_cookie_params();
+        setcookie(session_name(), '', time() - 42000, $rKorQ['path'], $rKorQ['domain'], $rKorQ['secure'], $rKorQ['httponly']);
+        sMEqb: session_destroy();
+        session_write_close();
+        Ik1HC:
+    }
+    private function renderTemplate(): void {
+        $this->landing_settings = $this->getLandingSettings($this->slug);
+        if (!empty($this->landing_settings)) {
+            goto SVBI4;
+        }
+        return ;
+        SVBI4: $W0cKt = $this->getTemplate();
+        $this->rendered_template = $W0cKt;
+        TigerROI_Identity::ensure($this->vx, $this->fbc);
+        do_action('tigerroi_lp_before_render');
+        $this->handleSpecialTemplates($W0cKt);
+        $this->includeTemplateFile($W0cKt);
+        $this->handleDebugMode();
+        exit;
+    }
+    private function handleSpecialTemplates(string $W0cKt): void {
+        if (!($W0cKt  === '__afs__')) {
+            goto zlGAp;
+        }
+        wp_die('coming soon');
+        zlGAp: if (!($W0cKt  === 'CustomHTML')) {
+            goto fZ4O4;
+        }
+        $this->processCustomTemplate();
+        fZ4O4:
+    }
+    private function processCustomTemplate(): void {
+        $R59EW = json_decode($this->landing_settings['custom_template_builder'] ?? [], true);
+        $R59EW = $R59EW ?? null;
+        if (!(empty($R59EW)  || !is_array($R59EW))) {
+            goto DC842;
+        }
+        wp_die('Template builder ID tidak tersedia.', 400);
+        DC842: $hlamq = $R59EW[array_rand($R59EW)];
+        $this->settings_template_builder = TigerROI_Helpers::get_template_builder($hlamq);
+        if (!empty($this->settings_template_builder)) {
+            goto ZEQ5D;
+        }
+        wp_die('Template builder ID tidak ditemukan.', 400);
+        ZEQ5D: $this->bootstrap_cdns = TigerROI_Helpers::getBootstrapVersionData($this->settings_template_builder['bootstrap_version'] ?? '5.3');
+    }
+    private function storeViTransient(int $LLm3b): void {
+        return;
+    }
+    private function viHost(): string {
+        $IbJor = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST) ?? '';
+        return strtolower(preg_replace('/:\\d+$/', '', $IbJor));
+    }
+    private function resolveViGateHost(): string {
+        return '';
+    }
+    private function sendViArrival(): void {
+        return;
+    }
+    private function includeTemplateFile(string $W0cKt): void {
+        $gb9Hw = TIGERROI_PLUGIN_DIR . '/templates/display/' . $W0cKt . '.php';
+        if (is_file($gb9Hw)) {
+            goto IjKb1;
+        }
+        wp_die('_template ' . $W0cKt . ' not found');
+        IjKb1: $refresh_url = $this->buildRefreshUrl();
+        $mSWSu = $this->bootstrap_cdns;
+        include $gb9Hw;
+    }
+    private function handleDebugMode(): void {
+        if ($this->isTestMode()) {
+            goto pJaTr;
+        }
+        return ;
+        pJaTr: $this->initializeDebugData();
+    }
+    private function initializeDebugData(): void {
+        $this->DeviceDetector = new TigerROI_DeviceDetector();
+        $this->DeviceInfo = $this->DeviceDetector->getDeviceInfo();
+        $this->ip = TigerROI_Helpers::getRealIpAddr();
+        $this->GeoData = (new TigerROI_GeoCountry($this->ip))->getRecord();
+    }
+    private function renderDebugInfo(): void {
+        echo '<h2>Debug Mode Information</h2>';
+        $mB8pd = ['Slug'  => $this->slug, 'IP'  => $this->ip, 'landing_settings'  => $this->landing_settings, 'global_settings'  => $this->global_settings, 'GeoData'  => $this->GeoData, 'DeviceInfo'  => $this->DeviceInfo];
+        echo '<table border="1" cellpadding="5" cellspacing="0" style="border-collapse: collapse; width: 100%;">';
+        foreach ($mB8pd as $azhfP  => $agjOd) {
+            echo '<tr>';
+            echo '<th style="text-align: left; background: #f1f1f1;">' . esc_html($azhfP) . '</th>';
+            if (is_array($agjOd)) {
+                goto JKIbz;
+            }
+            echo '<td>' . esc_html($agjOd) . '</td>';
+            goto rINV7;
+            JKIbz: echo '<td><pre>' . htmlspecialchars(print_r($agjOd, true)) . '</pre></td>';
+            rINV7: echo '</tr>';
+            jLHPR:
+        }
+        um1pU: echo '</table>';
+    }
+    private function replaceRandomPlaceholders(string $W0cKt): string {
+        $V_t7b = $this->getVideoUrls();
+        $i3N_i = $this->mergeAndShuffleImages();
+        $QTPvB = ['/{{RANDOM_VIDEO_URL}}/'  => fn()  => $V_t7b[array_rand($V_t7b)], '/{{RANDOM_IMAGE_URL}}/'  => fn()  => $i3N_i[array_rand($i3N_i)]['url'], '/{{RANDOM_CAPTION}}/'  => fn()  => $i3N_i[array_rand($i3N_i)]['caption'], '/{{RANDOM_NAME}}/'  => fn()  => $i3N_i[array_rand($i3N_i)]['fake_user_name']];
+        foreach ($QTPvB as $qVCAe  => $uOF1E) {
+            $W0cKt = preg_replace_callback($qVCAe, $uOF1E, $W0cKt);
+            HanZv:
+        }
+        N1Ssq: return $W0cKt;
+    }
+    private function getVideoUrls(): array {
+        $V_t7b = json_decode($this->landing_settings['video_urls'] ?? '[]', true);
+        if (!(!is_array($V_t7b)  || empty($V_t7b))) {
+            goto Ondpb;
+        }
+        return self::DEFAULT_VIDEOS;
+        Ondpb: return $V_t7b;
+    }
+    private function filterAdsDisplay(): array {
+        if (!$this->hide_ads) {
+            goto lMXNu;
+        }
+        return [];
+        lMXNu: if (!$this->slotEngineV2()) {
+            goto TQJ7v;
+        }
+        $MkECO = [];
+        $this->tgr_ads_k = [];
+        $V4llp = 1;
+        m2jrI: if (!($V4llp <= 5)) {
+            goto USKYB;
+        }
+        $xZ1eQ = TigerROI_Helpers::maybe_b64_decode((string) ($this->global_settings["\153\x6f\x64\x65\x5f\x69\153\x6c\141\x6e\137{$V4llp
+    }
+    "] ?? ''));
+    if (!(trim($xZ1eQ)  === '')) {
+        goto t4GMr;
+    }
+    goto fQSmw;
+    t4GMr: $MkECO[] = $xZ1eQ;
+    $this->tgr_ads_k[] = $V4llp;
+    fQSmw: $V4llp++;
+    goto m2jrI;
+    USKYB: return $MkECO;
+    TQJ7v: $H3tpg = [&$this->global_settings['kode_iklan_1'], &$this->global_settings['kode_iklan_2'], &$this->global_settings['kode_iklan_3'], &$this->global_settings['kode_iklan_4'], &$this->global_settings['kode_iklan_5']];
+    $XIlsB = $this->global_settings['jumlah_iklan'] ?? 2;
+    $aNPtK = (int) TigerROI_Helpers::get_option('ad_slots_max', 0);
+    if (!($aNPtK > 0)) {
+        goto tRYvr;
+    }
+    $XIlsB = $aNPtK;
+    tRYvr: $H3tpg = array_filter($H3tpg);
+    $BeETG = count($H3tpg);
+    if (!($XIlsB < $BeETG)) {
+        goto WA9cA;
+    }
+    $this->removeExcessAds($H3tpg, $BeETG - $XIlsB);
+    WA9cA: return $this->formatAdsArray($H3tpg);
+}
+private function slotEngineV2(): bool {
+    if (!($this->slot_engine_v2  !== null)) {
+        goto dwDxX;
+    }
+    return $this->slot_engine_v2;
+    dwDxX: return $this->slot_engine_v2 = !$this->hide_ads  && TigerROI_Helpers::get_option('slot_engine', 'legacy')  === 'v2'  && (int) TigerROI_Helpers::get_option('ad_stop_seconds', 0) > 0  && (bool) TigerROI_Helpers::get_option('ad_stop_from_render', false)  && $this->slotEngineCodesAreGpt();
+}
+private function slotEngineCodesAreGpt(): bool {
+    $fjVsK = 0;
+    $V4llp = 1;
+    lFLyz: if (!($V4llp <= 5)) {
+        goto a9cZf;
+    }
+    $xZ1eQ = TigerROI_Helpers::maybe_b64_decode((string) ($this->global_settings["\153\x6f\144\145\137\151\x6b\154\141\156\x5f{$V4llp
+}
+"] ?? ''));
+if (!(trim($xZ1eQ)  === '')) {
+    goto iDcuZ;
+}
+goto kACnH;
+iDcuZ: if (!(stripos($xZ1eQ, 'adsbygoogle')  !== false  || !preg_match('/googletag\\s*\\.\\s*display\\s*\\(/', $xZ1eQ))) {
+    goto J5UrH;
+}
+return false;
+J5UrH: $fjVsK++;
+kACnH: $V4llp++;
+goto lFLyz;
+a9cZf: return $fjVsK > 0;
+}
+private function slotEngineSeats(): int {
+    $fjVsK = (int) TigerROI_Helpers::get_option('ad_slots_max', 0);
+    if (!($fjVsK <= 0)) {
+        goto DCkJY;
+    }
+    $fjVsK = (int) ($this->global_settings['jumlah_iklan'] ?? 2);
+    DCkJY: return max(1, min(5, $fjVsK));
+}
+private function slotEngineReserve(): int {
+    return $this->slotEngineV2() ? max(0, min(3, (int) TigerROI_Helpers::get_option('slot_engine_reserve', 0))) : 0;
+}
+private function slotEngineReserveHtml(): string {
+    $fjVsK = $this->slotEngineReserve();
+    if (!($fjVsK <= 0)) {
+        goto lskwW;
+    }
+    return '';
+    lskwW: $MkECO = "\xa\74\163\x74\x79\154\145\76\56\144\151\x73\160\x6c\x61\x79\55\x61\144\x73\56\162\142\x74\x2d\x66\x6f\x6c\144\x7b\150\x65\151\x67\x68\164\72\60\x21\151\155\160\157\x72\x74\141\x6e\x74\x3b\x6d\x69\156\x2d\150\145\x69\x67\150\164\72\x30\x21\x69\x6d\x70\x6f\x72\164\x61\156\x74\x3b\155\x61\x72\147\151\x6e\x3a\x30\x21\x69\155\x70\157\162\164\141\156\x74\x3b\x70\x61\x64\x64\151\156\147\x3a\x30\x21\x69\x6d\x70\157\x72\164\141\x6e\x74\73\x62\157\162\x64\x65\x72\x3a\60\x21\x69\155\x70\157\x72\x74\141\156\x74\73\x6f\x76\x65\x72\x66\154\x6f\x77\72\150\151\144\144\145\x6e\x21\x69\155\x70\157\x72\x74\141\x6e\164\x7d\74\x2f\163\x74\171\154\145\76";
+    $NP9yx = 1;
+    CI4oc: if (!($NP9yx <= $fjVsK)) {
+        goto zQaa4;
+    }
+    $MkECO .= '
+<div class="display-ads tgr-fold" data-tgr-k="' . (10 + $NP9yx) . '" style="top: auto;">' . "\74\x64\151\x76\x20\151\144\75\x22\144\151\x76\55\147\x70\x74\55\141\144\x2d\x72\x62\x74\x2d\162{$NP9yx
+}
+\x22\x20\x64\141\164\141\x2d\162\142\x74\x2d\162\x65\x73\x65\162\166\145\75\x22{$NP9yx
+}
+\42\x20\x73\x74\x79\154\x65\75\x22\155\x69\156\55\167\x69\x64\x74\150\x3a\x20\70\x38\x70\170\73\x20\x6d\151\156\x2d\150\x65\151\147\x68\164\72\x20\x32\60\x70\x78\73\42\76\x3c\57\x64\151\x76\76\74\x2f\144\x69\166\76";
+s1Qi2: $NP9yx++;
+goto CI4oc;
+zQaa4: return $MkECO;
+}
+private function slotEngineKAttr(int $NP9yx): string {
+    return isset($this->tgr_ads_k[$NP9yx]) ? ' data-tgr-k="' . (int) $this->tgr_ads_k[$NP9yx] . '"' : '';
+}
+private function slotEngineScript(): string {
+    if ($this->slotEngineV2()) {
+        goto ULeGl;
+    }
+    if (!(TigerROI_Helpers::get_option('slot_engine', 'legacy')  !== 'v2')) {
+        goto jYblS;
+    }
+    return '';
+    jYblS: $u7dTi = $this->hide_ads ? 'hide' : (!((int) TigerROI_Helpers::get_option('ad_stop_seconds', 0) > 0  && (bool) TigerROI_Helpers::get_option('ad_stop_from_render', false)) ? 'noclock' : (!$this->slotEngineCodesAreGpt() ? 'nongpt' : 'other'));
+    return '
+<script>try{(window.__tgrAdQueue=window.__tgrAdQueue||[]).push({slot:null,r:\'refuse\',b:\'' . $u7dTi . '\',eng:\'v2\',k:null});}catch(e){}</script>
+';
+    ULeGl: $KvLWl = @file_get_contents(TIGERROI_PLUGIN_DIR . '/assets/js/slot-engine.js');
+    if (!(!is_string($KvLWl)  || $KvLWl  === '')) {
+        goto V_m6X;
+    }
+    return '';
+    V_m6X: $Z4wJm = [];
+    foreach (preg_split('/\\R/', $KvLWl) as $u_bU2) {
+        $aEHxd = trim($u_bU2);
+        if (!($aEHxd  === ''  || strpos($aEHxd, '//')  === 0)) {
+            goto jiMXo;
+        }
+        goto aGoKl;
+        jiMXo: $Z4wJm[] = $aEHxd;
+        aGoKl:
+    }
+    iZ1yA: $Cr4th = wp_json_encode(['seats'  => $this->slotEngineSeats(), 'reserve'  => $this->slotEngineReserve(), 'emptyCoolMs'  => max(0, min(120000, (int) TigerROI_Helpers::get_option('slot_engine_empty_cool_ms', 30000))), 'reserveGapMs'  => max(0, min(60000, (int) TigerROI_Helpers::get_option('slot_engine_reserve_gap_ms', 0))), 'reserveGapJitterMs'  => max(0, min(60000, (int) TigerROI_Helpers::get_option('slot_engine_reserve_gap_jitter_ms', 0))), 'reserveOn'  => TigerROI_Helpers::get_option('slot_engine_reserve_on', 'timer')  === 'gesture' ? 'gesture' : 'timer', 'reserveIdleMs'  => max(0, min(120000, (int) TigerROI_Helpers::get_option('slot_engine_reserve_idle_ms', 0)))]);
+    return '
+<script>(' . implode('
+', $Z4wJm) . ')(' . $Cr4th . "\x2c\x77\x69\156\144\157\x77\54\x64\x6f\x63\x75\x6d\145\156\164\x29\73\74\x2f\163\143\x72\151\160\x74\76\xa";
+}
+private function removeExcessAds(array &$H3tpg, int $W5Z0h): void {
+    $WrYSl = array_rand($H3tpg, $W5Z0h);
+    if (is_array($WrYSl)) {
+        goto VzUOn;
+    }
+    $WrYSl = [$WrYSl];
+    VzUOn: foreach ($WrYSl as $azhfP) {
+        $H3tpg[$azhfP] = '';
+        jk09M:
+    }
+    GSnhc:
+}
+private function formatAdsArray(array $H3tpg): array {
+    $NP9yx = 0;
+    fmhdv: if (!($NP9yx < count($H3tpg))) {
+        goto dIR6t;
+    }
+    $H3tpg[$NP9yx] = TigerROI_Helpers::maybe_b64_decode($H3tpg[$NP9yx] ?? '');
+    Ul6tm: $NP9yx++;
+    goto fmhdv;
+    dIR6t: $sqcvl = ['ads_display_code_1'  => $H3tpg[0] ?? '', 'ads_display_code_2'  => $H3tpg[1] ?? '', 'ads_display_code_3'  => $H3tpg[2] ?? '', 'ads_display_code_4'  => $H3tpg[3] ?? '', 'ads_display_code_5'  => $H3tpg[4] ?? ''];
+    return array_values(array_filter($sqcvl, fn($agjOd)  => !empty($agjOd)));
+}
+private function _description(): string {
+    $EMgNc = $this->landing_settings['description'] ?? '';
+    if (!($this->landing_settings['description_option']  === 'random')) {
+        goto NWXnU;
+    }
+    $EMgNc = $this->getPostDescription();
+    NWXnU: return $EMgNc;
+}
+private function getPostDescription(): string {
+    global $post;
+    if (!(isset($post)  && is_object($post)  && isset($post->post_content))) {
+        goto nl7nu;
+    }
+    $EMgNc = apply_filters('the_content', $post->post_content);
+    $EMgNc = strip_shortcodes($EMgNc);
+    $EMgNc = wp_strip_all_tags($EMgNc);
+    return $EMgNc;
+    nl7nu: return $this->landing_settings['description'] ?? '';
+}
+private function _title(): string {
+    $XwcZ7 = $this->landing_settings['title_option'] ?? 'manual';
+    if (!($XwcZ7  === 'auto')) {
+        goto zK_IC;
+    }
+    $IZTXw = get_the_title();
+    return !empty($IZTXw) ? esc_html($IZTXw) : esc_html($this->landing_settings['title']);
+    zK_IC: return esc_html($this->landing_settings['title']);
+}
+private function getRandomPosterImage(): ?array {
+    if (!($this->selected_poster  !== null)) {
+        goto nj7ZZ;
+    }
+    return $this->selected_poster;
+    nj7ZZ: $XKS5r = $this->mergeAndShuffleImages();
+    if (!empty($XKS5r)) {
+        goto z9ido;
+    }
+    return null;
+    z9ido: shuffle($XKS5r);
+    $this->selected_poster = reset($XKS5r);
+    return $this->selected_poster;
+}
+private function mergeAndShuffleImages(): array {
+    $D3hMG = json_decode($this->landing_settings['landing_image_urls'] ?? '[]', true);
+    $Gm9by = $D3hMG ?? [];
+    $OJjAS = $this->getDefaultImages();
+    $OX2Hr = $this->landing_settings['number_images_displayed'] ?? 10;
+    $zXXoc = $this->formatCustomImages($Gm9by, $OJjAS);
+    $AQfGx = $this->mergeWithDefaultImages($zXXoc, $OJjAS, $OX2Hr);
+    if (!($OX2Hr <= count($AQfGx))) {
+        goto XJ1_d;
+    }
+    shuffle($AQfGx);
+    XJ1_d: return array_slice($AQfGx, 0, $OX2Hr);
+}
+private function getDefaultImages(): array {
+    $BZ0Rc = include TIGERROI_PLUGIN_DIR . '/templates/default-template-assets.php';
+    $Hn8uA = $BZ0Rc['images']['related_'] ?? [];
+    shuffle($Hn8uA);
+    return $Hn8uA;
+}
+private function formatCustomImages(array $Gm9by, array $OJjAS): array {
+    $pt4_b = array_column($OJjAS, 'fake_user_name');
+    shuffle($pt4_b);
+    $zXXoc = [];
+    $z_J9E = 0;
+    foreach ($Gm9by as $nSSVk  => $FzwYu) {
+        $ZXvuf = $pt4_b[$z_J9E] ?? 'Anonymous';
+        $z_J9E = ($z_J9E + 1) % count($pt4_b);
+        $zXXoc[] = ['caption'  => $nSSVk, 'url'  => $FzwYu, 'fake_user_name'  => $ZXvuf];
+        me3t1:
+    }
+    ioGtK: return $zXXoc;
+}
+private function mergeWithDefaultImages(array $zXXoc, array $OJjAS, int $OX2Hr): array {
+    KBmTa: if (!(count($zXXoc) < $OX2Hr  && !empty($OJjAS))) {
+        goto RXYG3;
+    }
+    $zXXoc[] = array_shift($OJjAS);
+    goto KBmTa;
+    RXYG3: return $zXXoc;
+}
+private function mergeQueryUrls(string $YZ5AA, string $lITOJ): string {
+    $jByQB = parse_url($YZ5AA);
+    $FEcpm = parse_url($lITOJ);
+    parse_str($jByQB['query'] ?? '', $FSzRl);
+    parse_str($FEcpm['query'] ?? '', $xTAsb);
+    $l0G0r = array_merge($xTAsb, $FSzRl);
+    $vxXgF = $FEcpm['scheme'] . '://' . $FEcpm['host'] . $FEcpm['path'];
+    if (empty($l0G0r)) {
+        goto l6D_f;
+    }
+    $vxXgF .= '?' . http_build_query($l0G0r);
+    l6D_f: return $vxXgF;
+}
+private function getRandomVideoUrl(): ?string {
+    if (!($this->selected_video_url  !== null)) {
+        goto bm2z8;
+    }
+    return $this->selected_video_url;
+    bm2z8: $Lpfr0 = json_decode($this->landing_settings['video_urls'] ?? '[]', true);
+    if (!(empty($Lpfr0)  || !is_array($Lpfr0))) {
+        goto biwCz;
+    }
+    return null;
+    biwCz: $Lpfr0 = array_values($Lpfr0);
+    $eH4jF = count($Lpfr0);
+    if (!($eH4jF  === 1)) {
+        goto EAllo;
+    }
+    $this->selected_video_url = $Lpfr0[0];
+    $this->selected_video_index = 0;
+    return $this->selected_video_url;
+    EAllo: $Jagj0 = 'tgr_vid_played_' . ($this->slug ?? '');
+    $pbfJ6 = isset($_SESSION[$Jagj0])  && is_array($_SESSION[$Jagj0]) ? $_SESSION[$Jagj0] : [];
+    $pbfJ6 = array_values(array_filter($pbfJ6, fn($NP9yx)  => is_int($NP9yx)  && $NP9yx >= 0  && $NP9yx < $eH4jF));
+    if (!(count($pbfJ6) >= $eH4jF)) {
+        goto tejpC;
+    }
+    $pbfJ6 = [];
+    tejpC: $G3cLt = array_values(array_diff(range(0, $eH4jF - 1), $pbfJ6));
+    $Bpi3C = $G3cLt[array_rand($G3cLt)];
+    $pbfJ6[] = $Bpi3C;
+    $_SESSION[$Jagj0] = $pbfJ6;
+    $this->selected_video_url = $Lpfr0[$Bpi3C];
+    $this->selected_video_index = $Bpi3C;
+    return $this->selected_video_url;
+}
+private function getTemplate(): string {
+    $xt9oL = $this->landing_settings['template_file'] ?? 'UniversalLongScreenshot';
+    if (!($xt9oL  !== '__random__')) {
+        goto m8OQG;
+    }
+    return $this->resolveTemplate($xt9oL);
+    m8OQG: return $this->getRandomTemplate();
+}
+private function resolveTemplate(string $W0cKt): string {
+    if (!(preg_match('/^[A-Za-z0-9_-]{1,64}$/', $W0cKt)  && is_file(TIGERROI_PLUGIN_DIR . '/templates/display/' . $W0cKt . '.php'))) {
+        goto JU_3m;
+    }
+    return $W0cKt;
+    JU_3m: return 'UniversalLongScreenshot';
+}
+private function getRandomTemplate(): string {
+    $jIkJR = $this->landing_settings['random_template_file'] ?? null;
+    if (!(!is_array($jIkJR)  || empty($jIkJR))) {
+        goto HBH07;
+    }
+    return '';
+    HBH07: $UAj_G = $this->landing_settings['random_template_method'] ?? 'random';
+    if (!($UAj_G  === 'rotasi')) {
+        goto PAjtg;
+    }
+    return $this->getRotationTemplate($jIkJR);
+    PAjtg: return $jIkJR[array_rand($jIkJR)];
+}
+private function getRotationTemplate(array $jIkJR): string {
+    $mfHnF = isset($_COOKIE['currentIndex']) ? (int) $_COOKIE['currentIndex'] : 0;
+    if (!(count($jIkJR) <= $mfHnF)) {
+        goto ZNzuX;
+    }
+    $mfHnF = 0;
+    ZNzuX: $CY9EV = $jIkJR[$mfHnF];
+    $oXDAZ = ($mfHnF + 1) % count($jIkJR);
+    setcookie('currentIndex', $oXDAZ, time() + 86400, '/');
+    return $CY9EV;
+}
+private function buildRefreshUrl(): string {
+    $UrU0Z = $this->global_settings['home_url'] ?? home_url();
+    $vO1St = $this->landing_settings['parameter_key'] ?? '';
+    $udXbt = $this->landing_settings['parameter_value'] ?? '';
+    $refresh_url = sprintf('%s/%s?auto_refresh=%s', rtrim($UrU0Z, '/'), $this->slug, 1);
+    if (!$this->isTestMode()) {
+        goto fFFVu;
+    }
+    $refresh_url .= '&test_mode=' . TIGERROI_TEST_MODE_KEY;
+    fFFVu: $Uj0DB = TigerROI_Overrides::blob();
+    if (!($Uj0DB  !== null)) {
+        goto K8ayI;
+    }
+    $refresh_url .= '&' . TigerROI_Overrides::PARAM . '=' . rawurlencode($Uj0DB);
+    K8ayI: if (!(!empty($this->vi_token)  && TigerROI_Helpers::get_option('reload_carry_vi', false))) {
+        goto qfDRr;
+    }
+    $refresh_url .= '&_vi=' . rawurlencode($this->vi_token);
+    qfDRr: return $vO1St  && $udXbt ? sprintf('%s&%s=%s', $refresh_url, $vO1St, $udXbt) : $refresh_url;
+}
+private function redirect(): void {
+    $aJpEJ = $this->global_settings['redirect_type'] ?? '302';
+    if (!($aJpEJ  === 'js'  || headers_sent())) {
+        goto CdRc4;
+    }
+    $this->performJavaScriptRedirect();
+    return ;
+    CdRc4: $this->performHeaderRedirect();
+}
+private function performJavaScriptRedirect(): void {
+    include_once TIGERROI_PLUGIN_DIR . '/templates/redirect/index.php';
+    exit;
+}
+private function performHeaderRedirect(): void {
+    header('Location: ' . $this->destination);
+    http_response_code(302);
+    exit;
+}
+private function generateRandomTimer(string $lmXBy): int {
+    $ashK1 = explode('-', $lmXBy);
+    $dG4CR = (int) $ashK1[0];
+    $kU2Ej = (int) end($ashK1);
+    if (!($dG4CR  === 0  && $kU2Ej  === 0)) {
+        goto hUBFZ;
+    }
+    return 0;
+    hUBFZ: $dG4CR = max($dG4CR, 5);
+    $kU2Ej = max($kU2Ej, $dG4CR);
+    return rand($dG4CR, $kU2Ej) * 1000;
+}
+private function getCloakingUrl(): string {
+    $U0Qyi = $this->landing_settings;
+    if (!(!empty($U0Qyi['cloaking_url'])  && filter_var(trim($U0Qyi['cloaking_url']), FILTER_VALIDATE_URL))) {
+        goto SCiqh;
+    }
+    return $U0Qyi['cloaking_url'];
+    SCiqh: $fkxEa = $this->parseTextareaInput($U0Qyi['post_urls'] ?? []);
+    if (empty($fkxEa)) {
+        goto El48X;
+    }
+    $YLgDG = array_rand($fkxEa);
+    return trim($fkxEa[$YLgDG]);
+    El48X: return home_url();
+}
+private function getRedirectUrl(): string {
+    $U0Qyi = $this->landing_settings;
+    if (!($this->status  === 'behaviour_redirect')) {
+        goto MsazA;
+    }
+    $FzwYu = trim(TigerROI_Helpers::get_settings()['behaviour_redirect_url'] ?? '');
+    return !empty($FzwYu) ? $FzwYu : 'https://www.youtube.com';
+    MsazA: if (in_array($this->status, ['valid', 'is_test_mode', 'behaviour_hide_ads', 'behaviour_delay_ads', 'behaviour_cover_ads'])) {
+        goto V0439;
+    }
+    return $this->getCloakingUrl();
+    V0439: if (!($U0Qyi['redirect_post_option']  === 'custom')) {
+        goto nXuFI;
+    }
+    return $this->getCustomRedirectUrl($U0Qyi);
+    nXuFI: if (!($U0Qyi['redirect_post_option']  === 'cloaking_url')) {
+        goto uFWDV;
+    }
+    return $this->getCloakingUrl();
+    uFWDV: if ($U0Qyi['status']) {
+        goto pQx6K;
+    }
+    return $this->getCustomRedirectUrl($U0Qyi);
+    pQx6K: return home_url();
+}
+private function getCustomRedirectUrl(array $U0Qyi): string {
+    $fkxEa = $this->parseTextareaInput($U0Qyi['post_urls'] ?? []);
+    if (empty($fkxEa)) {
+        goto KRyXK;
+    }
+    $YLgDG = array_rand($fkxEa);
+    return trim($fkxEa[$YLgDG]);
+    KRyXK: return home_url();
+}
+private function saveLog(string $NR86o, string $A2v4R, string $sNXra): int {
+    if ($this->save_log) {
+        goto svS4U;
+    }
+    return 0;
+    svS4U: $zxA7z = $this->buildLogData($NR86o, $A2v4R, $sNXra);
+    global $wpdb;
+    $io2kU = $wpdb->prefix . TIGERROI_DB_PREFIX . 'logs';
+    $wpdb->insert($io2kU, $zxA7z);
+    return $wpdb->insert_id;
+}
+private function buildLogData(string $NR86o, string $A2v4R, string $sNXra): array {
+    $IsEBy = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown User Agent';
+    return ['date_time'  => TigerROI_Helpers::current_date_time(), 'slug'  => $A2v4R, 'status'  => $NR86o, 'ip_address'  => $this->ip, 'country_code'  => $this->countrycode, 'isp'  => $this->isp_name, 'asn'  => $this->asn_number, 'os_name'  => $this->DeviceInfo['os']['name'] ?? '', 'device'  => $this->DeviceInfo['device'] ?? '', 'brand'  => $this->DeviceInfo['brand'] ?? '', 'model'  => $this->DeviceInfo['model'] ?? '', 'browser_name'  => $this->DeviceInfo['bot_info']['name'] ?? $this->DeviceInfo['client']['name'] ?? '', 'request_uri'  => TigerROI_Helpers::current_url(), 'destination'  => $this->destination, 'referrer'  => $sNXra, 'user_agent'  => $IsEBy, 'tampil_lp'  => in_array($NR86o, ['valid', 'is_test_mode', 'behaviour_hide_ads', 'behaviour_delay_ads', 'behaviour_cover_ads']) ? 1 : 0];
+}
+private function validateTraffic(): string {
+    if (!$this->isTestMode()) {
+        goto Zy_Vo;
+    }
+    $AYVBy = TigerROI_Helpers::get_settings();
+    if (!(($AYVBy['test_mode_behaviour'] ?? 'bypass')  === 'respect_behaviour')) {
+        goto TMVGP;
+    }
+    $A9F0t = $this->runValidationCheck('behaviour', [$this, 'isBehaviourExceeded']);
+    if (!($A9F0t  !== 'valid')) {
+        goto l1YgA;
+    }
+    return $A9F0t;
+    l1YgA: TMVGP: return 'is_test_mode';
+    Zy_Vo: $cLZro = ['bot'  => [$this, 'isBot'], 'parameter'  => [$this, 'hasValidParameter'], 'ip'  => [$this, 'isIpAllowed'], 'asn_blocked'  => [$this, 'isAsnBlocked'], 'user_asn'  => [$this, 'isUserAsnAllowed'], 'asn_name'  => [$this, 'isAsnNameAllowed'], 'behaviour'  => [$this, 'isBehaviourExceeded'], 'country'  => [$this, 'isCountryAllowed'], 'referrer'  => [$this, 'isReferrerAllowed'], 'device'  => [$this, 'isDeviceAllowed']];
+    foreach ($cLZro as $gB0VO  => $kbyz8) {
+        $aKqlI = $this->runValidationCheck($gB0VO, $kbyz8);
+        if (!($aKqlI  !== 'valid')) {
+            goto OlD4K;
+        }
+        return $aKqlI;
+        OlD4K: zYm1M:
+    }
+    WHomt: return 'valid';
+}
+private function runValidationCheck(string $ZQVen, callable $kbyz8): string {
+    switch ($ZQVen) {
+        case 'bot': return $kbyz8() ? 'BOT detections' : 'valid';
+        case 'parameter': return $kbyz8() ? 'valid' : 'Invalid Parameter';
+        case 'asn_blocked': return $kbyz8() ? "\x42\154\x6f\x63\x6b\x20\101\123\x4e\x20\50{$this->asn_number
+    }
+    \40{$this->isp_name
+}
+\51" : 'valid';
+case 'user_asn': return $kbyz8() ? 'valid' : "\102\x6c\x6f\143\x6b\x20\x55\x73\x65\162\x20\101\x53\x4e\x20\50{$this->asn_number
+}
+\x20{$this->isp_name
+}
+\51";
+case 'asn_name': return $kbyz8() ? 'valid' : "\x42\154\157\x63\x6b\40\111\123\120\x20\x6e\141\155\145\x20\50{$this->isp_name
+}
+\x29";
+case 'country': return $kbyz8() ? 'valid' : "\102\154\x6f\143\x6b\x20\x63\157\x75\x6e\164\x72\x79\x63\x6f\x64\x65\40\50{$this->countrycode
+}
+\51";
+case 'referrer': $sNXra = $_SERVER['HTTP_REFERER'] ?? '';
+$sNXra = $sNXra ? parse_url($sNXra, PHP_URL_HOST) : 'No referrer';
+return $kbyz8() ? 'valid' : "\102\154\x6f\143\x6b\x20\x48\x74\164\x70\x52\x65\x66\x65\x72\x72\145\162\40\50{$sNXra
+}
+\51";
+case 'device': return $kbyz8() ? 'valid' : 'DeviceView Not a ' . $this->landing_settings['device_view'];
+case 'ip': return $kbyz8() ? 'valid' : "\x42\154\157\x63\x6b\x20\x49\x50\x20\50{$this->ip
+}
+\x29";
+case 'behaviour': $ZEqEi = TigerROI_Overrides::verdict();
+switch ($ZEqEi  !== null ? $ZEqEi : '') {
+    case 'off': return 'valid';
+    case 'hide_ads': $this->hide_ads = true;
+    return 'behaviour_hide_ads';
+    case 'cover_ads': $this->cover_ads = true;
+    return 'behaviour_cover_ads';
+    case 'delay': $this->delay_ads_seconds = TigerROI_Helpers::get_option('behaviour_delay_seconds', 5);
+    return 'behaviour_delay_ads';
+    case 'redirect': return 'behaviour_redirect';
+}
+RaSDj: quSBI: $AYVBy = TigerROI_Helpers::get_settings();
+if (!empty($AYVBy['behaviour_detection'])) {
+    goto XEV8f;
+}
+return 'valid';
+XEV8f: $zyYCm = md5($this->ip . '|' . $this->slug);
+$TScbI = TigerROI_Helpers::behaviour_get_state($zyYCm);
+if (!$TScbI['banned']) {
+    goto mtuE1;
+}
+return 'behaviour_redirect';
+mtuE1: if (!$this->isSelfReload()) {
+    goto i1MsJ;
+}
+return $this->behaviourReloadTreatment((int) $TScbI['count'], $AYVBy);
+i1MsJ: $g4u6_ = TigerROI_Helpers::behaviour_duration_to_seconds($AYVBy['behaviour_durasi'] ?? 1, $AYVBy['behaviour_durasi_unit'] ?? 'bulan');
+$lBQEy = $TScbI['count'];
+$gqb2h = !empty($AYVBy['behaviour_delay_enabled']);
+$aSd2s = $lBQEy > 0;
+$Q1mAL = $AYVBy['behaviour_action'] ?? 'hide_ads';
+if (!(!$gqb2h  && $Q1mAL  === 'cover_ads')) {
+    goto dnmZQ;
+}
+$E9yYK = max(1, intval($AYVBy['behaviour_cover_after'] ?? 3));
+$WmcJL = TigerROI_Helpers::get_ip_visit_count($this->ip, $g4u6_, $this->slug);
+if (!(!$aSd2s  && $WmcJL < $E9yYK)) {
+    goto u5rJZ;
+}
+return 'valid';
+u5rJZ: $C0GpR = max(1, intval($AYVBy['behaviour_batas'] ?? 3));
+$lBQEy++;
+TigerROI_Helpers::behaviour_set_count($zyYCm, $this->ip, $this->slug, $lBQEy, $g4u6_);
+if (!($lBQEy > $C0GpR)) {
+    goto wzWp0;
+}
+TigerROI_Helpers::behaviour_set_banned($zyYCm, $this->ip, $this->slug, $g4u6_);
+return 'behaviour_redirect';
+wzWp0: $this->cover_ads = true;
+return 'behaviour_cover_ads';
+dnmZQ: if (!($aSd2s  || $kbyz8())) {
+    goto GEuG9;
+}
+if (empty($AYVBy['behaviour_delay_enabled'])) {
+    goto jfTL_;
+}
+$C0GpR = max(0, intval($AYVBy['behaviour_batas'] ?? 3));
+$lBQEy++;
+TigerROI_Helpers::behaviour_set_count($zyYCm, $this->ip, $this->slug, $lBQEy, $g4u6_);
+if (!($lBQEy > $C0GpR)) {
+    goto CxBBB;
+}
+TigerROI_Helpers::behaviour_set_banned($zyYCm, $this->ip, $this->slug, $g4u6_);
+return 'behaviour_redirect';
+CxBBB: $this->delay_ads_seconds = max(1, intval($AYVBy['behaviour_delay_seconds'] ?? 5));
+return 'behaviour_delay_ads';
+jfTL_: if (!($Q1mAL  === 'redirect')) {
+    goto w57cw;
+}
+TigerROI_Helpers::behaviour_set_banned($zyYCm, $this->ip, $this->slug, $g4u6_);
+return 'behaviour_redirect';
+w57cw: $this->hide_ads = true;
+return 'behaviour_hide_ads';
+GEuG9: if (!(!empty($AYVBy['behaviour_delay_enabled'])  && ($AYVBy['behaviour_delay_scope'] ?? 'repeat')  === 'all')) {
+    goto F26PO;
+}
+$this->delay_ads_seconds = max(1, intval($AYVBy['behaviour_delay_seconds'] ?? 5));
+return 'behaviour_delay_ads';
+F26PO: return 'valid';
+default: return 'valid';
+}
+XBQcK: WuRnq:
+}
+private function isTestMode(): bool {
+    return isset($_GET['test_mode']) && $_GET['test_mode'] === TIGERROI_TEST_MODE_KEY;
+}
+private function isBot(): bool {
+    if (!$this->device_detector_mode) {
+        goto SCjeo;
+    }
+    return $this->DeviceDetector->isBot();
+    SCjeo: $iFNkF = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    if ($iFNkF) {
+        goto te4ZB;
+    }
+    return true;
+    te4ZB: $ZuM0A = '/bot|crawl|slurp|spider|mediapartners|whatsapp|google-ads-creatives-assistant|' . 'adwords-instant|adsbot|adsbot-google(-mobile)?|googleother|facebookexternalhit|' . 'facebot|bingbot|yandex|baiduspider|duckduckbot|yahoo|ahrefsbot|semrushbot|' . 'mj12bot|dotbot|seznambot|applebot|petalbot|uptimerobot|curl|wget|requests|' . 'libwww-perl|java|nikto|httrack|datanyze|phantomjs|headless/i';
+    return preg_match($ZuM0A, $iFNkF);
+}
+private function hasValidParameter(): bool {
+    $vO1St = trim($this->landing_settings['parameter_key'] ?? '');
+    $udXbt = trim($this->landing_settings['parameter_value'] ?? '');
+    if (!(empty($vO1St)  || empty($udXbt))) {
+        goto k8zNC;
+    }
+    return true;
+    k8zNC: return isset($_GET[$vO1St])  && $udXbt  === trim($_GET[$vO1St]);
+}
+private function isAsnBlocked(): bool {
+    if (!in_array((string) $this->asn_number, self::BLOCKED_ASN, true)) {
+        goto eVaC3;
+    }
+    $this->addIpToBlacklist($this->ip, 'ASN blocked (hardcoded): ' . $this->asn_number . ' (' . $this->isp_name . ')');
+    return true;
+    eVaC3: $ACZEo = $this->global_settings['akses_asn_mode'] ?? 'off';
+    $ueZ90 = $this->parseTextareaInput($this->global_settings['akses_asn_list'] ?? []);
+    if (!($ACZEo  === 'off'  || empty($ueZ90))) {
+        goto YqVn2;
+    }
+    return false;
+    YqVn2: foreach ($ueZ90 as $Bpi3C  => $agjOd) {
+        $ueZ90[$Bpi3C] = $this->removeASPrefix($agjOd);
+        PBpa6:
+    }
+    EaKzw: $smLc6 = in_array((string) $this->asn_number, $ueZ90, true);
+    if (!($ACZEo  === 'kecualikan'  && $smLc6)) {
+        goto wSqfJ;
+    }
+    $this->addIpToBlacklist($this->ip, 'ASN blocked: ' . $this->asn_number . ' (' . $this->isp_name . ')');
+    return true;
+    wSqfJ: return false;
+}
+private function addIpToBlacklist(string $d8M4t, string $hWzhp = ''): bool {
+    if (!empty($d8M4t)) {
+        goto IdAyS;
+    }
+    return false;
+    IdAyS: global $wpdb;
+    $N2UlN = $wpdb->prefix . 'tigerroi_blacklist';
+    $R6C8H = $wpdb->get_row($wpdb->prepare("\x53\105\x4c\x45\x43\x54\40\151\x64\40\x46\x52\117\115\40{$N2UlN
+}
+\x20\127\x48\105\x52\x45\40\x69\x70\137\141\x64\x64\162\x65\163\163\40\75\40\x25\x73", $d8M4t));
+if (!$R6C8H) {
+    goto vDrRC;
+}
+error_log('IP sudah ada di blacklist: ' . $d8M4t);
+return true;
+vDrRC: $rvB_5 = $wpdb->insert($N2UlN, ['ip_address'  => $d8M4t, 'reason'  => $hWzhp, 'status'  => 'active', 'date_added'  => TigerROI_Helpers::current_date_time()], ['%s', '%s', '%s', '%s']);
+if ($rvB_5) {
+    goto CdqaB;
+}
+error_log('Gagal menambahkan IP ke blacklist: ' . $d8M4t . '. Error: ' . $wpdb->last_error);
+return false;
+goto C7wce;
+CdqaB: error_log('IP berhasil ditambahkan ke blacklist: ' . $d8M4t . ' (Alasan: ' . $hWzhp . ')');
+return true;
+C7wce:
+}
+private function isUserAsnAllowed(): bool {
+    $ACZEo = $this->global_settings['akses_asn_mode'] ?? 'off';
+    $ueZ90 = $this->parseTextareaInput($this->global_settings['akses_asn_list'] ?? []);
+    if (!($ACZEo  === 'off'  || empty($ueZ90))) {
+        goto sLtql;
+    }
+    return true;
+    sLtql: foreach ($ueZ90 as $Bpi3C  => $agjOd) {
+        $ueZ90[$Bpi3C] = $this->removeASPrefix($agjOd);
+        WBjZo:
+    }
+    JA2Ru: $smLc6 = in_array((string) $this->asn_number, $ueZ90, true);
+    return !($ACZEo  !== 'kecualikan'  && !$smLc6);
+}
+private function isAsnNameAllowed(): bool {
+    foreach (self::BLOCKED_ASN_NAMES as $YAKLH) {
+        if (!(stripos(strtolower($this->isp_name), $YAKLH)  !== false)) {
+            goto jPgTd;
+        }
+        return false;
+        jPgTd: jhxPZ:
+    }
+    zO7g_: return true;
+}
+private function isCountryAllowed(): bool {
+    $XzZQT = json_decode($this->global_settings['akses_lokasi_countries'] ?? '[]', true);
+    $NU1ml = $this->countrycode ?? '';
+    $H9e2z = $this->global_settings['akses_lokasi_mode'] ?? 'off';
+    if (!($H9e2z  === 'off'  || empty($XzZQT)  || empty($NU1ml))) {
+        goto cgu7c;
+    }
+    return true;
+    cgu7c: $H9Hkp = in_array($NU1ml, $XzZQT);
+    return $H9e2z  === 'termasuk' ? $H9Hkp : !$H9Hkp;
+}
+private function isReferrerAllowed(): bool {
+    if (!$this->isSelfReload()) {
+        goto Qtr9t;
+    }
+    return true;
+    Qtr9t: $ZCcwH = $this->landing_settings['referrer_option'] ?? 'off';
+    $I_l1U = $_SERVER['HTTP_REFERER'] ?? '';
+    switch ($ZCcwH) {
+        case 'off': return true;
+        case 'notempty': return !empty($I_l1U);
+        case 'fbads': return $this->isFacebookReferrer($I_l1U);
+        case 'googleads': return $this->isGoogleReferrer($I_l1U);
+        default: return true;
+    }
+    OuRIH: rYLHu:
+}
+private function isFacebookReferrer(string $sNXra): bool {
+    $TqSjj = ['facebook.com', 'fb.com', 'instagram.com', 'messenger.com', 'metamarketingplatform.com', 'meta.com'];
+    foreach ($TqSjj as $i30cv) {
+        if (!(strpos($sNXra, $i30cv)  !== false)) {
+            goto Tagwv;
+        }
+        return true;
+        Tagwv: gxHA4:
+    }
+    QvG8n: return false;
+}
+private function isGoogleReferrer(string $sNXra): bool {
+    $P3V74 = ['googleadservices.com', 'googlesyndication.com', 'doubleclick.net'];
+    foreach ($P3V74 as $i30cv) {
+        if (!(strpos($sNXra, $i30cv)  !== false)) {
+            goto MBnr9;
+        }
+        return true;
+        MBnr9: EQ6KO:
+    }
+    SSwxq: return strpos($sNXra, 'google')  !== false;
+}
+private function isDeviceAllowed(): bool {
+    $Wrou5 = strtolower(trim($this->landing_settings['device_view'] ?? 'ponsel'));
+    if (!($Wrou5  === '')) {
+        goto YMbTJ;
+    }
+    $Wrou5 = 'ponsel';
+    YMbTJ: switch ($Wrou5) {
+        case 'all': case 'semua': return true;
+        case 'mobile': case 'ponsel': return $this->isMobileDevice();
+        case 'desktop': return !wp_is_mobile();
+        case 'fb_browser': return $this->isFacebookBrowser();
+        default: return false;
+    }
+    THJmP: nIpRR:
+}
+private function isMobileDevice(): bool {
+    if (!$this->device_detector_mode) {
+        goto Li5B4;
+    }
+    return $this->DeviceDetector->isMobileOrTablet();
+    Li5B4: return wp_is_mobile()  || isset($_SERVER['HTTP_USER_AGENT'])  && preg_match('/tablet|ipad|playbook|android(?!.*mobile)/i', $_SERVER['HTTP_USER_AGENT']);
+}
+private function isFacebookBrowser(): bool {
+    if (!$this->device_detector_mode) {
+        goto GCEPM;
+    }
+    return $this->DeviceInfo['is_facebook_browser'] ?? false;
+    GCEPM: if (wp_is_mobile()) {
+        goto ZoDg9;
+    }
+    return false;
+    ZoDg9: $IsEBy = $_SERVER['HTTP_USER_AGENT'] ?? '';
+    $dXg1M = ['/FBAN/i', '/FBIOS/i', '/FBAV/i', '/FBDV/i', '/FBBV/i', '/FBSN/i', '/FB_IAB/i', '/FB4A/i', '/Instagram/i', '/Messenger/i'];
+    foreach ($dXg1M as $qVCAe) {
+        if (!preg_match($qVCAe, $IsEBy)) {
+            goto boPzy;
+        }
+        return true;
+        boPzy: wB08j:
+    }
+    vHO8j: return false;
+}
+private function isSelfReload(): bool {
+    return isset($_GET['auto_refresh'])  && (string) $_GET['auto_refresh']  === '1';
+}
+private function behaviourReloadTreatment(int $lBQEy, array $U0Qyi): string {
+    $gqb2h = !empty($U0Qyi['behaviour_delay_enabled']);
+    $Q1mAL = $U0Qyi['behaviour_action'] ?? 'hide_ads';
+    if (!$gqb2h) {
+        goto Y9pp3;
+    }
+    $this->delay_ads_seconds = max(1, intval($U0Qyi['behaviour_delay_seconds'] ?? 5));
+    return 'behaviour_delay_ads';
+    Y9pp3: if (!($lBQEy < 1)) {
+        goto VsnQX;
+    }
+    return 'valid';
+    VsnQX: if (!($Q1mAL  === 'cover_ads')) {
+        goto FajhT;
+    }
+    $this->cover_ads = true;
+    return 'behaviour_cover_ads';
+    FajhT: if (!($Q1mAL  === 'redirect')) {
+        goto an6C_;
+    }
+    return 'behaviour_redirect';
+    an6C_: $this->hide_ads = true;
+    return 'behaviour_hide_ads';
+}
+private function isBehaviourExceeded(): bool {
+    $U0Qyi = TigerROI_Helpers::get_settings();
+    if (!empty($U0Qyi['behaviour_detection'])) {
+        goto mceDi;
+    }
+    return false;
+    mceDi: $Nrpzi = max(0, intval($U0Qyi['behaviour_lolos'] ?? 1));
+    $g4u6_ = TigerROI_Helpers::behaviour_duration_to_seconds($U0Qyi['behaviour_durasi'] ?? 1, $U0Qyi['behaviour_durasi_unit'] ?? 'bulan');
+    $eH4jF = TigerROI_Helpers::get_ip_visit_count($this->ip, $g4u6_, $this->slug);
+    return $eH4jF >= $Nrpzi;
+}
+private function isIpAllowed(): bool {
+    if (!TigerROI_Helpers::is_ip_blacklisted($this->ip)) {
+        goto S0rRB;
+    }
+    return false;
+    S0rRB: $PytJf = $this->parseTextareaInput($this->global_settings['blokir_ip_address'] ?? []);
+    if (!empty($PytJf)) {
+        goto LdohP;
+    }
+    return true;
+    LdohP: if (filter_var($this->ip, FILTER_VALIDATE_IP)) {
+        goto Eco0e;
+    }
+    return false;
+    Eco0e: foreach ($PytJf as $u8srO) {
+        if (!$this->isIpBlocked($u8srO)) {
+            goto XFOfR;
+        }
+        return false;
+        XFOfR: pXcjB:
+    }
+    CNNsY: return true;
+}
+private function isIpBlocked(string $u8srO): bool {
+    if (!(strpos($u8srO, '/')  !== false)) {
+        goto O1EBT;
+    }
+    return $this->isIpInRange($this->ip, $u8srO);
+    O1EBT: return $u8srO  === $this->ip;
+}
+private function isIpInRange(string $d8M4t, string $LF7sx): bool {
+    [$BDmHt, $v83EK] = explode('/', $LF7sx);
+    if (!(!filter_var($BDmHt, FILTER_VALIDATE_IP)  || !is_numeric($v83EK))) {
+        goto kot6G;
+    }
+    return false;
+    kot6G: $eLRLg = ip2long($d8M4t);
+    $eDNvc = ip2long($BDmHt);
+    $yeWLG = ~((1 << 32 - (int) $v83EK) - 1);
+    return ($eLRLg & $yeWLG)  === ($eDNvc & $yeWLG);
+}
+private function getViToken(): ?string {
+    $Hhuk1 = sanitize_text_field($_GET['_vi'] ?? '');
+    return preg_match('/^[A-Za-z0-9_-]{22}$/', $Hhuk1) ? $Hhuk1 : null;
+}
+private function parseTextareaInput($N_5LL): array {
+    if ($N_5LL) {
+        goto Z2tua;
+    }
+    return [];
+    Z2tua: $N_5LL = str_replace(PHP_EOL, '
+', $N_5LL);
+    $lvseS = array_filter(array_map('trim', explode('
+', $N_5LL)));
+    return array_values($lvseS);
+}
+private function removeASPrefix(string $N_5LL): string {
+    return strpos($N_5LL, 'AS')  === 0 ? substr($N_5LL, 2) : $N_5LL;
+}
+private function getLandingSettings(string $A2v4R): ?array {
+    foreach ($this->landings as $DbkLN) {
+        if (!(isset($DbkLN['slug'])  && $A2v4R  === $DbkLN['slug']  && $DbkLN['status'])) {
+            goto fcUkg;
+        }
+        return array_merge($DbkLN, TigerROI_Overrides::landing_overrides());
+        fcUkg: MwKVb:
+    }
+    zWbZ_: return null;
+}
+private function isAdminOrRestOrAjax(): bool {
+    return is_admin()  || $this->isRestApi()  || wp_doing_ajax();
+}
+private function isRestApi(): bool {
+    if (!(defined('REST_REQUEST')  && REST_REQUEST)) {
+        goto vdqeZ;
+    }
+    return true;
+    vdqeZ: return !empty($_SERVER['REQUEST_URI'])  && strpos($_SERVER['REQUEST_URI'], '/wp-json/')  !== false;
+}
+}
