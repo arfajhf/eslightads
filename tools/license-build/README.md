@@ -49,7 +49,9 @@ these checks do not replace full WordPress integration tests. CI uses PHP 8.2;
 local checks use the installed PHP.
 
 The ZIP contains tracked, non-hidden plugin files plus installed vendor contents.
-Build tools, workflows, dotfiles and previous ZIPs are excluded. Local builds use
+Build tools, workflows, dotfiles and previous ZIPs are excluded. Tracked ZIPs
+under assets/install/ are retained as runtime installation assets; missing
+assets/install/jannah.zip aborts the build. Local builds use
 current tracked working files. Untracked includes PHP files fail the build until
 added to Git. CI installs composer.lock without scripts/plugins. Review installed
 vendor contents before distributing a local build.

@@ -13,7 +13,10 @@ before = {name: hashlib.sha256(data).hexdigest() for name, data in originals.ite
 if not (ROOT / 'vendor/autoload.php').is_file():
     raise SystemExit('Install locked production Composer dependencies first.')
 files = [p for p in run('git', 'ls-files', '-z').decode().split('\0') if p]
-files = [p for p in files if not p.startswith(('.', 'tools/', 'dist/', 'node_modules/', 'vendor/')) and not p.endswith('.zip')]
+files = [p for p in files if not p.startswith(('.', 'tools/', 'dist/', 'node_modules/', 'vendor/')) and (not p.endswith('.zip') or p.startswith('assets/install/'))]
+# Installation archives are runtime assets, not previous distribution builds.
+if 'assets/install/jannah.zip' not in files:
+    raise SystemExit('Required installation asset missing: assets/install/jannah.zip')
 files += [str(p.relative_to(ROOT)) for p in (ROOT / 'vendor').rglob('*') if p.is_file() and not p.is_symlink() and '.git' not in p.parts]
 with tempfile.TemporaryDirectory(prefix='tigerroi-build-') as tmp:
     transformed_files = {}
