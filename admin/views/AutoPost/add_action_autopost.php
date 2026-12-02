@@ -8,7 +8,7 @@
 // Menambahkan aset khusus untuk halaman ini
 add_action('admin_footer', function () {
     $screen = get_current_screen();
-    if ('tigerroi_page_tigerroi-auto-post' !== $screen->id) {
+    if (get_plugin_page_hookname('tigerroi-auto-post', 'tigerroi') !== $screen->id) {
         return;
     }
 ?>

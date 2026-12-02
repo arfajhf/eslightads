@@ -7,7 +7,7 @@
 // Menambahkan aset (CSS/JS) ke halaman
 add_action('admin_footer', function () {
     $screen = get_current_screen();
-    if ('toplevel_page_tigerroi' !== $screen->id && 'tigerroi_page_tigerroi-settings' !== $screen->id) {
+    if ('toplevel_page_tigerroi' !== $screen->id && get_plugin_page_hookname('tigerroi-settings', 'tigerroi') !== $screen->id) {
         return;
     }
 ?>

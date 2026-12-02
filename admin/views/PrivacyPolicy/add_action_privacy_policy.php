@@ -8,7 +8,7 @@
 add_action('admin_footer', function () {
     $screen = get_current_screen();
     // Sesuaikan slug halaman ini jika perlu
-    if ('tigerroi_page_tigerroi-privacy-policy' !== $screen->id) {
+    if (get_plugin_page_hookname('tigerroi-privacy-policy', 'tigerroi') !== $screen->id) {
         return;
     }
 ?>

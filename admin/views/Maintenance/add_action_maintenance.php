@@ -6,7 +6,7 @@
 
 add_action("admin_footer", function () {
     $screen = get_current_screen();
-    if ("tigerroi_page_tigerroi-maintenance" !== $screen->id) {
+    if (get_plugin_page_hookname('tigerroi-maintenance', 'tigerroi') !== $screen->id) {
         return;
     }
     ?>

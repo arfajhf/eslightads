@@ -3,7 +3,7 @@
  * Plugin Name:       eslightads.id
  * Plugin URI:        https://eslightads.id/
  * Description:       eslightads.id adalah plugin WordPress canggih yang membantu Anda mengontrol siapa yang dapat melihat iklan Adsense dengan sistem penyaringan trafik tingkat lanjut.
- * Version:           1.0.4
+ * Version:           1.0.5
  * Author:            eslightads.id
  * Author URI:        https://eslightads.id/
  * License:           GPL-2.0+

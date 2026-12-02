@@ -6,7 +6,7 @@
     add_action('admin_footer', function() {
         // Periksa apakah kita berada di halaman yang benar sebelum memuat aset
         $screen = get_current_screen();
-        if ( 'tigerroi_page_tigerroi-template-builder' !== $screen->id ) {
+        if ( get_plugin_page_hookname('tigerroi-template-builder', 'tigerroi') !== $screen->id ) {
             return;
         }
     ?>
