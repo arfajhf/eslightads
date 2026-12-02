@@ -20,7 +20,7 @@ if (!defined('WPINC')) {
 }
 
 if (!defined('TIGERROI_VERSION')) {
-    define('TIGERROI_VERSION', '1.0.4');
+    define('TIGERROI_VERSION', '1.0.5');
 }
 if (!defined('TIGERROI_PLUGIN_FILE')) {
     define('TIGERROI_PLUGIN_FILE', __FILE__);
