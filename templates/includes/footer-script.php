@@ -29,7 +29,7 @@ if (videoCustomHTML) {
 </script>
 <?php endif; ?>
 <script>
-    const loadurl = "<?= $refresh_url; ?>";
+    const loadurl = <?= wp_json_encode($refresh_url, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
     const closeVideoButton = document.getElementById('closeButton');
     const video = document.getElementById('videoplayer');
     const playButton = document.getElementById('playButton');
@@ -499,70 +499,20 @@ if (videoCustomHTML) {
     })();
     // ---- end ABR / HLS bootstrap ----------------------------------------
 
-    // behaviour shaping optimization
-    let tabActive = true;
-    let lastActivity = Date.now();
-    let lastRefresh = Date.now();
-
-    // ⭐ THE HOP COUNT IS SERVER-SIDE NOW, AND THAT IS WHY THERE IS NO CONSENT GATE HERE.
-    // This used to live in `localStorage.refresh_count_<slug>` -- the only client-side storage the
-    // LP wrote. It was non-essential storage, so on EEA traffic it needed consent before it was
-    // written, and guarding it meant a TCF listener, a poll, and a fail-open budget wrapped around
-    // a counter. Counting the same hops in the request log removes the value, the permission
-    // question and the guard together: what is never stored needs no permission to store it.
-    //
-    // ⛔ IT ALSO REPAIRS A CAP THAT COULD NEVER RESET. The browser counter was incremented on every
-    // refresh and cleared by nothing at all, so a browser that once reached max_refresh on a slug
-    // had refresh disabled there permanently, across sessions and days -- silently, and differently
-    // for every visitor, which is also why the mechanism was impossible to observe. The server
-    // window is explicit: `TigerROI_Helpers::REFRESH_HOP_WINDOW_SECONDS`, currently 30 minutes.
-    // max_refresh is a LOOP BREAKER, not a lifetime quota -- it exists to stop one page reloading
-    // itself in the visit happening now, and p90 active time is ~4 minutes.
-    //
-    // ⚠ Costs nothing: get_ip_counts() returns visits and hops from ONE query over the index range
-    // validateTraffic() already scans, and is memoised for the request.
-    let refreshCount = <?= (int) ($this->refresh_hops ?? 0) ?>;
-
-    // ⛔ THE CAP MUST NOT COUNT NAVIGATION. `auto_refresh=1` is on every <a href> in the display
-    // templates as well as on a real refresh, so counting it alone would let a visitor who taps
-    // three category chips exhaust max_refresh and silently lose auto-refresh for the next half
-    // hour. The browser counter this replaced never had that problem: it was incremented only by
-    // the two refresh paths below. `_arf=1` restores that distinction -- `auto_refresh=1` still
-    // means "not a new visit" and covers both, while `_arf=1` means "the page refreshed itself"
-    // and is what get_ip_counts() counts.
-    const TGR_REFRESH_MARK = "&_arf=1";
-
-    const maxRefresh = "<?= $this->landing_settings['max_refresh']; ?>";
-    const sessionStart = Date.now();
-
-    // Listen for user activity events
-    ["mousemove", "scroll", "keydown", "click", "touchstart"].forEach(evt => {
-        window.addEventListener(evt, () => {
-            lastActivity = Date.now();
-        });
-    });
-
-    // Track when tab becomes active/inactive
-    document.addEventListener("visibilitychange", () => {
-        tabActive = document.visibilityState === "visible";
-    });
-
-    function isUserActive() {
-        return (Date.now() - lastActivity) < 30000; // idle limit 30 seconds
-    }
-
-    function sessionDuration() {
-        return (Date.now() - sessionStart) / 1000;
-    }
-
-    function canRefresh() {
-        return (
-            tabActive && // Tab must be visible
-            isUserActive() && // User must be active
-            sessionDuration() > 5 && // At least 5 seconds elapsed
-            refreshCount < +maxRefresh // Haven't exceeded max refresh limit
-        );
-    }
+    <?php
+    $_tgr_page_refresh_ms = $this->pageRefreshDelay();
+    // Match Predator: the browser persists the per-slug cap, independently of traffic logs.
+    $_tgr_page_refresh_max = max(0, min(100, (int) ($this->landing_settings['max_refresh'] ?? 0)));
+    $_tgr_page_refresh_source = file_get_contents(TIGERROI_PLUGIN_DIR . 'assets/js/page-refresh.js');
+    ?>
+    (<?= $_tgr_page_refresh_source ?>)(<?= wp_json_encode([
+        'url' => $refresh_url,
+        'delayMs' => $_tgr_page_refresh_ms,
+        'blankMs' => max(0, (int) ($this->global_settings['refresh_blank'] ?? 0)) * 1000,
+        'max' => $_tgr_page_refresh_max,
+        'slug' => (string) $this->slug,
+        'hideBlank' => (int) ($this->global_settings['hide_element_blank_ads'] ?? 0) === 1,
+    ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, window, document);
 
     if (closeVideoButton) {
         closeVideoButton.addEventListener('click', function() {
@@ -1987,13 +1937,11 @@ if (videoCustomHTML) {
         ? max(0, min($_tgr_refresh_jit, $_tgr_refresh_stop - $_tgr_refresh_retire_floor))
         : 0;
     $_tgr_refresh_stop_min = $_tgr_refresh_stop > 0 ? $_tgr_refresh_stop - $_tgr_refresh_jit : 0;
-    $_tgr_refresh_rel   = (int) $this->generateRandomTimer($this->landing_settings['timer_auto_refresh'] ?? '');
     $_tgr_refresh_on    = $_tgr_refresh_secs > 0
         && $_tgr_refresh_max > 0
         && empty($this->hide_ads)
         && empty($this->cover_ads)
-        && ($_tgr_refresh_stop_min === 0 || $_tgr_refresh_stop_min > $_tgr_refresh_secs)
-        && $_tgr_refresh_rel === 0;
+        && ($_tgr_refresh_stop_min === 0 || $_tgr_refresh_stop_min > $_tgr_refresh_secs);
     if ($_tgr_refresh_on) : ?>
     (function () {
         try {
@@ -2311,6 +2259,9 @@ if (videoCustomHTML) {
                 // gate 3: a refresh in a backgrounded tab manufactures impressions no human can
                 // see. That is the shape automated-traffic enforcement looks for, and we are
                 // already under an IVT sanction. Hard, no exceptions.
+                // Keep listeners alive while page refresh is pending. Re-evaluate its browser
+                // cap/storage on every tick so another tab or a storage failure can release us.
+                if (window.__tgrPageRefreshPending && window.__tgrPageRefreshPending()) return;
                 if (document.hidden) return;
                 if (CLK() - lastPaint > PAINT_STALE_MS) return;
                 // A finger anywhere on the glass means a gesture is in progress.
@@ -2426,32 +2377,6 @@ if (videoCustomHTML) {
 
 
 <script>
-    // ── Hide blank slots & refresh-on-blank (uses ins[data-ad-status], tetap dipertahankan) ──
-    function checkUnfilledAdsense() {
-        const adSlots = document.querySelectorAll('.display-ads-container ins.adsbygoogle');
-        let unfilledCount = 0;
-        adSlots.forEach((slot, index) => {
-            const status = slot.getAttribute('data-ad-status');
-            if (status === 'unfilled') {
-                unfilledCount++;
-                const wrapperDiv = slot.closest('.display-ads');
-                <?php if (!empty($this->global_settings['hide_element_blank_ads']) && (int) $this->global_settings['hide_element_blank_ads'] === 1) : ?>
-                    if (wrapperDiv) wrapperDiv.remove();
-                <?php endif; ?>
-            }
-        });
-        <?php if (isset($this->global_settings['refresh_blank']) && intval($this->global_settings['refresh_blank']) > 0) : ?>
-            if (adSlots.length > 0 && unfilledCount === adSlots.length) {
-                if (canRefresh()) {
-                    refreshCount++;
-                    setTimeout(function() {
-                        window.location.href = "<?= $refresh_url; ?>" + TGR_REFRESH_MARK;
-                    }, <?= intval($this->global_settings['refresh_blank']) * 1000 ?>);
-                }
-            }
-        <?php endif; ?>
-    }
-
     // ── Hitung tayangan iklan: AdSense (data-ad-status) + Ad Manager (data-load-complete) ──
     <?php if ($this->save_log && !empty($this->traffic_id)) { ?>
     (function() {
@@ -2638,7 +2563,6 @@ if (videoCustomHTML) {
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-        setTimeout(checkUnfilledAdsense, 5000);
 
 
         <?php if (!empty($this->global_settings['auto_scroll']) && (int) $this->global_settings['auto_scroll'] === 1) : ?>

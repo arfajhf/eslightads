@@ -20,7 +20,6 @@ class TigerROI_Landing_Manager {
     private $isp_name;
     private $asn_number;
     private $countrycode;
-    private $refresh_hops = 0;
     private $device_detector_mode = true;
     private $status = 'Invalid';
     private $save_log = false;
@@ -105,8 +104,6 @@ class TigerROI_Landing_Manager {
         bU5jQ: $this->initializeDeviceDetection();
         $this->initializeGeoLocation();
         $this->status = $this->validateTraffic();
-        $KEtKi = TigerROI_Helpers::get_settings();
-        $this->refresh_hops = TigerROI_Helpers::get_ip_counts($this->ip, TigerROI_Helpers::behaviour_duration_to_seconds($KEtKi['behaviour_durasi'] ?? 1, $KEtKi['behaviour_durasi_unit'] ?? 'bulan'), $this->slug)['hops'] + (isset($_GET['_arf'])  && (string) $_GET['_arf']  === '1' ? 1 : 0);
         $this->destination = $this->buildDestinationUrl();
         $this->vi_token = $this->getViToken();
         $this->traffic_id = $this->saveTrafficLog();
@@ -173,7 +170,6 @@ class TigerROI_Landing_Manager {
         $_SESSION['hide_ads'] = $this->hide_ads;
         $_SESSION['delay_ads_seconds'] = $this->delay_ads_seconds;
         $_SESSION['cover_ads'] = $this->cover_ads;
-        $_SESSION['refresh_hops'] = $this->refresh_hops;
         $_SESSION['vi_token'] = $this->vi_token;
         $_SESSION['vi_ts'] = $this->vi_ts;
         $_SESSION['tgr_overrides'] = TigerROI_Overrides::blob();
@@ -198,7 +194,6 @@ class TigerROI_Landing_Manager {
         $this->hide_ads = $_SESSION['hide_ads'] ?? false;
         $this->delay_ads_seconds = intval($_SESSION['delay_ads_seconds'] ?? 0);
         $this->cover_ads = $_SESSION['cover_ads'] ?? false;
-        $this->refresh_hops = (int) ($_SESSION['refresh_hops'] ?? 0);
         $this->vi_token = $_SESSION['vi_token'] ?? null;
         $this->vi_ts = (int) ($_SESSION['vi_ts'] ?? 0);
         $this->vx = $_SESSION['tgr_vx'] ?? null;
@@ -666,8 +661,8 @@ private function getRotationTemplate(array $jIkJR): string {
 }
 private function buildRefreshUrl(): string {
     $UrU0Z = $this->global_settings['home_url'] ?? home_url();
-    $vO1St = $this->landing_settings['parameter_key'] ?? '';
-    $udXbt = $this->landing_settings['parameter_value'] ?? '';
+    $vO1St = (string) ($this->landing_settings['parameter_key'] ?? '');
+    $udXbt = (string) ($this->landing_settings['parameter_value'] ?? '');
     $refresh_url = sprintf('%s/%s?auto_refresh=%s', rtrim($UrU0Z, '/'), $this->slug, 1);
     if (!$this->isTestMode()) {
         goto fFFVu;
@@ -682,7 +677,13 @@ private function buildRefreshUrl(): string {
         goto qfDRr;
     }
     $refresh_url .= '&_vi=' . rawurlencode($this->vi_token);
-    qfDRr: return $vO1St  && $udXbt ? sprintf('%s&%s=%s', $refresh_url, $vO1St, $udXbt) : $refresh_url;
+    qfDRr: return $vO1St !== '' && $udXbt !== '' ? $refresh_url . '&' . rawurlencode($vO1St) . '=' . rawurlencode($udXbt) : $refresh_url;
+}
+private function pageRefreshDelay(): int {
+    if (($this->landing_settings['auto_refresh_option'] ?? 'off') !== 'on_load') {
+        return 0;
+    }
+    return $this->generateRandomTimer((string) ($this->landing_settings['timer_auto_refresh'] ?? '0-0'));
 }
 private function redirect(): void {
     $aJpEJ = $this->global_settings['redirect_type'] ?? '302';

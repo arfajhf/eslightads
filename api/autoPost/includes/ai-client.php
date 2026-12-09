@@ -118,8 +118,8 @@ function call_gemini($prompt, $apiKey, &$logs, $config, $for_seo)
 
 function call_qween_ai($prompt, $apiKey, &$logs, $config, $for_seo)
 {
-    $model       = 'qwen/qwen-plus';
-    $api_url     = 'https://openrouter.ai/api/v1/chat/completions';
+    $model       = 'qwen-plus';
+    $api_url     = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions';
     $max_retries = $config['api_settings']['max_retries'] ?? 3;
 
     // System message HARUS di posisi pertama untuk OpenAI-compatible API
@@ -179,8 +179,8 @@ function call_qween_ai($prompt, $apiKey, &$logs, $config, $for_seo)
         $logs[]     = "Error QwenAI (percobaan {$attempt}/{$max_retries}): " . trim(explode('.', $error_msg)[0]);
         error_log("[DEBUG] CALL QWENAI API error code={$error_code} msg={$error_msg}");
 
-        // OpenRouter memakai kode numerik untuk request invalid, kredit, dan akses.
-        if (in_array((string) $error_code, ['400', '401', '402', '403'], true)) {
+        // Alibaba memakai kode error bernama; error autentikasi/quota tidak perlu diulang.
+        if (in_array($error_code, ['invalid_api_key', 'access_denied', 'insufficient_quota', 'Arrearage'], true)) {
             return null;
         }
 
