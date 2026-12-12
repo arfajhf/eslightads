@@ -77,4 +77,6 @@ Bump the version for a new release; this task does not change plugin versions.
 Download tigerroi-license-obfuscated.zip under Release Assets, not GitHub's
 Source code archives (which contain the original repository). An Actions artifact
 is also retained for 14 days. Release visibility follows the repository. The
-currently disabled WordPress updater is not enabled by this pipeline.
+WordPress updater now checks public stable Releases and requires the exact
+`tigerroi-license-obfuscated.zip` asset. It does not use branch/tag source ZIPs.
+WordPress native auto-update opt-in remains unchanged. See `docs/GITHUB-UPDATES.md`.

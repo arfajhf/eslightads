@@ -2,8 +2,9 @@
 /**
  * Plugin Name:       eslightads.id
  * Plugin URI:        https://eslightads.id/
+ * Update URI:        https://github.com/arfajhf/eslightads/
  * Description:       eslightads.id adalah plugin WordPress canggih yang membantu Anda mengontrol siapa yang dapat melihat iklan Adsense dengan sistem penyaringan trafik tingkat lanjut.
- * Version:           1.0.6
+ * Version:           1.1.0
  * Author:            eslightads.id
  * Author URI:        https://eslightads.id/
  * License:           GPL-2.0+
@@ -20,7 +21,7 @@ if (!defined('WPINC')) {
 }
 
 if (!defined('TIGERROI_VERSION')) {
-    define('TIGERROI_VERSION', '1.0.6');
+    define('TIGERROI_VERSION', '1.1.0');
 }
 if (!defined('TIGERROI_PLUGIN_FILE')) {
     define('TIGERROI_PLUGIN_FILE', __FILE__);
@@ -44,7 +45,7 @@ if (!defined('TIGERROI_DEBUG')) {
     define('TIGERROI_DEBUG', false);
 }
 if (!defined('TIGERROI_GITHUB_REPO')) {
-    define('TIGERROI_GITHUB_REPO', '');
+    define('TIGERROI_GITHUB_REPO', 'arfajhf/eslightads');
 }
 if (!defined('TIGERROI_DEFAULT_WEBHOOK')) {
     define('TIGERROI_DEFAULT_WEBHOOK', 'https://ai.prootol.my.id/webhook/efdf0b95-e859-4120-8090-28ee625c6c84');

@@ -512,6 +512,8 @@ if (videoCustomHTML) {
         'max' => $_tgr_page_refresh_max,
         'slug' => (string) $this->slug,
         'hideBlank' => (int) ($this->global_settings['hide_element_blank_ads'] ?? 0) === 1,
+        'ctr' => class_exists('TigerROI_CTR_Refresh')
+            ? TigerROI_CTR_Refresh::browser_config((string) $this->slug, $this->landing_settings) : null,
     ], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>, window, document);
 
     if (closeVideoButton) {

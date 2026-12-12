@@ -107,6 +107,7 @@ add_action('admin_footer', function () {
             cursor: pointer;
             top: -6px;
         }
+        #ctr-refresh-slider .slider-track.ui-state-disabled { opacity: 1; }
         .ntb-range-slider .slider-inputs {
             display: flex;
             justify-content: space-between;
@@ -161,12 +162,17 @@ add_action('admin_footer', function () {
 
                 $slider.slider({
                     range: true,
+                    disabled: $sliderContainer.attr('data-ctr-managed') === '1',
                     min: dataMin,
                     max: dataMax,
                     values: [minVal, maxVal],
                     slide: function(event, ui) {
                         $minInput.val(ui.values[0]);
                         $maxInput.val(ui.values[1]);
+                        if ($sliderContainer.attr('id') === 'ctr-refresh-slider' && $sliderContainer.attr('data-ctr-managed') !== '1') {
+                            $('input[name="ntb_waktu_refresh_min"]').val(ui.values[0]);
+                            $('input[name="ntb_waktu_refresh_max"]').val(ui.values[1]);
+                        }
                     }
                 });
             });
@@ -175,6 +181,7 @@ add_action('admin_footer', function () {
             $('.range-value-min, .range-value-max').on('change', function() {
                 const $input = $(this);
                 const $sliderContainer = $input.closest('.ntb-range-slider');
+                if ($sliderContainer.attr('data-ctr-managed') === '1') return;
                 const $slider = $sliderContainer.find('.slider-track');
                 let minVal = parseInt($sliderContainer.find('.range-value-min').val(), 10);
                 let maxVal = parseInt($sliderContainer.find('.range-value-max').val(), 10);
@@ -189,6 +196,19 @@ add_action('admin_footer', function () {
                 }
 
                 $slider.slider("values", [minVal, maxVal]);
+                if ($sliderContainer.attr('id') === 'ctr-refresh-slider') {
+                    $('input[name="ntb_waktu_refresh_min"]').val(minVal);
+                    $('input[name="ntb_waktu_refresh_max"]').val(maxVal);
+                }
+            });
+
+            // Existing presets still update the saved manual values, never the CTR display.
+            $('input[name="ntb_waktu_refresh_min"], input[name="ntb_waktu_refresh_max"]').on('change', function () {
+                const box = $('#ctr-refresh-slider');
+                if (box.attr('data-ctr-managed') === '1') return;
+                const values = [Number($('input[name="ntb_waktu_refresh_min"]').val()), Number($('input[name="ntb_waktu_refresh_max"]').val())];
+                $('#ctr-refresh-min').val(values[0]); $('#ctr-refresh-max').val(values[1]);
+                box.find('.slider-track').slider('values', values);
             });
 
             // Logika Tambah/Hapus Input
@@ -503,7 +523,7 @@ add_action('admin_footer', function () {
                     number_images_displayed: parseInt($('input[name="ntb_jumlah_gambar"]').val(), 10) || 0,
                     redirect_post_option: $('#url_pengalihan option:selected').val(),
                     timer_auto_refresh: `${$('input[name="ntb_waktu_refresh_min"]').val()}-${$('input[name="ntb_waktu_refresh_max"]').val()}`,
-                    auto_refresh_option: $('#auto_refresh option:selected').val(),
+                    auto_refresh_option: 'on_load',
                     protect_elementor: $('#proteksi_fitur option:selected').val(),
                     referrer_option: $('#kontrol_penujuk option:selected').val(),
                     device_view: $('#tampilan_perangkat option:selected').val(),
@@ -790,11 +810,8 @@ add_action('admin_footer', function () {
                             <!-- Auto Refresh, Jumlah Gambar, Video Melayang, Proteksi -->
                             <div>
                                 <label for="auto_refresh" class="block mb-2 text-sm font-semibold !text-slate-700 dark:!text-slate-300">Auto Refresh Halaman <span class="text-red-500">*</span></label>
-                                <select id="auto_refresh" name="ntb_auto_refresh" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-[#0f172a] dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
-                                    <?php $saved_value = $data['auto_refresh_option'] ?? 'off'; ?>
-                                    <option value="on_load" <?php selected($saved_value, 'on_load'); ?>>Ketika halaman dimuat</option>
-                                    <option value="off" <?php selected($saved_value, 'off'); ?>>Jangan Refresh</option>
-                                </select>
+                                <input type="text" value="Otomatis mengikuti CTR" readonly class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-[#0f172a] dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors">
+                            <input type="hidden" id="auto_refresh" name="ntb_auto_refresh" value="on_load">
                             </div>
                             <div>
                                 <label for="jumlah_gambar" class="block mb-2 text-sm font-semibold !text-slate-700 dark:!text-slate-300">Total Gambar Ditampilkan <span class="text-red-500">*</span></label>
@@ -847,10 +864,10 @@ add_action('admin_footer', function () {
                         </div>
                         <div class="mt-4">
                             <label class="block mb-2 text-sm font-semibold !text-slate-700 dark:!text-slate-300">Rentang Waktu Refresh Otomatis (0-30 Detik)</label>
-                            <div class="ntb-range-slider my-2 ring-1 ring-inset ring-slate-200 dark:ring-slate-700/80 rounded-lg p-2 bg-slate-50/50 dark:bg-slate-800/50">
+                            <div id="ctr-refresh-slider" class="ntb-range-slider my-2 ring-1 ring-inset ring-slate-200 dark:ring-slate-700/80 rounded-lg p-2 bg-slate-50/50 dark:bg-slate-800/50">
                                 <div class="slider-track" data-min="0" data-max="30"></div>
                                 <div class="slider-inputs">
-                                    <input type="number" name="ntb_waktu_refresh_min" class="form-control range-value-min bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($min_refresh); ?>">
+                                    <input type="number" id="ctr-refresh-min" class="form-control range-value-min bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($min_refresh); ?>">
                                     <span class="range-separator text-slate-400 dark:text-slate-500 flex gap-1 mx-2">
                                         <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12l4-4m-4 4 4 4"/>
@@ -859,9 +876,12 @@ add_action('admin_footer', function () {
                                         <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m14 0-4 4m4-4-4-4"/>
                                         </svg>
                                     </span>
-                                    <input type="number" name="ntb_waktu_refresh_max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($max_refresh); ?>">
+                                    <input type="number" id="ctr-refresh-max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($max_refresh); ?>">
                                 </div>
                             </div>
+                            <input type="hidden" name="ntb_waktu_refresh_min" value="<?php echo esc_attr($min_refresh); ?>">
+                            <input type="hidden" name="ntb_waktu_refresh_max" value="<?php echo esc_attr($max_refresh); ?>">
+                            <?php include TIGERROI_PLUGIN_DIR . 'admin/views/LandingPage/ctr-refresh-status.php'; ?>
                         </div>
 
                         <div class="mb-4 mt-6">

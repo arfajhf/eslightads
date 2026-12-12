@@ -13,11 +13,89 @@ function (C, window, document) {
     var navigated = false, suspended = false, touchAt = null, timer = null;
     var claiming = false, storageReady = null, epoch = 0, database = null;
     var nav = window.navigator || {};
+    var managed = !!C.ctr, policyUntil = 0, policyWallUntil = 0, policyStatus = '', pollAt = 0;
+    var request = null, requestId = 0, hasLoaded = document.readyState === 'complete';
+    var retryMs = managed ? Math.max(5, Math.min(600, +C.ctr.checkSeconds || 600)) * 1000 : 60000;
+    if (managed) { delay = 0; blankDelay = 0; }
     window.__tgrPageRefreshPending = function () {
+        if (managed && !freshPolicy()) return false;
         try { return delay > 0 && max > 0 && writableStorage() && readCount() < max; }
         catch (e) { storageReady = false; return false; }
     };
-    if (!C.hideBlank && (max === 0 || (delay === 0 && blankDelay === 0))) return;
+    if (!managed && !C.hideBlank && (max === 0 || (delay === 0 && blankDelay === 0))) return;
+
+    function freshPolicy() { return clock() < policyUntil && Date.now() < policyWallUntil; }
+    function stopPolicy(reason) {
+        if (delay > 0 || policyUntil > 0) epoch++;
+        delay = 0;
+        policyUntil = 0;
+        policyWallUntil = 0;
+        policyStatus = '';
+        nextAttempt = blankSince = null;
+        window.__tgrCTRRefreshStatus = {status: 'unavailable', reason: reason, seconds: 0};
+    }
+    function cancelRequest() {
+        requestId++;
+        if (request && request.controller) request.controller.abort();
+        request = null;
+    }
+    function pollPolicy(now) {
+        if (!managed) return;
+        if (policyUntil > 0 && !freshPolicy()) { stopPolicy('expired'); pollAt = 0; }
+        if (request && (now - request.started >= 8000 || Date.now() - request.wallStarted >= 8000)) {
+            cancelRequest(); stopPolicy('timeout'); pollAt = now + retryMs;
+        }
+        if (request || now < pollAt || document.hidden || document.visibilityState === 'hidden') return;
+        if (!window.fetch) { stopPolicy('fetch_unavailable'); pollAt = now + retryMs; return; }
+        var id = ++requestId, started = now, wallStarted = Date.now();
+        var controller = window.AbortController ? new window.AbortController() : null;
+        request = {started: started, wallStarted: wallStarted, controller: controller};
+        var options = {cache: 'no-store', credentials: 'omit'};
+        if (controller) options.signal = controller.signal;
+        function failed() {
+            if (id !== requestId || suspended || navigated) return;
+            request = null; stopPolicy('request_failed'); pollAt = clock() + retryMs;
+        }
+        try {
+            window.fetch(C.ctr.url, options).then(function (response) {
+                if (!response.ok) throw new Error('HTTP');
+                return response.json();
+            }).then(function (data) {
+                if (id !== requestId || suspended || navigated) return;
+                request = null;
+                var now = clock();
+                if (now - started >= 8000 || Date.now() - wallStarted >= 8000) throw new Error('timeout');
+                if (!data || typeof data.pollAfterSeconds !== 'number' || !isFinite(data.pollAfterSeconds)) throw new Error('policy');
+                pollAt = now + Math.max(1, Math.min(600, data.pollAfterSeconds)) * 1000;
+                var validCTR = typeof data.ctrPercent === 'number' && isFinite(data.ctrPercent)
+                    && data.ctrPercent >= 0 && data.ctrPercent <= 100;
+                var range = validCTR && data.status === 'emergency' ? (Math.floor(data.ctrPercent) >= 11 ? [15, 17] : Math.floor(data.ctrPercent) >= 9 ? [25, 30] : [0, 0])
+                    : validCTR && ['safe', 'warning', 'insufficient'].indexOf(data.status) >= 0 ? [0, 0] : null;
+                if (!range || data.minSeconds !== range[0] || data.maxSeconds !== range[1]
+                    || typeof data.validForSeconds !== 'number' || !isFinite(data.validForSeconds)
+                    || data.validForSeconds <= 0 || data.validForSeconds > 600) {
+                    stopPolicy(typeof data.reason === 'string' ? data.reason : 'invalid_policy'); return;
+                }
+                // Subtract transport time instead of extending an almost-expired decision.
+                var until = started + data.validForSeconds * 1000;
+                var wallUntil = wallStarted + data.validForSeconds * 1000;
+                if (until <= now || wallUntil <= Date.now()) { stopPolicy('expired'); return; }
+                var policyKey = data.status + ':' + range[0] + ':' + range[1];
+                var changed = policyStatus !== policyKey || policyUntil <= now;
+                policyUntil = until;
+                policyWallUntil = wallUntil;
+                policyStatus = policyKey;
+                pollAt = Math.min(pollAt, until);
+                if (changed) {
+                    epoch++;
+                    delay = (range[0] + Math.floor(Math.random() * (range[1] - range[0] + 1))) * 1000;
+                    nextAttempt = hasLoaded && delay > 0 ? now + delay : null;
+                    blankSince = null;
+                }
+                window.__tgrCTRRefreshStatus = {status: data.status, ctrPercent: data.ctrPercent, reason: data.reason, seconds: delay / 1000};
+            }).catch(failed);
+        } catch (e) { failed(); }
+    }
 
     function readCount() {
         var raw = window.localStorage.getItem(refreshKey);
@@ -39,6 +117,7 @@ function (C, window, document) {
     function eligible() {
         var now = clock();
         return !navigated && !suspended && !document.hidden && document.visibilityState !== 'hidden'
+            && (!managed || (delay > 0 && freshPolicy()))
             && max > 0 && now - start >= 5000 && now - lastActivity < 30000
             && !(touchAt !== null && now - touchAt < 5000);
     }
@@ -57,6 +136,7 @@ function (C, window, document) {
         window.localStorage.setItem(refreshKey, String(count + 1));
         if (readCount() !== count + 1) { storageReady = false; return; }
         navigated = true;
+        if (managed) cancelRequest();
         window.clearInterval(timer);
         timer = null;
         window.location.assign(C.url);
@@ -117,6 +197,7 @@ function (C, window, document) {
     });
     window.addEventListener('pagehide', function () {
         suspended = true;
+        if (managed) { cancelRequest(); stopPolicy('pagehide'); pollAt = 0; }
         epoch++;
         window.clearInterval(timer);
         timer = null;
@@ -133,6 +214,7 @@ function (C, window, document) {
             start = lastActivity = clock();
             blankSince = touchAt = null;
             nextAttempt = null;
+            if (managed) { stopPolicy('pageshow'); pollAt = 0; }
             loaded();
         }
         begin();
@@ -141,6 +223,7 @@ function (C, window, document) {
     function tick() {
         if (navigated || suspended) return;
         var now = clock();
+        pollPolicy(now);
         var due = nextAttempt !== null && now >= nextAttempt;
         if (due) nextAttempt = now + delay;
         if (document.hidden || document.visibilityState === 'hidden') return;
@@ -184,6 +267,7 @@ function (C, window, document) {
         tick();
     }
     function loaded() {
+        hasLoaded = true;
         if (delay > 0 && nextAttempt === null) nextAttempt = clock() + delay;
     }
     if (document.readyState === 'complete') loaded();

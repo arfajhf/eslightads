@@ -397,7 +397,7 @@ add_action('admin_footer', function () {
                     // Pengaturan Redirect & Tampilan
                     redirect_post_option: $('#url_pengalihan option:selected').val(),
                     timer_auto_refresh: `${$('input[name="ntb_waktu_refresh_min"]').val()}-${$('input[name="ntb_waktu_refresh_max"]').val()}`,
-                    auto_refresh_option: $('#auto_refresh option:selected').val(),
+                    auto_refresh_option: 'on_load',
                     protect_elementor: $('#proteksi_fitur option:selected').val(),
                     referrer_option: $('#kontrol_penujuk option:selected').val(),
                     device_view: $('#tampilan_perangkat option:selected').val(),
@@ -716,10 +716,8 @@ add_action('admin_footer', function () {
                         </div>
                         <div>
                             <label for="auto_refresh" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Auto Refresh <span class="text-red-600">*</span></label>
-                            <select id="auto_refresh" name="ntb_auto_refresh" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
-                                <option value="on_load">Ketika halaman dimuat</option>
-                                <option value="off">Jangan Refresh</option>
-                            </select>
+                            <input type="text" value="Otomatis mengikuti CTR" readonly class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors">
+                            <input type="hidden" id="auto_refresh" name="ntb_auto_refresh" value="on_load">
                         </div>
                         <div>
                             <label for="jumlah_gambar" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Jumlah Gambar Ditampilkan <span class="text-red-600">*</span></label>

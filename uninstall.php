@@ -51,5 +51,9 @@ foreach ($cpt_posts as $post) {
 
 // Bersihkan semua jadwal cron yang tersisa.
 wp_clear_scheduled_hook('tigerroi_auto_post_event');
+wp_unschedule_hook('tigerroi_ctr_sync_event');
+wp_unschedule_hook('tigerroi_ctr_sync_batch');
+delete_option('tigerroi_ctr_sync_cursor');
+delete_option('tigerroi_ctr_sync_worker');
 
 ?>

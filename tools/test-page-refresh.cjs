@@ -6,7 +6,7 @@ const source = '(' + fs.readFileSync(path.join(__dirname, '../assets/js/page-ref
 let checks = 0;
 function test(name, run) { run(); checks++; console.log('PASS: ' + name); }
 const lockManagers = new WeakMap();
-function fixture(config = {}, hidden = false, loading = false, storage = new Map()) {
+function fixture(config = {}, hidden = false, loading = false, storage = new Map(), environment = {}) {
     const slug = config.slug || 'landing';
     if (config.count !== undefined) storage.set('refresh_count_' + slug, String(config.count));
     const f = { now: 0, slots: [], navigations: [], intervals: new Map(), events: {}, docEvents: {} };
@@ -27,6 +27,7 @@ function fixture(config = {}, hidden = false, loading = false, storage = new Map
         addEventListener: (name, fn) => on(f.events, name, fn),
         setInterval: fn => { const id = f.intervals.size + 1; f.intervals.set(id, fn); return id; },
         clearInterval: id => f.intervals.delete(id),
+        ...environment,
     };
     const document = {
         hidden, visibilityState: hidden ? 'hidden' : 'visible', readyState: loading ? 'loading' : 'complete',
@@ -34,7 +35,7 @@ function fixture(config = {}, hidden = false, loading = false, storage = new Map
         addEventListener: (name, fn) => on(f.docEvents, name, fn),
     };
     f.storage = storage;
-    f.context = vm.createContext({ window, document, config: { url: 'https://local.test/landing?auto_refresh=1', delayMs: 10000, blankMs: 0, max: 3, slug, hideBlank: false, ...config } });
+    f.context = vm.createContext({ window, document, Date: {now: () => f.wallNow === undefined ? f.now : f.wallNow}, config: { url: 'https://local.test/landing?auto_refresh=1', delayMs: 10000, blankMs: 0, max: 3, slug, hideBlank: false, ...config } });
     vm.runInContext(source, f.context);
     f.tick = time => { f.now = time; [...f.intervals.values()].forEach(fn => fn()); };
     f.fire = (name, event) => (f.events[name] || []).forEach(fn => fn(event));
@@ -238,3 +239,5 @@ test('without any cross-tab lock mechanism refresh fails closed', () => {
     f.tick(10000);assert.equal(f.navigations.length,0);assert.equal(f.context.window.__tgrPageRefreshPending(),false);
 });
 console.log(`${checks} page-refresh scenarios passed`);
+
+module.exports = {fixture, slot};

@@ -86,6 +86,7 @@ class TigerROI_Main {
         require_once TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-api.php';
         require_once TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-updater.php';
         require_once TIGERROI_PLUGIN_DIR . 'includes/core/class-tigerroi-ajax.php';
+        require_once TIGERROI_PLUGIN_DIR . 'includes/features/class-tigerroi-ctr-refresh.php';
 
         // Features (fitur-fitur)
         require_once TIGERROI_PLUGIN_DIR . 'includes/features/class-tigerroi-assets.php';
@@ -115,6 +116,7 @@ class TigerROI_Main {
 
     private function initialize_features() {
         new TigerROI_API();
+        new TigerROI_CTR_Refresh();
         new TigerROI_Updater();
         new TigerROI_Ajax();
         new TigerROI_Assets();

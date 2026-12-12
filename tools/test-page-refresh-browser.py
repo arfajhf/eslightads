@@ -15,7 +15,7 @@ class Handler(BaseHTTPRequestHandler):
   if self.path.startswith('/child'):
    fallback="Object.defineProperty(navigator,'locks',{value:undefined});" if 'idb=1' in self.path else ''
    target='/child?auto_refresh=1'+('&idb=1' if fallback else '')
-   content='<html><body>child<script>'+fallback+'('+engine+')('+json.dumps({'url':target,'slug':'browser-test','max':3,'delayMs':5000,'blankMs':0,'hideBlank':False})+',window,document);</script></body></html>'
+   content='<html><body>child<script>setInterval(()=>window.dispatchEvent(new Event("scroll")),1000);'+fallback+'('+engine+')('+json.dumps({'url':target,'slug':'browser-test','max':3,'delayMs':5000,'blankMs':0,'hideBlank':False})+',window,document);</script></body></html>'
   elif self.path.startswith('/favicon'):
    content=''
   else:
@@ -28,7 +28,7 @@ try:
  for fallback in [False,True]:
   requests.clear()
   with tempfile.TemporaryDirectory(prefix='eslightads-browser-') as profile:
-   args=['google-chrome','--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--dump-dom','--virtual-time-budget=16000',f'http://127.0.0.1:{server.server_port}/'+('?idb=1' if fallback else '')]
+   args=['google-chrome','--headless','--no-sandbox','--disable-gpu','--disable-background-networking','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--dump-dom','--virtual-time-budget=60000',f'http://127.0.0.1:{server.server_port}/'+('?idb=1' if fallback else '')]
    result=subprocess.run(args,capture_output=True,text=True,timeout=35)
    navs=sum('auto_refresh=1' in p for p in requests)
    marker=re.search(r'<pre id="result">(.*?)</pre>',result.stdout)

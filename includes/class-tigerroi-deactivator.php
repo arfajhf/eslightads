@@ -19,6 +19,10 @@ class TigerROI_Deactivator {
      */
     public static function deactivate() {
         global $wpdb;
+        wp_unschedule_hook('tigerroi_ctr_sync_event');
+        wp_unschedule_hook('tigerroi_ctr_sync_batch');
+        delete_option('tigerroi_ctr_sync_cursor');
+        delete_option('tigerroi_ctr_sync_worker');
         
         $table_names = array(
             $wpdb->prefix . TIGERROI_DB_PREFIX . 'ads_settings',

@@ -5,6 +5,12 @@ define('TIGERROI_PLUGIN_DIR', dirname(__DIR__) . '/');
 define('TIGERROI_PLUGIN_URL', 'https://local.test/plugin/');
 define('TIGERROI_TEST_MODE_KEY', 'audit');
 function home_url() { return 'https://local.test'; }
+function get_option($key, $default = []) { return $GLOBALS['ctr_test_options'] ?? $default; }
+function wp_parse_url($url, $component = -1) { return parse_url($url, $component); }
+function wp_salt($scheme) { return 'test-only'; }
+function rest_url($path) { return 'https://local.test/wp-json/' . $path; }
+function add_query_arg($args, $url) { return $url . '?' . http_build_query($args); }
+require TIGERROI_PLUGIN_DIR . 'includes/features/class-tigerroi-ctr-refresh.php';
 function wp_json_encode($value, $flags = 0) { return json_encode($value, $flags); }
 function esc_url($value) { return $value; }
 function esc_js($value) { return addslashes($value); }
@@ -102,10 +108,11 @@ if (isset($argv[1])) {
     }, $manager, 'TigerROI_Landing_Manager');
     property('global_settings', ['home_url' => 'https://local.test', 'refresh_blank' => 3, 'hide_element_blank_ads' => 1]);
     TigerROI_Helpers::$options['video_randpos_enabled'] = false;
-    foreach (['on_load', 'off', 'logs_off'] as $mode) {
+    foreach (['on_load', 'off', 'logs_off', 'ctr'] as $mode) {
         property('save_log', $mode !== 'logs_off');
+        $GLOBALS['ctr_test_options'] = ['ctr_refresh_enabled' => $mode === 'ctr' ? '1' : '0'];
         property('landing_settings', [
-            'auto_refresh_option' => $mode === 'logs_off' ? 'on_load' : $mode,
+            'auto_refresh_option' => in_array($mode, ['logs_off', 'ctr']) ? 'on_load' : $mode,
             'timer_auto_refresh' => '10-20', 'max_refresh' => 3,
             'description_option' => 'manual', 'description' => '',
             'is_skeleton_preserved' => 0, 'timer_auto_pause_video' => '0-0',
@@ -114,6 +121,7 @@ if (isset($argv[1])) {
         $html = $render();
         check("{$mode}: real footer emits controller", strpos($html, '__tgrPageRefresh') !== false);
         file_put_contents($argv[1] . '/' . $mode . '.html', $html);
+        if ($mode === 'ctr') check('automatic CTR renders local signed polling URL', strpos(str_replace('\\/', '/', $html), 'wp-json/tigerroi/v1/ctr-refresh?slug=landing') !== false);
     }
 }
 echo "{$checks} PHP refresh scenarios passed\n";

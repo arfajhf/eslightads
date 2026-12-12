@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="id">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Simulator Auto Refresh CTR • Offline</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#0b1020;color:#edf2fa}*{box-sizing:border-box}body{max-width:1050px;margin:auto;padding:32px 22px}h1{font-size:30px;line-height:1.2;margin:10px 0}h2{font-size:18px;margin:0 0 14px}p{color:#b9c7dd}.tag{color:#8de3cb;text-transform:uppercase;letter-spacing:.1em;font-size:12px;font-weight:700}.panel{background:#141e33;border:1px solid #2a3a55;padding:24px;border-radius:16px;margin:20px 0}.grid{display:grid;grid-template-columns:1fr 1fr;gap:22px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:16px}label{display:block;color:#c9d6e9;font-size:14px}select,input,button{font:inherit;border-radius:8px;padding:10px;border:1px solid #415775;background:#0d1729;color:#fff}select,input[type=number]{width:100%;margin:7px 0}button{cursor:pointer;background:#2860dc;font-weight:600}button.secondary{background:#1d2d48}button:hover{filter:brightness(1.15)}button:disabled{opacity:.5;cursor:default}.buttons{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.metric{background:#0d1729;border-radius:10px;padding:14px}.metric small{display:block;color:#a6bbd7}.metric strong{font-size:25px}.hint{font-size:13px}.notice{border-left:3px solid #61cdb0;padding-left:14px}#log{white-space:pre-wrap;overflow:auto;height:260px;background:#0a1220;border-radius:10px;padding:14px;font:12px/1.7 ui-monospace,monospace;color:#d6e5ff}#error{color:#ffbdad}table{border-collapse:collapse;width:100%;font-size:14px}td,th{text-align:left;border-bottom:1px solid #2a3a55;padding:9px}code{overflow-wrap:anywhere}input[type=checkbox]{width:16px;height:16px;vertical-align:middle;margin-right:6px}@media(max-width:720px){.grid,.fields{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}body{padding:22px 14px}}
+</style>
+<body>
+<div class="tag">Local lab • tanpa WordPress</div>
+<h1>Coba alur CTR sebelum ke situs aktif.</h1>
+<p>File ini berjalan offline. Tidak memanggil API asli, tidak memuat iklan, dan tidak me-reload situs. Keputusan refresh dicatat sebagai simulasi.</p>
+<div class="notice hint">Menggunakan kode pengendali auto refresh produksi yang sama. API, penyimpanan counter, dan koordinasi lock ditiru di memori; ini bukan pengujian WordPress, koneksi dashboard, atau iklan sebenarnya.</div>
+<div class="grid">
+<section class="panel">
+<h2>Atur skenario</h2>
+<div class="fields">
+<label>Status API tiruan<select id="scenario"><option value="safe">Safe — 0 / nonaktif</option><option value="warning">Warning — 0 / nonaktif</option><option value="emergency">Emergency ≥11% — 15–17 detik</option><option value="emergency_below">Emergency &lt;9% — 0 / nonaktif</option><option value="emergency_low">Emergency 9%–&lt;11% — 25–30 detik</option><option value="insufficient">Impresi belum cukup</option><option value="stale">Data kedaluwarsa</option><option value="mismatch">Identitas LP salah</option><option value="failure">API gagal / koneksi putus</option></select></label>
+<label>Kecepatan waktu<select id="speed"><option value="1">1× — waktu sebenarnya</option><option value="10">10× — 10 menit jadi 1 menit</option><option value="60" selected>60× — 10 menit jadi 10 detik</option></select></label>
+<label>Batas refresh<input id="cap" type="number" min="0" max="100" step="1" value="2"></label>
+<label><span>Pengunjung simulasi</span><br><input id="activity" type="checkbox" checked>Aktif otomatis</label>
+</div>
+<label><input id="blank" type="checkbox">Tambahkan slot kosong tiruan (tetap tidak boleh melewati kontrol CTR)</label>
+<div class="buttons"><button id="start">Mulai / muat ulang LP tiruan</button><button id="stop" class="secondary">Hentikan</button><button id="advance" class="secondary">Majukan 10 menit</button><button id="reset" class="secondary">Reset counter</button></div>
+<p class="hint">Ganti status ketika tes berjalan, lalu tunggu pengambilan berikutnya atau klik “Majukan 10 menit”. Mengganti pilihan status tidak langsung mengubah timer yang masih memakai data valid.</p>
+<p class="hint">“Mulai” mempertahankan counter. “Reset counter” mengulang tes dari nol. Muat ulang file akan menghapus semua data simulasi.</p>
+<p id="error" role="alert"></p>
+</section>
+<section class="panel">
+<h2>Hasil langsung</h2>
+<div class="metrics">
+<div class="metric"><small>Keputusan</small><strong id="status">—</strong></div>
+<div class="metric"><small>Interval virtual</small><strong id="delay">0 dtk</strong></div>
+<div class="metric"><small>Refresh simulasi</small><strong id="count">0 / 2</strong></div>
+<div class="metric"><small>Panggilan API tiruan</small><strong id="polls">0</strong></div>
+<div class="metric"><small>Waktu virtual</small><strong id="elapsed">0 dtk</strong></div>
+<div class="metric"><small>Ambil status berikutnya</small><strong id="next">—</strong></div>
+</div>
+<p id="reason" class="hint" aria-live="polite">Belum dimulai.</p>
+<div class="display-ads-container"><div class="display-ads"><ins class="adsbygoogle" data-ad-status="unfilled"></ins></div></div>
+</section>
+</div>
+<section class="panel"><h2>Log simulasi</h2><pre id="log" aria-live="off"></pre></section>
+<section class="panel"><h2>Cara membaca hasil</h2><table><thead><tr><th>Skenario</th><th>Hasil yang diharapkan</th></tr></thead><tbody><tr><td>Safe / warning / CTR &lt;9% / data bermasalah</td><td>Counter tidak bertambah.</td></tr><tr><td>Emergency</td><td>Refresh sesuai interval, berhenti saat batas tercapai.</td></tr><tr><td>Safe → emergency</td><td>Setelah status baru diambil, mulai interval penuh sesuai CTR.</td></tr><tr><td>Emergency → safe</td><td>Setelah status baru diambil, batalkan timer refresh.</td></tr><tr><td>Pengunjung tidak aktif</td><td>Setelah idle 30 detik virtual, refresh ditahan sampai ada aktivitas.</td></tr></tbody></table><p class="hint">Lolos simulator belum menjamin integrasi WordPress bebas bug. Tahap berikutnya adalah WordPress staging/clone dengan database terpisah sebelum dipasang ke subdomain aktif.</p><p class="hint">SHA256 sumber pengendali: <code>__SOURCE_HASH__</code></p></section>
+<script>
+'use strict';
+const runController = (__CONTROLLER_SOURCE__);
+const $ = id => document.getElementById(id);
+const memory = new Map();
+let adapter=null, cleanups=[], intervals=[], generation=0, logLines=[], requests=0, nextPoll=0, lastStatus='', running=false;
+let virtualBase=0, realBase=performance.now(), multiplier=60;
+const virtualNow = () => virtualBase + (performance.now()-realBase)*multiplier;
+function log(message){logLines.push('['+(virtualNow()/1000).toFixed(1)+'s] '+message);logLines=logLines.slice(-150);$('log').textContent=logLines.join('\n');$('log').scrollTop=$('log').scrollHeight;}
+function stop(){generation++;running=false;if(adapter){const callbacks=adapter.__listeners.pagehide||[];callbacks.forEach(fn=>fn({}));}cleanups.forEach(fn=>fn());cleanups=[];intervals.forEach(clearInterval);intervals=[];adapter=null;}
+function mount(){
+    stop(); running=true; lastStatus=''; const mine=generation;
+    const speed=Number($('speed').value); virtualBase=virtualNow();realBase=performance.now();multiplier=speed;
+    const cap=Math.max(0,Math.min(100,Math.floor(Number($('cap').value)||0)));$('cap').value=cap;
+    const listeners={};
+    adapter={
+        __listeners:listeners,
+        navigator:{locks:{request:(key,options,fn)=>Promise.resolve(fn({name:key}))}},
+        localStorage:{getItem:key=>memory.get(key)??null,setItem:(key,value)=>memory.set(key,value),removeItem:key=>memory.delete(key)},
+        performance:{now:virtualNow},
+        location:{assign:()=>{if(mine!==generation)return;log('REFRESH SIMULASI — counter '+(memory.get('refresh_count_offline-lab')||'0')+'/'+cap);render();setTimeout(()=>{if(mine===generation)mount();},0);}},
+        addEventListener:(name,fn,options)=>{(listeners[name]||=[]).push(fn);window.addEventListener(name,fn,options);cleanups.push(()=>window.removeEventListener(name,fn,options));},
+        setInterval:(fn,ms)=>{const id=setInterval(fn,Math.max(4,ms/multiplier));intervals.push(id);return id;},
+        clearInterval:id=>{clearInterval(id);},
+        fetch:()=>{
+            requests++;nextPoll=virtualNow()+600000; const scenario=$('scenario').value;
+            log('API TIRUAN #'+requests+' → '+scenario);
+            if(scenario==='failure'){nextPoll=virtualNow()+60000;return Promise.reject(new Error('simulated network failure'));}
+            const ranges={safe:[0,0],warning:[0,0],emergency:[15,17],emergency_low:[25,30],emergency_below:[0,0],insufficient:[0,0]};
+            const range=ranges[scenario]||[0,0],valid=!!ranges[scenario];
+            const status=['emergency_low','emergency_below'].includes(scenario)?'emergency':scenario;
+            const ctr=scenario==='emergency_below'?8.99:scenario==='emergency_low'?9:scenario==='emergency'?12:scenario==='warning'?7:4;
+            if(!valid)nextPoll=virtualNow()+60000;
+            return Promise.resolve({ok:true,json:()=>Promise.resolve({status:valid?status:'unavailable',ctrPercent:ctr,reason:scenario==='stale'?'stale_data':scenario==='mismatch'?'identity_mismatch':scenario==='insufficient'?'min_impressions':'ok',minSeconds:range[0],maxSeconds:range[1],validForSeconds:valid?600:0,pollAfterSeconds:valid?600:60})});
+        }
+    };
+    const activity=setInterval(()=>{if($('activity').checked&&(listeners.scroll||[]).length)(listeners.scroll||[]).forEach(fn=>fn({}));},Math.max(4,1000/multiplier));intervals.push(activity);
+    const doc={get readyState(){return document.readyState;},get hidden(){return document.hidden;},get visibilityState(){return document.visibilityState;},addEventListener:(name,fn)=>{document.addEventListener(name,fn);cleanups.push(()=>document.removeEventListener(name,fn));},querySelectorAll:()=> $('blank').checked?document.querySelectorAll('.display-ads-container ins.adsbygoogle'):[]};
+    runController({url:'offline-simulation',delayMs:10000,blankMs:1000,max:cap,slug:'offline-lab',hideBlank:false,ctr:{url:'mock-only'}},adapter,doc);
+    log('LP tiruan dimuat; counter tetap '+(memory.get('refresh_count_offline-lab')||'0')+'/'+cap+'.');
+    render();
+}
+function render(){
+    const s=adapter&&adapter.__tgrCTRRefreshStatus;
+    $('status').textContent=s?s.status:(running?'menunggu':'berhenti');$('delay').textContent=(s?s.seconds:0)+' dtk';
+    $('count').textContent=(memory.get('refresh_count_offline-lab')||'0')+' / '+$('cap').value;
+    $('polls').textContent=requests;$('elapsed').textContent=Math.floor(virtualNow()/1000)+' dtk';
+    $('next').textContent=running?Math.max(0,Math.ceil((nextPoll-virtualNow())/1000))+' dtk':'—';
+    $('reason').textContent=s?'Alasan: '+s.reason+'. Timer mengikuti aktivitas, visibility, dan batas refresh.':running?'Menunggu keputusan API tiruan.':'Simulasi dihentikan.';
+    if(s&&s.status+':'+s.seconds!==lastStatus){lastStatus=s.status+':'+s.seconds;log('Keputusan '+s.status+' — interval '+s.seconds+' detik.');}
+    $('stop').disabled=!running;$('advance').disabled=!running;
+}
+$('start').onclick=mount;$('stop').onclick=()=>{stop();log('Dihentikan.');render();};
+$('advance').onclick=()=>{virtualBase+=600000;log('Waktu dimajukan 10 menit; status diambil pada tick berikutnya.');render();};
+$('reset').onclick=()=>{stop();memory.clear();requests=0;virtualBase=0;realBase=performance.now();logLines=[];log('Counter simulasi direset.');mount();};
+$('scenario').onchange=()=>log('Pilihan API berubah menjadi '+$('scenario').value+'; diterapkan saat pengambilan berikutnya.');
+window.addEventListener('error',event=>{$('error').textContent=event.message;});
+setInterval(render,100);
+window.addEventListener('load',()=>{const scenario=new URLSearchParams(location.search).get('scenario');if([...$('scenario').options].some(o=>o.value===scenario))$('scenario').value=scenario;mount();});
+</script>
+</body></html>
