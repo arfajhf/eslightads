@@ -30,7 +30,7 @@ Pada **Plugins → Installed Plugins**, aktifkan **Enable auto-updates** untuk e
 
 Integrasi ini tidak memaksa auto-update semua plugin, tidak memanggil deactivator secara manual, dan tidak mengubah pengaturan CTR/lisensi sebagai bagian dari proses cek update. Mekanisme instalasi dan jadwal auto-update tetap milik WordPress, termasuk kebutuhan WP-Cron/pemicu hosting.
 
-## Status verifikasi
+## Status verifikasi akun
 
 Repo sudah public dan Release v1.0.6 beserta asset distribusi dikonfirmasi secara read-only.
 Tes lokal menggunakan pemilihan Release/asset PUC yang asli dengan respons GitHub tiruan. Build distribusi diverifikasi di salinan Git sementara, termasuk dependency dan updater hasil obfuscation.
