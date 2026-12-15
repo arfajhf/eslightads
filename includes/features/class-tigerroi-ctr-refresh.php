@@ -57,9 +57,19 @@ class TigerROI_CTR_Refresh {
             foreach (array_slice($rows, 0, self::BATCH_SIZE) as $row) {
                 wp_cache_delete(self::WORKER_LOCK, 'options');
                 if (get_option(self::WORKER_LOCK, '') !== $owner) return;
-                $cursor = (int) $row['id'];
                 $slug = $row['slug'] ?? null;
-                if (is_string($slug) && $slug !== '' && strlen($slug) <= 200) self::decision($slug, true);
+                if (is_string($slug) && $slug !== '' && strlen($slug) <= 200) {
+                    $result = self::decision($slug, true);
+                    if (($result['reason'] ?? '') === 'checking') {
+                        // Keep this LP unprocessed and retry after the short HTTP lease.
+                        wp_cache_delete(self::WORKER_LOCK, 'options');
+                        if (get_option(self::WORKER_LOCK, '') !== $owner) return;
+                        update_option(self::CURSOR_OPTION, $cursor, false);
+                        if (!wp_next_scheduled(self::BATCH_HOOK)) wp_schedule_single_event(time() + 5, self::BATCH_HOOK);
+                        return;
+                    }
+                }
+                $cursor = (int) $row['id'];
             }
             // Deactivation or another lease owner must not resurrect a continuation.
             wp_cache_delete(self::WORKER_LOCK, 'options');
@@ -133,7 +143,7 @@ class TigerROI_CTR_Refresh {
         $settings = self::settings();
         $interval = $settings['check_seconds'];
         $host = self::host();
-        $key = 'tgr_ctr_' . md5($settings['url'] . "\n" . $host . "\n" . $slug . "\n" . $interval . "\nctr-auto-v4");
+        $key = 'tgr_ctr_' . md5($settings['url'] . "\n" . $host . "\n" . $slug . "\n" . $interval . "\nctr-auto-v5");
         $now = time();
         $cached = get_transient($key);
         if (!$force && is_array($cached) && ($cached['until'] ?? 0) > $now && ($cached['refreshAt'] ?? 0) > $now) return self::public_decision($cached, $now);
@@ -202,15 +212,9 @@ class TigerROI_CTR_Refresh {
             || $minimum < 1 || floor($minimum) != $minimum || $impressions < 0 || floor($impressions) != $impressions) {
             return self::stopped('invalid_numbers');
         }
-        // Timestamps must carry an explicit timezone; never depend on the web server timezone.
-        foreach (['synced_at', 'cached_until'] as $key) {
-            if (!is_string($data[$key] ?? null) || !preg_match('/T.*(?:Z|[+-]\d{2}:\d{2})$/', $data[$key])) return self::stopped('invalid_time');
-        }
-        $synced = strtotime($data['synced_at']);
-        $cached = strtotime($data['cached_until']);
-        if ($synced === false || $cached === false || $synced > $now + 60 || $cached <= $synced) return self::stopped('invalid_time');
-        $expires = min($cached, $synced + 600, $now + 600);
-        if ($expires <= $now) return self::stopped('stale_data');
+        // Dashboard timestamps are informational. Each successful fetch grants a
+        // policy for one local polling interval, independent of dashboard clocks.
+        $expires = $now + self::CHECK_SECONDS;
         $status = $ctr >= $emergency ? 'emergency' : ($ctr >= $warning ? 'warning' : 'safe');
         if ($impressions < max(self::MIN_IMPRESSIONS, $minimum)) $status = 'insufficient';
         elseif (($data['ctr_status'] ?? null) !== $status) return self::stopped('status_mismatch');

@@ -4,11 +4,11 @@ ob_start();require __DIR__ . '/test-ctr-scheduler.php';ob_end_clean();
 $failures=[];
 // Probe 1: the per-LP HTTP lease exists but its former worker is no longer running.
 reset_scheduler(rows(1));
-$key='tgr_ctr_'.md5(TigerROI_CTR_Refresh::API_URL."\nlocal.test\nlp-1\n600\nctr-auto-v4").'_lock';
+$key='tgr_ctr_'.md5(TigerROI_CTR_Refresh::API_URL."\nlocal.test\nlp-1\n600\nctr-auto-v5").'_lock';
 $GLOBALS['options'][$key]=(time()+15).':stale-owner';
 $cron->run_scheduled_sync();
 if (count($GLOBALS['calls'])===0&&!isset($GLOBALS['events'][TigerROI_CTR_Refresh::BATCH_HOOK])) $failures[]='A skipped checking/locked LP has no retry queued';
-echo json_encode(['probe'=>'LP lease still held','http_calls'=>count($GLOBALS['calls']),'continuation_queued'=>isset($GLOBALS['events'][TigerROI_CTR_Refresh::BATCH_HOOK]),'cursor'=>get_option('tigerroi_ctr_sync_cursor',null),'result'=>'LP was treated as processed although decision returned checking'],JSON_PRETTY_PRINT),"\n";
+echo json_encode(['probe'=>'LP lease still held','http_calls'=>count($GLOBALS['calls']),'continuation_queued'=>isset($GLOBALS['events'][TigerROI_CTR_Refresh::BATCH_HOOK]),'cursor'=>get_option('tigerroi_ctr_sync_cursor',null),'result'=>isset($GLOBALS['events'][TigerROI_CTR_Refresh::BATCH_HOOK])?'Locked LP retained for retry':'Locked LP skipped without retry'],JSON_PRETTY_PRINT),"\n";
 // Probe 2: same production scheduler with an injectable clock, no source edits.
 function ctr_audit_now(){return $GLOBALS['audit_now'];}
 $src=file_get_contents(dirname(__DIR__).'/includes/features/class-tigerroi-ctr-refresh.php');

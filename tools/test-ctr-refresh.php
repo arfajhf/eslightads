@@ -97,14 +97,17 @@ foreach ([['warning_percent', 9], ['emergency_percent', 101], ['min_impressions'
     $d = feed(); $d['thresholds'][$key] = $value;
     check('reject invalid threshold ' . $key, validate($d)['status'] === 'unavailable');
 }
-$d = feed(); $d['synced_at'] = gmdate('Y-m-d\TH:i:s\Z', time() - 601);
-check('stale synced_at rejected despite future cached_until', validate($d)['reason'] === 'stale_data');
-$d = feed(); $d['cached_until'] = gmdate('Y-m-d\TH:i:s\Z', time() - 1);
-check('expired cached_until rejected', validate($d)['reason'] === 'stale_data');
-$d = feed(); $d['synced_at'] = gmdate('Y-m-d\TH:i:s\Z', time() + 120);
-check('future timestamps rejected', validate($d)['reason'] === 'invalid_time');
-$d = feed(); $d['synced_at'] = '2026-12-12 10:00:00';
-check('ambiguous timestamp timezone rejected', validate($d)['reason'] === 'invalid_time');
+foreach ([
+    ['synced_at' => '2020-01-01T00:00:00Z', 'cached_until' => '2020-01-01T00:10:00Z'],
+    ['synced_at' => '2099-01-01T00:00:00Z', 'cached_until' => '2099-01-01T00:10:00Z'],
+    ['synced_at' => 'invalid', 'cached_until' => null],
+] as $timestamps) {
+    $d = array_merge(feed(15.24, 'emergency'), $timestamps);
+    $r = validate($d);
+    check('dashboard timestamps do not block emergency policy', $r['status'] === 'emergency' && $r['minSeconds'] === 15 && $r['validForSeconds'] === 600);
+}
+$d = feed(9.99, 'emergency'); unset($d['synced_at'], $d['cached_until']);
+check('missing dashboard timestamps accepted with local 600-second lifetime', validate($d)['minSeconds'] === 25 && validate($d)['validForSeconds'] === 600);
 reset_feed();
 $service = new TigerROI_CTR_Refresh(); $service->register_routes();
 check('route uses explicit permission callback', $GLOBALS['route'][2]['permission_callback'][1] === 'permission');
@@ -169,7 +172,7 @@ reset_feed(); $GLOBALS['http'] = new WP_Error(); $r = TigerROI_CTR_Refresh::deci
 check('failure retry also uses fixed 600 seconds', $r['validForSeconds'] === 0 && $r['pollAfterSeconds'] === 600);
 $d = feed(); $d['cached_until'] = gmdate('Y-m-d\TH:i:s\Z',time()+7); reset_feed($d);
 $r = TigerROI_CTR_Refresh::decision('landing');
-check('source expiry is respected even before 10-minute interval', $r['validForSeconds'] <= 7 && $r['pollAfterSeconds'] <= 7);
+check('dashboard expiry does not shorten local 10-minute polling', $r['validForSeconds'] === 600 && $r['pollAfterSeconds'] === 600);
 $settings_view = file_get_contents(dirname(__DIR__) . '/admin/views/Settings/plugin_settings.php');
 check('settings view has no configurable CTR form', strpos($settings_view,'ctr_refresh.php') === false && !file_exists(dirname(__DIR__) . '/admin/views/Settings/ctr_refresh.php'));
 function selected($value, $expected) { if ($value === $expected) echo 'selected'; }
