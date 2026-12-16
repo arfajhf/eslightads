@@ -84,6 +84,8 @@ $template->number_images_displayed = (int)($data['number_images_displayed'] ?? 0
 $template->redirect_post_option = sanitize_text_field($data['redirect_post_option'] ?? 'custom');
 $template->timer_auto_refresh = sanitize_text_field($data['timer_auto_refresh'] ?? '0');
 $template->auto_refresh_option = sanitize_text_field($data['auto_refresh_option'] ?? '');
+$template->ctr_threshold_high = floatval($data['ctr_threshold_high'] ?? 9.0);
+$template->ctr_threshold_low = floatval($data['ctr_threshold_low'] ?? 5.0);
 $template->protect_elementor = sanitize_text_field($data['protect_elementor'] ?? '');
 $template->referrer_option = sanitize_text_field($data['referrer_option'] ?? '');
 // ⛔ 'ponsel', not '' and not 'semua'. '' is unrecognised, so isDeviceAllowed() refuses every

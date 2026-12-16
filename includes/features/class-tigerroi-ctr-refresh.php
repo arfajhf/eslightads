@@ -108,6 +108,27 @@ class TigerROI_CTR_Refresh {
         return $result;
     }
 
+    /** Admin list only: one SQL read, with no endpoint call or cache mutation. */
+    public static function saved_snapshots(array $slugs): array {
+        global $wpdb;
+        $host = $_SERVER['HTTP_HOST'] ?? wp_parse_url(home_url(), PHP_URL_HOST) ?? '';
+        $host = strtolower(trim(preg_replace('/:\d+$/', '', $host)));
+        $hashes = [];
+        foreach ($slugs as $slug) {
+            $slug = strtolower(trim((string) $slug));
+            if ($slug !== '') $hashes[] = hash('sha256', $host . "\n" . $slug);
+        }
+        $hashes = array_values(array_unique($hashes));
+        if ($host === '' || !$hashes) return [];
+        $table = $wpdb->prefix . TIGERROI_DB_PREFIX . 'ctr_snapshots';
+        $placeholders = implode(',', array_fill(0, count($hashes), '%s'));
+        $rows = $wpdb->get_results($wpdb->prepare(
+            "SELECT slug, ctr_percent, fetched_at FROM {$table} WHERE identity_hash IN ({$placeholders})", ...$hashes), ARRAY_A);
+        $snapshots = [];
+        foreach (is_array($rows) ? $rows : [] as $row) $snapshots[strtolower(trim($row['slug']))] = $row;
+        return $snapshots;
+    }
+
     public static function manual_range(array $landing): array {
         $parts = explode('-', (string) ($landing['timer_auto_refresh'] ?? '0'));
         $min = (int) $parts[0];

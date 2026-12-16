@@ -92,6 +92,7 @@ include "add_action_landingpage.php"; // Memastikan semua aksi yang diperlukan s
                             <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Judul Pengenal</th>
                             <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Tautan (URL)</th>
                             <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Parameter Kunci</th>
+                            <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">CTR Terakhir</th>
                             <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300 text-center">Status (Aktif)</th>
                             <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300 text-center">Proteksi Bot 40%</th>
                             <th scope="col" class="px-6 py-5 font-bold tracking-wider !text-slate-700 dark:!text-slate-300">Target Layar</th>
@@ -100,6 +101,7 @@ include "add_action_landingpage.php"; // Memastikan semua aksi yang diperlukan s
                     </thead>
                     <tbody class="text-sm bg-white dark:bg-transparent divide-y divide-slate-100 dark:divide-slate-800/50">
                         <?php include "logika_read.php"; // Memuat logika pengambilan data dari database
+                        $ctr_snapshots = TigerROI_CTR_Refresh::saved_snapshots(is_array($data) ? array_column($data, 'slug') : []);
                         if (!empty($data)) {
                             foreach ($data as $row) {
                         ?>
@@ -160,6 +162,19 @@ include "add_action_landingpage.php"; // Memastikan semua aksi yang diperlukan s
                                     </div>
                                 </td>
                                 
+                                <?php $ctr_snapshot = $ctr_snapshots[strtolower(trim((string) ($row['slug'] ?? '')))] ?? null; ?>
+                                <td class="px-6 py-5 whitespace-nowrap" data-order="<?php echo esc_attr($ctr_snapshot !== null ? (float) $ctr_snapshot['ctr_percent'] : -1); ?>">
+                                    <?php if ($ctr_snapshot !== null) : ?>
+                                        <span class="font-bold !text-slate-800 dark:!text-slate-200"><?php echo esc_html(number_format_i18n((float) $ctr_snapshot['ctr_percent'], 2)); ?>%</span>
+                                        <div class="text-[11px] !text-slate-500 dark:!text-slate-400" title="Angka terakhir yang tersimpan di database">
+                                            <?php echo esc_html((time() - (int) $ctr_snapshot['fetched_at'] >= TigerROI_CTR_Refresh::CHECK_SECONDS ? 'Data lama · ' : 'Snapshot · ') . wp_date('d/m H:i', (int) $ctr_snapshot['fetched_at'])); ?>
+                                        </div>
+                                    <?php else : ?>
+                                        <span class="!text-slate-500 dark:!text-slate-400">—</span>
+                                        <div class="text-[11px] !text-slate-500 dark:!text-slate-400">Belum ada data</div>
+                                    <?php endif; ?>
+                                </td>
+
                                 <td class="px-6 py-5 text-center">
                                     <label class="ntb-switch inline-flex items-center cursor-pointer" data-id="<?php echo $row['id'] ?? ''; ?>" title="Matikan untuk mode non-aktif">
                                         <input type="checkbox" class="ntb-status-toggle sr-only peer" <?php checked(($row['status'] ?? '0'), '1'); ?>>

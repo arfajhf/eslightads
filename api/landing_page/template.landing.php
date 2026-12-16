@@ -235,8 +235,8 @@ class Template
     public $redirect_post_option;
     public $timer_auto_refresh;
     public $auto_refresh_option;
-    public $ctr_threshold_high;
-    public $ctr_threshold_low;
+    public $ctr_threshold_high = 9.0;
+    public $ctr_threshold_low = 5.0;
     public $protect_elementor;
     public $referrer_option;
     public $device_view;

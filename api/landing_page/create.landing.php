@@ -132,6 +132,8 @@ $template->post_urls = $data->post_urls ?? '';
 $template->redirect_post_option = $data->redirect_post_option ?? 'custom';
 $template->timer_auto_refresh = $data->timer_auto_refresh ?? '0';
 $template->auto_refresh_option = $data->auto_refresh_option ?? '';
+$template->ctr_threshold_high = floatval($data->ctr_threshold_high ?? 9.0);
+$template->ctr_threshold_low = floatval($data->ctr_threshold_low ?? 5.0);
 $template->protect_elementor = $data->protect_elementor ?? '';
 $template->referrer_option = $data->referrer_option ?? '';
 // ⛔ 'ponsel', not '' and not 'semua'. '' is unrecognised, so isDeviceAllowed() refuses every
