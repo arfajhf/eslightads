@@ -69,7 +69,7 @@ function (C, window, document) {
                 pollAt = now + Math.max(1, Math.min(600, data.pollAfterSeconds)) * 1000;
                 var validCTR = typeof data.ctrPercent === 'number' && isFinite(data.ctrPercent)
                     && data.ctrPercent >= 0 && data.ctrPercent <= 100;
-                var range = validCTR && data.status === 'emergency' ? (Math.floor(data.ctrPercent) >= 11 ? [15, 17] : Math.floor(data.ctrPercent) >= 9 ? [25, 30] : [0, 0])
+                var range = validCTR && data.status === 'emergency' ? (Math.floor(data.ctrPercent) >= 9 ? [10, 14] : [0, 0])
                     : validCTR && ['safe', 'warning', 'insufficient'].indexOf(data.status) >= 0 ? [0, 0] : null;
                 if (!range || data.minSeconds !== range[0] || data.maxSeconds !== range[1]
                     || typeof data.validForSeconds !== 'number' || !isFinite(data.validForSeconds)

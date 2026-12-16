@@ -29,13 +29,13 @@ with tempfile.TemporaryDirectory(prefix='eslightads-package-') as tmp:
         assert z.testzip() is None
         assert len(z.namelist())==len(files)
         for name in files:assert z.read('tigerroi/'+name)==(root/name).read_bytes(),name
-        assert b'ctr-refresh-status.php' in z.read('tigerroi/admin/views/LandingPage/tigerroi-edit-landing.php')
-        assert b'id="ctr-refresh-slider"' in z.read('tigerroi/admin/views/LandingPage/tigerroi-edit-landing.php')
+        assert b'ntb_ctr_threshold_high' in z.read('tigerroi/admin/views/LandingPage/tigerroi-edit-landing.php')
+        assert b'TGR_REFRESH_MARK' in z.read('tigerroi/templates/includes/footer-script.php')
         assert 'tigerroi/admin/views/Settings/ctr_refresh.php' not in z.namelist()
-        assert b'https://dash.eslightads.id/api/public/ctr-today' in z.read('tigerroi/includes/features/class-tigerroi-ctr-refresh.php')
-        assert b'tigerroi_ctr_sync_event' in z.read('tigerroi/includes/features/class-tigerroi-ctr-refresh.php')
+        assert b'https://devdash.eslightads.id/api/public/ctr-today' in z.read('tigerroi/includes/features/class-tigerroi-ctr-refresh.php')
+        assert b'CHECK_SECONDS = 300' in z.read('tigerroi/includes/features/class-tigerroi-ctr-refresh.php')
         assert b'wp_unschedule_hook' in z.read('tigerroi/includes/class-tigerroi-deactivator.php')
-        assert b"'refreshAt' => $refresh_at" in z.read('tigerroi/includes/features/class-tigerroi-ctr-refresh.php')
+        assert b'ctr_snapshots' in z.read('tigerroi/includes/core/class-tigerroi-schema.php')
         assert not any('replica' in n or 'SIMULATOR' in n for n in z.namelist())
     dest.write_bytes(built.read_bytes())
 Path(str(dest)+'.sha256').write_text(hashlib.sha256(dest.read_bytes()).hexdigest()+'  '+dest.name+'\n')

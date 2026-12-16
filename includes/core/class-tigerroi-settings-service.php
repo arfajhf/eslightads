@@ -506,6 +506,8 @@ class TigerROI_Settings_Service
         'redirect_post_option',
         'timer_auto_refresh',
         'auto_refresh_option',
+        'ctr_threshold_high',
+        'ctr_threshold_low',
         'protect_elementor',
         'referrer_option',
         'device_view',
@@ -619,7 +621,9 @@ class TigerROI_Settings_Service
             'cloaking_url' => '',
             'referrer_option' => 'off',
             'device_view' => 'ponsel',
-            'auto_refresh_option' => 'on_load',
+            'auto_refresh_option' => 'auto_safe_ctr',
+            'ctr_threshold_high' => 9.0,
+            'ctr_threshold_low' => 5.0,
             'protect_elementor' => 'off',
             'videos_floating_option' => 'on',
             'timer_auto_pause_video' => '10-30',
@@ -778,6 +782,8 @@ class TigerROI_Settings_Service
         $template->redirect_post_option = sanitize_text_field((string) ($data['redirect_post_option'] ?? 'custom'));
         $template->timer_auto_refresh = sanitize_text_field((string) ($data['timer_auto_refresh'] ?? '0'));
         $template->auto_refresh_option = sanitize_text_field((string) ($data['auto_refresh_option'] ?? ''));
+        $template->ctr_threshold_high = floatval($data['ctr_threshold_high'] ?? 9.0);
+        $template->ctr_threshold_low = floatval($data['ctr_threshold_low'] ?? 5.0);
         $template->protect_elementor = sanitize_text_field((string) ($data['protect_elementor'] ?? ''));
         $template->referrer_option = sanitize_text_field((string) ($data['referrer_option'] ?? ''));
         $template->device_view = sanitize_text_field((string) ($data['device_view'] ?? 'ponsel'));

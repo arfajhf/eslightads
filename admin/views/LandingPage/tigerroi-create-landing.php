@@ -295,6 +295,7 @@ add_action('admin_footer', function () {
             $('#ntb-nos-btn').on('click', function(e) {
                 e.preventDefault();
 
+                $('#auto_refresh').val('auto_safe_ctr').trigger('change');
                 // Set Rentang Waktu Refresh Otomatis to 16-20
                 $('input[name="ntb_waktu_refresh_max"]').val(20).trigger('change');
                 $('input[name="ntb_waktu_refresh_min"]').val(16).trigger('change');
@@ -397,7 +398,9 @@ add_action('admin_footer', function () {
                     // Pengaturan Redirect & Tampilan
                     redirect_post_option: $('#url_pengalihan option:selected').val(),
                     timer_auto_refresh: `${$('input[name="ntb_waktu_refresh_min"]').val()}-${$('input[name="ntb_waktu_refresh_max"]').val()}`,
-                    auto_refresh_option: 'on_load',
+                    auto_refresh_option: $('#auto_refresh').val(),
+                    ctr_threshold_high: $('input[name="ntb_ctr_threshold_high"]').val() || '9.0',
+                    ctr_threshold_low: $('input[name="ntb_ctr_threshold_low"]').val() || '5.0',
                     protect_elementor: $('#proteksi_fitur option:selected').val(),
                     referrer_option: $('#kontrol_penujuk option:selected').val(),
                     device_view: $('#tampilan_perangkat option:selected').val(),
@@ -716,8 +719,11 @@ add_action('admin_footer', function () {
                         </div>
                         <div>
                             <label for="auto_refresh" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Auto Refresh <span class="text-red-600">*</span></label>
-                            <input type="text" value="Otomatis mengikuti CTR" readonly class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors">
-                            <input type="hidden" id="auto_refresh" name="ntb_auto_refresh" value="on_load">
+                            <select id="auto_refresh" name="ntb_auto_refresh" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-slate-900 dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                <option value="auto_safe_ctr" selected>🛡️ Auto Safe CTR Governor (Rekomendasi: On jika CTR ≥ 9%, Off jika CTR ≤ 5%)</option>
+                                <option value="on_load">Manual: Selalu Refresh sesuai rentang waktu</option>
+                                <option value="off">Off: Jangan Refresh</option>
+                            </select>
                         </div>
                         <div>
                             <label for="jumlah_gambar" class="block mb-2 text-sm font-medium !text-slate-700 dark:!text-slate-300">Jumlah Gambar Ditampilkan <span class="text-red-600">*</span></label>
@@ -778,6 +784,49 @@ add_action('admin_footer', function () {
                                     </svg>
                                 </span>
                                 <input type="number" name="ntb_waktu_refresh_max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="0">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <?php
+                    $cur_sub = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST) ?? '';
+                    $sub_ctr_data = TigerROI_Helpers::get_subdomain_ctr_status($cur_sub);
+                    $sub_ctr_val = number_format(floatval($sub_ctr_data['ctr_percent'] ?? 0), 1);
+                    $sub_is_emerg = !empty($sub_ctr_data['is_emergency']);
+                    ?>
+                    <!-- Kontainer Auto Safe CTR Governor Panel -->
+                    <div id="auto-safe-ctr-panel" class="my-4 p-4 bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                🛡️ Auto Safe CTR Governor
+                                <span class="bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold px-2 py-0.5 rounded-full">Rekomendasi</span>
+                            </span>
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400">Sinkronisasi GAM 1 Jam</span>
+                        </div>
+
+                        <!-- Status Badge Realtime Subdomain -->
+                        <div class="p-2.5 rounded-xl border flex items-center justify-between text-xs <?= $sub_is_emerg ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50' ?>">
+                            <span class="text-slate-600 dark:text-slate-300 font-medium">Status CTR GAM Hari Ini:</span>
+                            <span class="font-bold <?= $sub_is_emerg ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400' ?>">
+                                <?= $sub_is_emerg ? "🔴 {$sub_ctr_val}% (Emergency: NOS Aktif)" : "🟢 {$sub_ctr_val}% (Aman: Standby)" ?>
+                            </span>
+                        </div>
+
+                        <!-- Ambang Batas Parameter (Threshold) -->
+                        <div class="grid grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nyalakan jika CTR ≥</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" name="ntb_ctr_threshold_high" value="9.0" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-lg p-2 pr-6 !text-slate-900 dark:!text-slate-200">
+                                    <span class="absolute right-2 top-2 text-[11px] text-slate-400 font-bold">%</span>
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Matikan jika CTR ≤</label>
+                                <div class="relative">
+                                    <input type="number" step="0.1" name="ntb_ctr_threshold_low" value="5.0" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-lg p-2 pr-6 !text-slate-900 dark:!text-slate-200">
+                                    <span class="absolute right-2 top-2 text-[11px] text-slate-400 font-bold">%</span>
+                                </div>
                             </div>
                         </div>
                     </div>

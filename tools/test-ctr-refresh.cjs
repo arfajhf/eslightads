@@ -4,7 +4,7 @@ let checks = 0;
 async function test(name, fn) { await fn(); checks++; console.log('PASS CTR: ' + name); }
 const flush = async () => { for (let i = 0; i < 10; i++) await Promise.resolve(); };
 function policy(status, ttl = 600, poll = ttl, ctr = 12) {
-    const range = status === 'emergency' ? (Math.floor(ctr) >= 11 ? [15, 17] : Math.floor(ctr) >= 9 ? [25, 30] : [0, 0]) : [0, 0];
+    const range = status === 'emergency' ? (Math.floor(ctr) >= 9 ? [10, 14] : [0, 0]) : [0, 0];
     return {status, ctrPercent: ctr, reason: 'fixture', minSeconds: range[0], maxSeconds: range[1], validForSeconds: ttl, pollAfterSeconds: poll};
 }
 function managed(config = {}, environment = {}, loading = false) {
@@ -33,15 +33,15 @@ await test('safe and warning both disable refresh, even with a high CTR', async 
     f.fire('scroll'); f.tick(35000); assert.equal(f.navigations.length, 0);
     assert.equal(f.context.window.__tgrCTRRefreshStatus.seconds, 0);
 });
-await test('emergency uses final interval 15–17 seconds', async () => {
+await test('emergency uses final interval 10–14 seconds', async () => {
     const f = managed(); await f.answer(policy('emergency'));
-    const seconds = f.context.window.__tgrCTRRefreshStatus.seconds; assert.ok(seconds >= 15 && seconds <= 17);
+    const seconds = f.context.window.__tgrCTRRefreshStatus.seconds; assert.ok(seconds >= 10 && seconds <= 14);
     f.tick(seconds * 1000 - 1); assert.equal(f.navigations.length, 0);
     f.tick(seconds * 1000); assert.equal(f.navigations.length, 1);
 });
 await test('emergency to warning cancels scheduled navigation and blank trigger', async () => {
-    const f = managed({blankMs: 1000}); f.slots = [slot('unfilled')]; await f.answer(policy('emergency', 600, 10));
-    f.tick(10000); assert.equal(f.navigations.length, 0); await f.answer(policy('warning'));
+    const f = managed({blankMs: 1000}); f.slots = [slot('unfilled')]; await f.answer(policy('emergency', 600, 5));
+    f.tick(5000); assert.equal(f.navigations.length, 0); await f.answer(policy('warning'));
     f.fire('scroll'); f.tick(30000); assert.equal(f.navigations.length, 0); assert.equal(f.context.window.__tgrPageRefreshPending(), false);
 });
 await test('warning to emergency restarts a full interval from status change', async () => {
@@ -123,7 +123,7 @@ await test('response delivered after sleeping is rejected', async () => {
     const f = managed(); f.wallNow = 20000; await f.answer(policy('emergency'));
     assert.equal(f.context.window.__tgrPageRefreshPending(), false); f.tick(17000); assert.equal(f.navigations.length, 0);
 });
-await test('five-second same-status polling cannot starve the 25–30s emergency timer', async () => {
+await test('five-second same-status polling cannot starve the 10–14s emergency timer', async () => {
     const f = managed(); await f.answer(policy('emergency', 600, 5, 9));
     for (let time = 5000; time <= 25000; time += 5000) {
         f.fire('scroll'); f.tick(time); await f.answer(policy('emergency', 600, 5, 9));
@@ -135,20 +135,20 @@ await test('fixed 600-second retry applies when REST connection fails', async ()
     f.calls[0].reject(new Error('network')); await flush();
     f.tick(599999); assert.equal(f.calls.length, 1); f.tick(600000); assert.equal(f.calls.length, 2);
 });
-for (const ctr of [9, 9.99, 10, 10.15, 10.89, 10.9999]) await test('emergency CTR '+ctr+' uses 25–30 seconds', async () => {
+for (const ctr of [9, 9.99, 10, 10.15, 10.89, 10.9999]) await test('emergency CTR '+ctr+' uses 10–14 seconds', async () => {
     const f = managed(); await f.answer(policy('emergency',600,600,ctr));
-    const seconds=f.context.window.__tgrCTRRefreshStatus.seconds; assert.ok(seconds>=25&&seconds<=30);
+    const seconds=f.context.window.__tgrCTRRefreshStatus.seconds; assert.ok(seconds>=10&&seconds<=14);
     f.tick(seconds*1000-1);assert.equal(f.navigations.length,0);f.fire('scroll');f.tick(seconds*1000);assert.equal(f.navigations.length,1);
 });
-for (const [before,after] of [[8.99,9],[9,8.99],[10.89,11],[11,10.89]]) await test('same emergency status crosses integer band: '+before+' -> '+after,async()=>{
-    const f=managed();await f.answer(policy('emergency',600,10,before));f.tick(10000);await f.answer(policy('emergency',600,600,after));
-    const seconds=f.context.window.__tgrCTRRefreshStatus.seconds;assert.ok(after>=11?seconds>=15&&seconds<=17:after>=9?seconds>=25&&seconds<=30:seconds===0);
+for (const [before,after] of [[8.99,9],[9,8.99]]) await test('same emergency status crosses integer band: '+before+' -> '+after,async()=>{
+    const f=managed();await f.answer(policy('emergency',600,5,before));f.tick(5000);await f.answer(policy('emergency',600,600,after));
+    const seconds=f.context.window.__tgrCTRRefreshStatus.seconds;assert.ok(after>=9?seconds>=10&&seconds<=14:seconds===0);
     if(seconds===0){f.fire('scroll');f.tick(40000);assert.equal(f.navigations.length,0);return;}
-    f.tick(10000+seconds*1000-1);assert.equal(f.navigations.length,0);f.fire('scroll');f.tick(10000+seconds*1000);assert.equal(f.navigations.length,1);
+    f.tick(5000+seconds*1000-1);assert.equal(f.navigations.length,0);f.fire('scroll');f.tick(5000+seconds*1000);assert.equal(f.navigations.length,1);
 });
-await test('emergency 9 -> 10 stays in same band without resetting timer',async()=>{
-    const f=managed();await f.answer(policy('emergency',600,10,9));const seconds=f.context.window.__tgrCTRRefreshStatus.seconds;
-    f.tick(10000);await f.answer(policy('emergency',600,600,10));f.fire('scroll');f.tick(seconds*1000);assert.equal(f.navigations.length,1);
+await test('emergency 9 -> 11 stays in same band without resetting timer',async()=>{
+    const f=managed();await f.answer(policy('emergency',600,5,9));const seconds=f.context.window.__tgrCTRRefreshStatus.seconds;
+    f.tick(5000);await f.answer(policy('emergency',600,600,11));f.fire('scroll');f.tick(seconds*1000);assert.equal(f.navigations.length,1);
 });
 await test('missing or malformed ctrPercent fails closed',async()=>{
     for(const ctr of [undefined,'12',NaN,-1,101]){const f=managed();await f.answer({...policy('emergency'),ctrPercent:ctr});f.tick(30000);assert.equal(f.navigations.length,0);}
@@ -158,8 +158,8 @@ for (const ctr of [8,8.99,8.9999]) await test('emergency below 9% remains off: '
  assert.equal(f.navigations.length,0);assert.equal(f.context.window.__tgrCTRRefreshStatus.seconds,0);
 });
 await test('10.15 -> 10.89 keeps same band without resetting countdown',async()=>{
- const f=managed();await f.answer(policy('emergency',600,10,10.15));const seconds=f.context.window.__tgrCTRRefreshStatus.seconds;
- f.tick(10000);await f.answer(policy('emergency',600,600,10.89));f.fire('scroll');f.tick(seconds*1000);assert.equal(f.navigations.length,1);
+ const f=managed();await f.answer(policy('emergency',600,5,10.15));const seconds=f.context.window.__tgrCTRRefreshStatus.seconds;
+ f.tick(5000);await f.answer(policy('emergency',600,600,10.89));f.fire('scroll');f.tick(seconds*1000);assert.equal(f.navigations.length,1);
 });
 console.log(`${checks} CTR browser-controller scenarios passed`);
 })().catch(error => { console.error(error); process.exitCode = 1; });

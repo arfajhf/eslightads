@@ -36,4 +36,4 @@ Repo sudah public dan Release v1.0.6 beserta asset distribusi dikonfirmasi secar
 Tes lokal menggunakan pemilihan Release/asset PUC yang asli dengan respons GitHub tiruan. Build distribusi diverifikasi di salinan Git sementara, termasuk dependency dan updater hasil obfuscation.
 
 Belum melakukan push, menerbitkan v1.0.7, atau menguji instalasi update pada WordPress aktif.
-Dua temuan scheduler CTR sebelumnya belum diperbaiki oleh pekerjaan updater ini; jangan menganggap perubahan updater sekaligus menyelesaikannya.
+Alur CTR terbaru mengikuti governor TigerROI dengan tabel snapshot WordPress. Lihat docs/CTR-GOVERNOR.md; scheduler background versi lama sudah dipensiunkan.

@@ -16,7 +16,7 @@
 <section class="panel">
 <h2>Atur skenario</h2>
 <div class="fields">
-<label>Status API tiruan<select id="scenario"><option value="safe">Safe — 0 / nonaktif</option><option value="warning">Warning — 0 / nonaktif</option><option value="emergency">Emergency ≥11% — 15–17 detik</option><option value="emergency_below">Emergency &lt;9% — 0 / nonaktif</option><option value="emergency_low">Emergency 9%–&lt;11% — 25–30 detik</option><option value="insufficient">Impresi belum cukup</option><option value="stale">Data kedaluwarsa</option><option value="mismatch">Identitas LP salah</option><option value="failure">API gagal / koneksi putus</option></select></label>
+<label>Status API tiruan<select id="scenario"><option value="safe">Safe — 0 / nonaktif</option><option value="warning">Warning — 0 / nonaktif</option><option value="emergency">Emergency ≥11% — 10–14 detik</option><option value="emergency_below">Emergency &lt;9% — 0 / nonaktif</option><option value="emergency_low">Emergency 9%–&lt;11% — 10–14 detik</option><option value="insufficient">Impresi belum cukup</option><option value="stale">Data kedaluwarsa</option><option value="mismatch">Identitas LP salah</option><option value="failure">API gagal / koneksi putus</option></select></label>
 <label>Kecepatan waktu<select id="speed"><option value="1">1× — waktu sebenarnya</option><option value="10">10× — 10 menit jadi 1 menit</option><option value="60" selected>60× — 10 menit jadi 10 detik</option></select></label>
 <label>Batas refresh<input id="cap" type="number" min="0" max="100" step="1" value="2"></label>
 <label><span>Pengunjung simulasi</span><br><input id="activity" type="checkbox" checked>Aktif otomatis</label>
@@ -71,7 +71,7 @@ function mount(){
             requests++;nextPoll=virtualNow()+600000; const scenario=$('scenario').value;
             log('API TIRUAN #'+requests+' → '+scenario);
             if(scenario==='failure'){nextPoll=virtualNow()+60000;return Promise.reject(new Error('simulated network failure'));}
-            const ranges={safe:[0,0],warning:[0,0],emergency:[15,17],emergency_low:[25,30],emergency_below:[0,0],insufficient:[0,0]};
+            const ranges={safe:[0,0],warning:[0,0],emergency:[10,14],emergency_low:[10,14],emergency_below:[0,0],insufficient:[0,0]};
             const range=ranges[scenario]||[0,0],valid=!!ranges[scenario];
             const status=['emergency_low','emergency_below'].includes(scenario)?'emergency':scenario;
             const ctr=scenario==='emergency_below'?8.99:scenario==='emergency_low'?9:scenario==='emergency'?12:scenario==='warning'?7:4;

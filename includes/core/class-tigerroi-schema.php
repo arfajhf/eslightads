@@ -47,7 +47,7 @@ class TigerROI_Schema {
      * Versi skema. NAIKKAN saat definisi tabel di kelas ini berubah — itulah satu-satunya
      * pemicu migrasi dijalankan ulang pada instalasi yang sudah ada.
      */
-    const VERSION = 1;
+    const VERSION = 2;
 
     /** Option permanen (autoload) penyimpan versi skema yang sudah terpasang. */
     const VERSION_OPTION = 'tigerroi_schema_version';
@@ -202,6 +202,21 @@ class TigerROI_Schema {
             PRIMARY KEY  (id)
         ) {$charset_collate};");
 
+        $ctr = self::table('ctr_snapshots');
+        dbDelta("CREATE TABLE {$ctr} (
+            identity_hash char(64) NOT NULL,
+            subdomain varchar(253) NOT NULL,
+            slug varchar(200) NOT NULL,
+            ctr_percent double NOT NULL DEFAULT 0,
+            impressions bigint unsigned NOT NULL DEFAULT 0,
+            clicks bigint unsigned NOT NULL DEFAULT 0,
+            ctr_status varchar(24) NOT NULL DEFAULT 'safe',
+            synced_at varchar(64) NOT NULL DEFAULT '',
+            cached_until varchar(64) NOT NULL DEFAULT '',
+            fetched_at bigint unsigned NOT NULL DEFAULT 0,
+            PRIMARY KEY  (identity_hash)
+        ) {$charset_collate};");
+
         $landings = self::table('landings');
         dbDelta("CREATE TABLE {$landings} (
             id int NOT NULL AUTO_INCREMENT,
@@ -221,6 +236,8 @@ class TigerROI_Schema {
             redirect_post_option varchar(24) NOT NULL,
             timer_auto_refresh varchar(50) NOT NULL DEFAULT '0-0',
             auto_refresh_option varchar(100) NOT NULL,
+            ctr_threshold_high double NOT NULL DEFAULT 9.0,
+            ctr_threshold_low double NOT NULL DEFAULT 5.0,
             protect_elementor varchar(255) NOT NULL DEFAULT 'off',
             referrer_option varchar(100) NOT NULL,
             device_view varchar(100) NOT NULL,

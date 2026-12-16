@@ -18,12 +18,12 @@ function request_fixture(array $query, string $method = 'GET'): array {
     if (proc_close($process) !== 0 || $stderr !== '') throw new RuntimeException($stderr);
     return json_decode($stdout, true, 512, JSON_THROW_ON_ERROR);
 }
-foreach (['safe' => [0, 0], 'warning' => [0, 0], 'emergency' => [25, 30], 'insufficient' => [0, 0], 'stale' => [0, 0]] as $status => [$min, $max]) {
+foreach (['safe' => [0, 0], 'warning' => [0, 0], 'emergency' => [10, 14], 'insufficient' => [10, 14], 'stale' => [0, 0]] as $status => [$min, $max]) {
     $response = request_fixture(['status' => $status, 'subdomain' => 'staging.test', 'slug' => 'landing']);
     $data = json_decode($response['body'], true, 512, JSON_THROW_ON_ERROR);
-    $policy = TigerROI_CTR_Refresh::validate($data, 'staging.test', 'landing', time());
-    $expected = $status === 'stale' ? 'unavailable' : $status;
-    check("{$status} consumed by real plugin validator", $response['code'] === 200 && $policy['status'] === $expected && $policy['minSeconds'] === $min && $policy['maxSeconds'] === $max);
+    $snapshot = TigerROI_CTR_Refresh::validate($data, 'staging.test', 'landing');
+    $policy = TigerROI_CTR_Refresh::policy(['auto_refresh_option'=>'auto_safe_ctr'],$snapshot);
+    check("{$status} consumed by real plugin governor", $response['code'] === 200 && $policy['range'] === [$min,$max]);
     check("{$status} numeric metrics agree", abs($data['ctr_percent'] - $data['clicks'] / $data['impressions'] * 100) < 0.00001);
 }
 check('HTTP 503 simulation', request_fixture(['status' => 'error'])['code'] === 503);

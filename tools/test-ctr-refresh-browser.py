@@ -22,7 +22,7 @@ class Handler(BaseHTTPRequestHandler):
             if case=='up':ctr=10.89 if polls[case]==1 else 11
             if case=='down':ctr=11 if polls[case]==1 else 10.89
             if case=='activate':ctr=8.99 if polls[case]==1 else 9
-            low, high = ((15,17) if int(ctr)>=11 else (25,30)) if state=='emergency' and int(ctr)>=9 else (0,0)
+            low, high = (10,14) if state=='emergency' and int(ctr)>=9 else (0,0)
             ttl = 2 if case == 'transition' and polls[case] == 1 else 600
             poll = 5 if case in ['up', 'down', 'activate'] else ttl
             body = json.dumps(dict(status=state, ctrPercent=ctr, reason='fixture', minSeconds=low, maxSeconds=high, validForSeconds=ttl, pollAfterSeconds=poll))

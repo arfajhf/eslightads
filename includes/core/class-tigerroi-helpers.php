@@ -1037,4 +1037,7 @@ Neprr: $iQABs = array_unique($iQABs);
 error_log('[eslightads.id] Get ASNs List: ' . json_encode($iQABs));
 return $iQABs;
 }
+public static function get_subdomain_ctr_status(string $subdomain = '', string $slug = ''): array {
+    return TigerROI_CTR_Refresh::get_status($slug, $subdomain);
+}
 }

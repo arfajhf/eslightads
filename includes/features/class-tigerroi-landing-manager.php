@@ -24,6 +24,7 @@ class TigerROI_Landing_Manager {
     private $status = 'Invalid';
     private $save_log = false;
     private $traffic_id = 0;
+    private $refresh_hops = 0;
     private $hide_ads = false;
     private $delay_ads_seconds = 0;
     private $cover_ads = false;
@@ -104,6 +105,8 @@ class TigerROI_Landing_Manager {
         bU5jQ: $this->initializeDeviceDetection();
         $this->initializeGeoLocation();
         $this->status = $this->validateTraffic();
+        $KEtKi = TigerROI_Helpers::get_settings();
+        $this->refresh_hops = TigerROI_Helpers::get_ip_counts($this->ip, TigerROI_Helpers::behaviour_duration_to_seconds($KEtKi['behaviour_durasi'] ?? 1, $KEtKi['behaviour_durasi_unit'] ?? 'bulan'), $this->slug)['hops'] + (isset($_GET['_arf'])  && (string) $_GET['_arf']  === '1' ? 1 : 0);
         $this->destination = $this->buildDestinationUrl();
         $this->vi_token = $this->getViToken();
         $this->traffic_id = $this->saveTrafficLog();
@@ -170,6 +173,7 @@ class TigerROI_Landing_Manager {
         $_SESSION['hide_ads'] = $this->hide_ads;
         $_SESSION['delay_ads_seconds'] = $this->delay_ads_seconds;
         $_SESSION['cover_ads'] = $this->cover_ads;
+        $_SESSION['refresh_hops'] = $this->refresh_hops;
         $_SESSION['vi_token'] = $this->vi_token;
         $_SESSION['vi_ts'] = $this->vi_ts;
         $_SESSION['tgr_overrides'] = TigerROI_Overrides::blob();
@@ -194,6 +198,7 @@ class TigerROI_Landing_Manager {
         $this->hide_ads = $_SESSION['hide_ads'] ?? false;
         $this->delay_ads_seconds = intval($_SESSION['delay_ads_seconds'] ?? 0);
         $this->cover_ads = $_SESSION['cover_ads'] ?? false;
+        $this->refresh_hops = (int) ($_SESSION['refresh_hops'] ?? 0);
         $this->vi_token = $_SESSION['vi_token'] ?? null;
         $this->vi_ts = (int) ($_SESSION['vi_ts'] ?? 0);
         $this->vx = $_SESSION['tgr_vx'] ?? null;
@@ -680,10 +685,12 @@ private function buildRefreshUrl(): string {
     qfDRr: return $vO1St !== '' && $udXbt !== '' ? $refresh_url . '&' . rawurlencode($vO1St) . '=' . rawurlencode($udXbt) : $refresh_url;
 }
 private function pageRefreshDelay(): int {
-    if (($this->landing_settings['auto_refresh_option'] ?? 'off') !== 'on_load') {
-        return 0;
-    }
-    return $this->generateRandomTimer((string) ($this->landing_settings['timer_auto_refresh'] ?? '0-0'));
+    $mode = TigerROI_CTR_Refresh::mode($this->landing_settings);
+    $test = $this->isTestMode() || (isset($_GET['test_refresh']) && $_GET['test_refresh'] === '1');
+    $snapshot = $mode === 'auto_safe_ctr' ? TigerROI_CTR_Refresh::get_status((string) $this->slug) : [];
+    $policy = TigerROI_CTR_Refresh::policy($this->landing_settings, $snapshot, $test);
+    [$min, $max] = $policy['range'];
+    return $max > 0 ? rand($min, $max) * 1000 : 0;
 }
 private function redirect(): void {
     $aJpEJ = $this->global_settings['redirect_type'] ?? '302';

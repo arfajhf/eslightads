@@ -46,9 +46,9 @@ Dengan threshold warning 6%, emergency 8%, minimum impresi 50:
 - Impresi 1000, klik 40  => 4%, safe, timer 0.
 - Impresi 1000, klik 70  => 7%, warning, timer 0.
 - Impresi 1000, klik 89  => 8.9%, emergency, timer 0.
-- Impresi 1000, klik 100 => 10%, emergency, timer 25-30 detik.
-- Impresi 1000, klik 109 => 10.9%, emergency, timer 25-30 detik.
-- Impresi 1000, klik 110 => 11%, emergency, timer 15-17 detik.
+- Impresi 1000, klik 100 => 10%, emergency, timer 10-14 detik.
+- Impresi 1000, klik 109 => 10.9%, emergency, timer 10-14 detik.
+- Impresi 1000, klik 110 => 11%, emergency, timer 10-14 detik.
 Bagian desimal diabaikan, bukan dibulatkan naik.
 - Impresi 20, klik 2 => sampel belum cukup, refresh mati.
 Klik Simpan setiap mengubah data. CTR dan status dihitung otomatis.

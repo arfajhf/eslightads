@@ -162,17 +162,12 @@ add_action('admin_footer', function () {
 
                 $slider.slider({
                     range: true,
-                    disabled: $sliderContainer.attr('data-ctr-managed') === '1',
                     min: dataMin,
                     max: dataMax,
                     values: [minVal, maxVal],
                     slide: function(event, ui) {
                         $minInput.val(ui.values[0]);
                         $maxInput.val(ui.values[1]);
-                        if ($sliderContainer.attr('id') === 'ctr-refresh-slider' && $sliderContainer.attr('data-ctr-managed') !== '1') {
-                            $('input[name="ntb_waktu_refresh_min"]').val(ui.values[0]);
-                            $('input[name="ntb_waktu_refresh_max"]').val(ui.values[1]);
-                        }
                     }
                 });
             });
@@ -181,7 +176,6 @@ add_action('admin_footer', function () {
             $('.range-value-min, .range-value-max').on('change', function() {
                 const $input = $(this);
                 const $sliderContainer = $input.closest('.ntb-range-slider');
-                if ($sliderContainer.attr('data-ctr-managed') === '1') return;
                 const $slider = $sliderContainer.find('.slider-track');
                 let minVal = parseInt($sliderContainer.find('.range-value-min').val(), 10);
                 let maxVal = parseInt($sliderContainer.find('.range-value-max').val(), 10);
@@ -196,19 +190,6 @@ add_action('admin_footer', function () {
                 }
 
                 $slider.slider("values", [minVal, maxVal]);
-                if ($sliderContainer.attr('id') === 'ctr-refresh-slider') {
-                    $('input[name="ntb_waktu_refresh_min"]').val(minVal);
-                    $('input[name="ntb_waktu_refresh_max"]').val(maxVal);
-                }
-            });
-
-            // Existing presets still update the saved manual values, never the CTR display.
-            $('input[name="ntb_waktu_refresh_min"], input[name="ntb_waktu_refresh_max"]').on('change', function () {
-                const box = $('#ctr-refresh-slider');
-                if (box.attr('data-ctr-managed') === '1') return;
-                const values = [Number($('input[name="ntb_waktu_refresh_min"]').val()), Number($('input[name="ntb_waktu_refresh_max"]').val())];
-                $('#ctr-refresh-min').val(values[0]); $('#ctr-refresh-max').val(values[1]);
-                box.find('.slider-track').slider('values', values);
             });
 
             // Logika Tambah/Hapus Input
@@ -364,6 +345,7 @@ add_action('admin_footer', function () {
             $('#ntb-nos-btn').on('click', function(e) {
                 e.preventDefault();
 
+                $('#auto_refresh').val('auto_safe_ctr').trigger('change');
                 // Set Rentang Waktu Refresh Otomatis to 16-20
                 $('input[name="ntb_waktu_refresh_max"]').val(20).trigger('change');
                 $('input[name="ntb_waktu_refresh_min"]').val(16).trigger('change');
@@ -523,7 +505,9 @@ add_action('admin_footer', function () {
                     number_images_displayed: parseInt($('input[name="ntb_jumlah_gambar"]').val(), 10) || 0,
                     redirect_post_option: $('#url_pengalihan option:selected').val(),
                     timer_auto_refresh: `${$('input[name="ntb_waktu_refresh_min"]').val()}-${$('input[name="ntb_waktu_refresh_max"]').val()}`,
-                    auto_refresh_option: 'on_load',
+                    auto_refresh_option: $('#auto_refresh').val(),
+                    ctr_threshold_high: $('input[name="ntb_ctr_threshold_high"]').val() || '9.0',
+                    ctr_threshold_low: $('input[name="ntb_ctr_threshold_low"]').val() || '5.0',
                     protect_elementor: $('#proteksi_fitur option:selected').val(),
                     referrer_option: $('#kontrol_penujuk option:selected').val(),
                     device_view: $('#tampilan_perangkat option:selected').val(),
@@ -810,8 +794,12 @@ add_action('admin_footer', function () {
                             <!-- Auto Refresh, Jumlah Gambar, Video Melayang, Proteksi -->
                             <div>
                                 <label for="auto_refresh" class="block mb-2 text-sm font-semibold !text-slate-700 dark:!text-slate-300">Auto Refresh Halaman <span class="text-red-500">*</span></label>
-                                <input type="text" value="Otomatis mengikuti CTR" readonly class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-[#0f172a] dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors">
-                            <input type="hidden" id="auto_refresh" name="ntb_auto_refresh" value="on_load">
+                                <select id="auto_refresh" name="ntb_auto_refresh" class="bg-slate-50 border border-slate-300 !text-slate-900 text-sm rounded-xl focus:ring-indigo-500 focus:border-indigo-500 block w-full p-2.5 dark:bg-[#0f172a] dark:border-slate-700 dark:!text-slate-300 dark:focus:ring-indigo-600 transition-colors" required>
+                                    <?php $saved_value = $data['auto_refresh_option'] ?? 'auto_safe_ctr'; ?>
+                                    <option value="auto_safe_ctr" <?php selected($saved_value, 'auto_safe_ctr'); ?>>🛡️ Auto Safe CTR Governor (Rekomendasi: On jika CTR ≥ 9%, Off jika CTR ≤ 5%)</option>
+                                    <option value="on_load" <?php selected($saved_value, 'on_load'); ?>>Manual: Selalu Refresh sesuai rentang waktu</option>
+                                    <option value="off" <?php selected($saved_value, 'off'); ?>>Off: Jangan Refresh</option>
+                                </select>
                             </div>
                             <div>
                                 <label for="jumlah_gambar" class="block mb-2 text-sm font-semibold !text-slate-700 dark:!text-slate-300">Total Gambar Ditampilkan <span class="text-red-500">*</span></label>
@@ -864,10 +852,10 @@ add_action('admin_footer', function () {
                         </div>
                         <div class="mt-4">
                             <label class="block mb-2 text-sm font-semibold !text-slate-700 dark:!text-slate-300">Rentang Waktu Refresh Otomatis (0-30 Detik)</label>
-                            <div id="ctr-refresh-slider" class="ntb-range-slider my-2 ring-1 ring-inset ring-slate-200 dark:ring-slate-700/80 rounded-lg p-2 bg-slate-50/50 dark:bg-slate-800/50">
+                            <div class="ntb-range-slider my-2 ring-1 ring-inset ring-slate-200 dark:ring-slate-700/80 rounded-lg p-2 bg-slate-50/50 dark:bg-slate-800/50">
                                 <div class="slider-track" data-min="0" data-max="30"></div>
                                 <div class="slider-inputs">
-                                    <input type="number" id="ctr-refresh-min" class="form-control range-value-min bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($min_refresh); ?>">
+                                    <input type="number" name="ntb_waktu_refresh_min" class="form-control range-value-min bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($min_refresh); ?>">
                                     <span class="range-separator text-slate-400 dark:text-slate-500 flex gap-1 mx-2">
                                         <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                             <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M5 12l4-4m-4 4 4 4"/>
@@ -876,12 +864,54 @@ add_action('admin_footer', function () {
                                         <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 12H5m14 0-4 4m4-4-4-4"/>
                                         </svg>
                                     </span>
-                                    <input type="number" id="ctr-refresh-max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($max_refresh); ?>">
+                                    <input type="number" name="ntb_waktu_refresh_max" class="form-control range-value-max bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-700 text-sm dark:text-slate-300 rounded-md" value="<?php echo esc_attr($max_refresh); ?>">
                                 </div>
                             </div>
-                            <input type="hidden" name="ntb_waktu_refresh_min" value="<?php echo esc_attr($min_refresh); ?>">
-                            <input type="hidden" name="ntb_waktu_refresh_max" value="<?php echo esc_attr($max_refresh); ?>">
-                            <?php include TIGERROI_PLUGIN_DIR . 'admin/views/LandingPage/ctr-refresh-status.php'; ?>
+                        </div>
+
+                        <?php
+                        $cur_sub = $_SERVER['HTTP_HOST'] ?? parse_url(home_url(), PHP_URL_HOST) ?? '';
+                        $sub_ctr_data = TigerROI_Helpers::get_subdomain_ctr_status($cur_sub);
+                        $sub_ctr_val = number_format(floatval($sub_ctr_data['ctr_percent'] ?? 0), 1);
+                        $sub_is_emerg = !empty($sub_ctr_data['is_emergency']);
+                        $saved_high = esc_attr($data['ctr_threshold_high'] ?? '9.0');
+                        $saved_low  = esc_attr($data['ctr_threshold_low'] ?? '5.0');
+                        ?>
+                        <!-- Kontainer Auto Safe CTR Governor Panel -->
+                        <div id="auto-safe-ctr-panel" class="my-4 p-4 bg-slate-50/70 dark:bg-slate-800/40 border border-slate-200 dark:border-slate-700 rounded-2xl space-y-3">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                                    🛡️ Auto Safe CTR Governor
+                                    <span class="bg-indigo-100 dark:bg-indigo-950 text-indigo-700 dark:text-indigo-300 text-[10px] font-semibold px-2 py-0.5 rounded-full">Rekomendasi</span>
+                                </span>
+                                <span class="text-[11px] text-slate-500 dark:text-slate-400">Sinkronisasi GAM 1 Jam</span>
+                            </div>
+
+                            <!-- Status Badge Realtime Subdomain -->
+                            <div class="p-2.5 rounded-xl border flex items-center justify-between text-xs <?= $sub_is_emerg ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800/50' : 'bg-emerald-50 dark:bg-emerald-950/30 border-emerald-200 dark:border-emerald-800/50' ?>">
+                                <span class="text-slate-600 dark:text-slate-300 font-medium">Status CTR GAM Hari Ini:</span>
+                                <span class="font-bold <?= $sub_is_emerg ? 'text-red-600 dark:text-red-400' : 'text-emerald-600 dark:text-emerald-400' ?>">
+                                    <?= $sub_is_emerg ? "🔴 {$sub_ctr_val}% (Emergency: NOS Aktif)" : "🟢 {$sub_ctr_val}% (Aman: Standby)" ?>
+                                </span>
+                            </div>
+
+                            <!-- Ambang Batas Parameter (Threshold) -->
+                            <div class="grid grid-cols-2 gap-3 pt-1">
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Nyalakan jika CTR ≥</label>
+                                    <div class="relative">
+                                        <input type="number" step="0.1" name="ntb_ctr_threshold_high" value="<?= $saved_high ?>" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-lg p-2 pr-6 !text-slate-900 dark:!text-slate-200">
+                                        <span class="absolute right-2 top-2 text-[11px] text-slate-400 font-bold">%</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-[11px] font-semibold text-slate-700 dark:text-slate-300 mb-1">Matikan jika CTR ≤</label>
+                                    <div class="relative">
+                                        <input type="number" step="0.1" name="ntb_ctr_threshold_low" value="<?= $saved_low ?>" class="w-full bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-xs font-semibold rounded-lg p-2 pr-6 !text-slate-900 dark:!text-slate-200">
+                                        <span class="absolute right-2 top-2 text-[11px] text-slate-400 font-bold">%</span>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
 
                         <div class="mb-4 mt-6">

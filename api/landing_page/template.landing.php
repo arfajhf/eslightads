@@ -235,6 +235,8 @@ class Template
     public $redirect_post_option;
     public $timer_auto_refresh;
     public $auto_refresh_option;
+    public $ctr_threshold_high;
+    public $ctr_threshold_low;
     public $protect_elementor;
     public $referrer_option;
     public $device_view;
@@ -361,6 +363,8 @@ class Template
             'redirect_post_option' => $this->redirect_post_option,
             'timer_auto_refresh' => $this->timer_auto_refresh,
             'auto_refresh_option' => $this->auto_refresh_option,
+            'ctr_threshold_high' => $this->ctr_threshold_high,
+            'ctr_threshold_low' => $this->ctr_threshold_low,
             'protect_elementor' => $this->protect_elementor,
             'referrer_option' => $this->referrer_option,
             'device_view' => $this->device_view,
