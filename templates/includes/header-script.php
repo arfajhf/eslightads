@@ -494,7 +494,6 @@ if ($save_visit_duration === "Ya" && intval($visit_duration_interval) >= 5) : ?>
     </script>
 <?php } ?>
 <!-- End Protect Elementor  -->
-<!-- && !$this->hide_ads) -->
 <?php if (!empty($this->global_settings['id_publisher'])) { ?>
     <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-<?= $this->global_settings['id_publisher'] ?>" crossorigin="anonymous"></script>
 <?php } ?>

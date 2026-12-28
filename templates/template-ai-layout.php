@@ -24,6 +24,10 @@ $sidebar_ad_code = isset($ads_settings['kode_iklan_2']) ? base64_decode($ads_set
 <head>
     <meta charset="<?php bloginfo('charset'); ?>">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <?php $article_publisher_id = TigerROI_Helpers::get_all_settings()['id_publisher'] ?? ''; ?>
+    <?php if (!empty($article_publisher_id)) : ?>
+        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-<?php echo esc_attr($article_publisher_id); ?>" crossorigin="anonymous"></script>
+    <?php endif; ?>
     <?php wp_head(); ?>
     <style>
         /* CSS Reset Sederhana & Global */
