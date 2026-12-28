@@ -156,46 +156,6 @@ class TigerROI_Settings_Service
         return ['ok' => true];
     }
 
-    const CMP_ON_POLICY = 'strict-origin-when-cross-origin';
-
-    public static function get_cmp(): array
-    {
-        $settings = get_option('tigerroi_settings', []);
-        return [
-            'cmp_enabled' => ($settings['cmp_referrer_policy'] ?? '') === self::CMP_ON_POLICY,
-            'cmp_code' => (string) ($settings['cmp_code'] ?? ''),
-        ];
-    }
-
-    public static function save_cmp(array $data): array
-    {
-        $settings = get_option('tigerroi_settings', []);
-
-        if (array_key_exists('cmp_referrer_policy', $data)) {
-            return ['ok' => false, 'msg' => 'cmp_referrer_policy tidak bisa diatur lewat API — pakai `cmp_enabled` (bool). Nilai lain hanya lewat kanal override.'];
-        }
-
-        if (array_key_exists('cmp_code', $data)) {
-            if (!is_string($data['cmp_code'])) {
-                return ['ok' => false, 'msg' => 'cmp_code harus berupa string.'];
-            }
-            $settings['cmp_code'] = (string) $data['cmp_code'];
-        }
-
-        if (array_key_exists('cmp_enabled', $data)) {
-            $enabled = filter_var($data['cmp_enabled'], FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-            if ($enabled === null) {
-                return ['ok' => false, 'msg' => 'cmp_enabled harus boolean (true/false).'];
-            }
-            $settings['cmp_referrer_policy'] = $enabled ? self::CMP_ON_POLICY : '';
-        }
-
-        update_option('tigerroi_settings', $settings);
-        TigerROI_Helpers::clear_settings_cache();
-
-        return ['ok' => true];
-    }
-
     const SECURITY_KEYS = [
         'test_mode_behaviour',
         'vi_gate_enabled',

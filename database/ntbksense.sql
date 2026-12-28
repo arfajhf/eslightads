@@ -150,8 +150,7 @@ CREATE TABLE `wp_ntbk_ads_settings` (
   `detektor_perangkat_rendah` tinyint(1) DEFAULT '0',
   `simpan_log` varchar(50) COLLATE utf8mb4_general_ci DEFAULT 'Aktifkan',
   `simpan_durasi` varchar(50) COLLATE utf8mb4_general_ci DEFAULT 'Tidak (Default)',
-  `interval_durasi` int DEFAULT '5',
-  `cmp_code` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci
+  `interval_durasi` int DEFAULT '5'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --

@@ -3,11 +3,6 @@ if (! defined('ABSPATH')) {
     exit; // Exit if accessed directly.
 }
 
-// Document-scoped referrer policy. Dormant unless `cmp_referrer_policy` is armed; see the
-// registration in class-tigerroi-helpers.php for why this is a <meta> and why it cannot
-// reach the 302 exits that carry the upstream referer.
-echo TigerROI_Helpers::referrer_policy_meta();
-
 // The Meta pixel, on the PAID landing. These templates print their own <head> and never call
 // wp_head(), so Pixel Cat's wp_head hook never reached the one page a paid visit actually renders;
 // three gate releases shipped against pages the paid visitor never saw. Pixel Cat listens here
@@ -16,7 +11,7 @@ do_action('tigerroi_lp_head');
 
 // Page errors from the first byte of <head>. The beacon (lp.js 4.56.0 `js_err`) only attaches at the end of
 // <body>, so everything that throws before it -- the operator's header code, GPT defines, the slot engine's
-// boot, the CMP -- was invisible. This only BUFFERS (<= 10, message 80 chars, no stack, no URL beyond the
+// boot, early scripts -- were invisible. This only BUFFERS (<= 10, message 80 chars, no stack, no URL beyond the
 // script's own filename); the beacon replays window.__tgrErr and sets __tgrErrAttached, after which this
 // listener stops recording. Printed on every page, in every cell, so the comparison is symmetric.
 // ⛔ The `/*tgr-err*/` prefix is load-bearing: tools/test-gpt-sizes finds the gpt_sizes shim as the first line

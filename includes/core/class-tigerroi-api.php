@@ -29,7 +29,6 @@ class TigerROI_API {
         register_rest_route($this->namespace, '/manage/landing/post-urls', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_landing_post_urls'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
         register_rest_route($this->namespace, '/manage/ads-settings', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_ads_get'], 'permission_callback'  => [$this, 'check_manage_api_key']], ['methods'  => 'POST', 'callback'  => [$this, 'handle_manage_ads_post'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
         register_rest_route($this->namespace, '/manage/header-footer', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_headerfooter_get'], 'permission_callback'  => [$this, 'check_manage_api_key']], ['methods'  => 'POST', 'callback'  => [$this, 'handle_manage_headerfooter_post'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
-        register_rest_route($this->namespace, '/manage/cmp', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_cmp_get'], 'permission_callback'  => [$this, 'check_manage_api_key']], ['methods'  => 'POST', 'callback'  => [$this, 'handle_manage_cmp_post'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
         register_rest_route($this->namespace, '/manage/security', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_security_get'], 'permission_callback'  => [$this, 'check_manage_api_key']], ['methods'  => 'POST', 'callback'  => [$this, 'handle_manage_security_post'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
         register_rest_route($this->namespace, '/manage/behaviour', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_behaviour_get'], 'permission_callback'  => [$this, 'check_manage_api_key']], ['methods'  => 'POST', 'callback'  => [$this, 'handle_manage_behaviour_post'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
         register_rest_route($this->namespace, '/manage/pixel-gate', [['methods'  => 'GET', 'callback'  => [$this, 'handle_manage_pixel_gate_get'], 'permission_callback'  => [$this, 'check_manage_api_key']], ['methods'  => 'POST', 'callback'  => [$this, 'handle_manage_pixel_gate_post'], 'permission_callback'  => [$this, 'check_manage_api_key']]]);
@@ -644,18 +643,6 @@ public function handle_manage_headerfooter_post(WP_REST_Request $yxXx1) {
     $oXIxX = $yxXx1->get_json_params() ?: [];
     TigerROI_Settings_Service::save_header_footer($oXIxX);
     return $this->manage_ok(TigerROI_Settings_Service::get_header_footer());
-}
-public function handle_manage_cmp_get(WP_REST_Request $yxXx1) {
-    return $this->manage_ok(TigerROI_Settings_Service::get_cmp());
-}
-public function handle_manage_cmp_post(WP_REST_Request $yxXx1) {
-    $oXIxX = $yxXx1->get_json_params() ?: [];
-    $WPtoE = TigerROI_Settings_Service::save_cmp($oXIxX);
-    if (!empty($WPtoE['ok'])) {
-        goto Q9yyX;
-    }
-    return $this->manage_err('save_failed', $WPtoE['msg'] ?? 'Gagal menyimpan.', 400);
-    Q9yyX: return $this->manage_ok(TigerROI_Settings_Service::get_cmp());
 }
 public function handle_manage_security_get(WP_REST_Request $yxXx1) {
     return $this->manage_ok(TigerROI_Settings_Service::get_security());

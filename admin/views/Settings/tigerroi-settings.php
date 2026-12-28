@@ -38,7 +38,6 @@ include_once "add_action_settings.php";
                             <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="optimasi-tab" data-tabs-target="#optimasi" type="button" role="tab" aria-controls="optimasi" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg> Optimasi</button>
                         </li>
                         <li role="presentation">
-                            <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="cmp-tab" data-tabs-target="#cmp" type="button" role="tab" aria-controls="cmp" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> CMP</button>
                         </li>
                         <li role="presentation">
                             <button class="inline-flex items-center px-4 py-2.5 rounded-xl transition-all duration-200" id="alert-tab" data-tabs-target="#alert" type="button" role="tab" aria-controls="alert" aria-selected="false"><svg class="w-5 h-5 mr-1.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg> Alert</button>
@@ -70,9 +69,6 @@ include_once "add_action_settings.php";
                     </div>
                     <div class="hidden p-4 rounded-lg" id="optimasi" role="tabpanel" aria-labelledby="optimasi-tab">
                         <?php include "optimization_settings.php"; ?>
-                    </div>
-                    <div class="hidden p-4 rounded-lg" id="cmp" role="tabpanel" aria-labelledby="cmp-tab">
-                        <?php include "cmp_settings.php"; ?>
                     </div>
                     <div class="hidden p-4 rounded-lg" id="alert" role="tabpanel" aria-labelledby="alert-tab">
                         <?php include "alert_settings.php"; ?>

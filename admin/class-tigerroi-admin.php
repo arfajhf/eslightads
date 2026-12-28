@@ -86,7 +86,7 @@ class TigerROI_Admin {
 
         // Loop melalui data POST dan sanitasi
         foreach ($_POST as $key => $value) {
-            if ($key === 'action' || $key === 'security') continue;
+            if (in_array($key, ['action', 'security', 'cmp_code', 'cmp_referrer_policy', 'cmp_enabled'], true)) continue;
 
             // Webhook URL baru dikirim via key 'alert_webhook_url_new' saat user klik Ubah URL
             if ($key === 'alert_webhook_url_new') {

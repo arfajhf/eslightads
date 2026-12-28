@@ -198,7 +198,6 @@ class TigerROI_Schema {
             simpan_log varchar(50) DEFAULT 'Aktifkan',
             simpan_durasi varchar(50) DEFAULT 'Ya',
             interval_durasi int DEFAULT '5',
-            cmp_code longtext,
             PRIMARY KEY  (id)
         ) {$charset_collate};");
 

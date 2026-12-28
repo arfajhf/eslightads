@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess, zipfile, hashlib, tempfile, re, argparse
 root=Path(__file__).resolve().parents[1]
 parser=argparse.ArgumentParser()
-parser.add_argument('--label',default='ctr',choices=['ctr','updater'])
+parser.add_argument('--label',default='ctr',choices=['ctr','updater','cmp-removal'])
 args=parser.parse_args()
 source=(root/'tigerroi.php').read_text()
 header=re.search(r'^\s*\* Version:\s*(\S+)',source,re.M)
@@ -12,7 +12,8 @@ constant=re.search(r"define\('TIGERROI_VERSION',\s*'([^']+)'\)",source)
 assert header and constant and header[1]==constant[1], 'Plugin versions must match'
 version=header[1]
 tracked=subprocess.check_output(['git','ls-files','-z'],cwd=root).decode().split('\0')
-files={n for n in tracked if n and not n.startswith(('.', 'tools/', 'dist/', 'node_modules/', 'vendor/')) and (not n.endswith('.zip') or n.startswith('assets/install/'))}
+deleted=set(subprocess.check_output(['git','ls-files','--deleted','-z'],cwd=root).decode().split('\0'))
+files={n for n in tracked if n and n not in deleted and not n.startswith(('.', 'tools/', 'dist/', 'node_modules/', 'vendor/')) and (not n.endswith('.zip') or n.startswith('assets/install/'))}
 files.update(['includes/features/class-tigerroi-ctr-refresh.php','admin/views/LandingPage/ctr-refresh-status.php','assets/js/ctr-refresh-editor.js'])
 files.update(str(p.relative_to(root)) for p in (root/'vendor').rglob('*') if p.is_file() and '.git' not in p.parts)
 required=['vendor/autoload.php','assets/install/jannah.zip','assets/js/page-refresh.js','includes/features/class-tigerroi-ctr-refresh.php','admin/views/LandingPage/ctr-refresh-status.php','assets/js/ctr-refresh-editor.js']

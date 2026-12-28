@@ -30,11 +30,19 @@ class TigerROI_Optimization {
         add_action('wp_head', [$this, 'inject_header_code']);
         add_action('wp_footer', [$this, 'inject_footer_code']);
 
-        // Inject cmp imobi
-        add_action('wp_head', [$this, 'inject_cmp_code'], -999);
+        // Retire saved settings from the removed consent-code feature.
+        add_action('init', [$this, 'remove_legacy_consent_settings']);
+    }
 
-        // Ahead of inject_cmp_code so nothing this plugin prints can outrun the policy.
-        add_action('wp_head', [$this, 'inject_referrer_policy'], -1000);
+    public function remove_legacy_consent_settings() {
+        $settings = get_option('tigerroi_settings', []);
+        if (!is_array($settings)) return;
+        $clean = $settings;
+        unset($clean['cmp_code'], $clean['cmp_referrer_policy'], $clean['cmp_enabled']);
+        if ($clean !== $settings) {
+            update_option('tigerroi_settings', $clean);
+            TigerROI_Helpers::clear_settings_cache();
+        }
     }
 
     public function remove_head_meta_tags() {
@@ -111,34 +119,11 @@ class TigerROI_Optimization {
         }
     }
 
-    /**
-     * Article pages run the same ad stack as the LP and are broken in the same way. Measured
-     * 09-07 from an EEA exit on vet.petcins.com: an article serves 5 GAM slots, gpt.js asks
-     * Funding Choices once, gets the 10 KB stub back, and __tcfapi never exists -- identical to
-     * the LP. With the policy armed the same article resolves the loader (73,243 B), __tcfapi
-     * becomes a function and the dialog renders; reproduced on two different articles.
-     *
-     * Covering them is not tidiness. A reviewer or crawler that lands on an article would
-     * otherwise find a GAM page with no consent layer, which is the state we are fixing.
-     */
-    public function inject_referrer_policy() {
-        if (!TigerROI_Helpers::is_public_view()) return;
-
-        echo TigerROI_Helpers::referrer_policy_meta();
-    }
-
     public function inject_header_code() {
         $header_code = TigerROI_Helpers::get_option('header_code');
         if (!TigerROI_Helpers::is_public_view() || empty($header_code)) return;
 
         echo "\n\n" . $header_code . "\n\n";
-    }
-
-    public function inject_cmp_code() {
-        $cmp_code = TigerROI_Helpers::get_option('cmp_code');
-        if (!TigerROI_Helpers::is_public_view() || empty($cmp_code)) return;
-
-        echo "\n\n" . $cmp_code . "\n\n";
     }
 
     public function inject_footer_code() {
